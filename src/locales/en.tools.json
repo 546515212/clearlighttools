@@ -1188,7 +1188,16 @@
     "cwNotDocx": "That is not a readable .docx file. The old .doc format and encrypted documents are not supported.",
     "cwNotWord": "This file is a ZIP archive but not a Word document (.docx).",
     "cwExtra": "−{0}% · {1} images",
-    "cwNote": "A .docx is a ZIP of XML plus pictures. This tool recompresses the embedded images and re-zips the package; your text, styles and layout stay untouched."
+    "cwNote": "A .docx is a ZIP of XML plus pictures. This tool recompresses the embedded images and re-zips the package; your text, styles and layout stay untouched.",
+    "curRefresh": "Refresh rates",
+    "curLoading": "Loading live rates…",
+    "curRatesLive": "Live mid-market rates as of {0}.",
+    "curRatesSnapshot": "Built-in snapshot dated {0}. Press Refresh rates for today’s figures.",
+    "curFetchFailed": "None of the rate feeds answered. Check your connection and try again.",
+    "curNoRate": "No rate for this pair yet — press Refresh rates.",
+    "curInverse": "Inverse rate",
+    "curPopular": "Popular currencies",
+    "curMidMarket": "Mid-market reference rates from public feeds, refreshed about once a day. Banks, card networks and transfer services add their own margin, so what you actually pay is usually a little less."
   },
   "t": {
     "compress-pdf": {
@@ -2168,6 +2177,36 @@
         {
           "q": "Are UK and US pints different?",
           "a": "Yes, 568 ml versus 473 ml, and the converter keeps them separate."
+        }
+      ]
+    },
+    "currency-converter": {
+      "title": "Currency Converter",
+      "h1": "Convert world currencies at the mid-market exchange rate",
+      "desc": "Turn CNY into JPY, USD into EUR or any of 63 world currencies: enter an amount, pick the pair, read the converted figure and the rate behind it.",
+      "intro": "The converter works on the mid-market rate — the midpoint between what buyers bid and sellers ask — so it shows what a currency is actually worth before a bank or transfer service adds its own margin.",
+      "steps": [
+        "Type the amount you want to change.",
+        "Pick the currency you hold and the currency you want; the swap button flips the pair.",
+        "Read the converted amount, the rate used and the same rate the other way round.",
+        "Press Refresh rates to pull the newest daily figures, or click a row below to set that currency as the target."
+      ],
+      "faq": [
+        {
+          "q": "Which exchange rate does this use?",
+          "a": "The mid-market reference rate, published daily by public currency feeds. It is the rate markets trade at, not the counter rate a bank quotes: most banks, card networks and transfer services add a margin of roughly 1–5%, so the money that arrives is usually a little less than shown here."
+        },
+        {
+          "q": "How often do the rates update?",
+          "a": "Once a day. Reference rates are fixed after the London market closes, so an intraday swing will not show up until the next update. The date on the result line tells you which day you are reading."
+        },
+        {
+          "q": "What happens with no internet connection?",
+          "a": "The panel still answers, from a snapshot bundled with the page, and it labels every figure with that snapshot's date instead of pretending to be live. Nothing you type is sent anywhere: only the three-letter code of the currency you chose leaves the browser, as part of the rate request."
+        },
+        {
+          "q": "Are crypto assets included?",
+          "a": "No. Only ISO 4217 banknote currencies are covered, because crypto trades continuously and would need its own feed per pair. 63 codes span the majors, the main Asian, African, Middle Eastern and Latin American currencies, and the usual travel and remittance pairs."
         }
       ]
     },

@@ -1,0 +1,13 @@
+{
+  "w": {
+    "curRefresh": "Muat semula kadar",
+    "curLoading": "Memuatkan kadar langsung…",
+    "curRatesLive": "Kadar pertengahan langsung pada {0}.",
+    "curRatesSnapshot": "Snapshot terbina dalam bertarikh {0}. Tekan Muat semula kadar untuk angka hari ini.",
+    "curFetchFailed": "Tiada sumber kadar bertindak balas. Semak sambungan anda dan cuba lagi.",
+    "curNoRate": "Belum ada kadar untuk pasangan ini — tekan Muat semula kadar.",
+    "curInverse": "Kadar songsang",
+    "curPopular": "Mata wang popular",
+    "curMidMarket": "Kadar pertengahan rujukan daripada sumber awam, disegarkan kira-kira sekali sehari. Bank, rangkaian kad dan perkhidmatan pemindahan menambah margin mereka sendiri, jadi jumlah yang benar-benar dibayar biasanya sedikit berbeza."
+  }
+}

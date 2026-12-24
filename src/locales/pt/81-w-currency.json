@@ -1,0 +1,13 @@
+{
+  "w": {
+    "curRefresh": "Atualizar taxas",
+    "curLoading": "Carregando taxas ao vivo…",
+    "curRatesLive": "Taxas intermediárias ao vivo de {0}.",
+    "curRatesSnapshot": "Fotografia embutida com data de {0}. Toque em Atualizar taxas para os números de hoje.",
+    "curFetchFailed": "Nenhuma fonte de taxas respondeu. Verifique a conexão e tente de novo.",
+    "curNoRate": "Ainda não há taxa para este par — toque em Atualizar taxas.",
+    "curInverse": "Taxa inversa",
+    "curPopular": "Moedas populares",
+    "curMidMarket": "Taxas intermediárias de referência de fontes públicas, atualizadas cerca de uma vez por dia. Bancos, cartões e serviços de remessa somam a própria margem, então o valor realmente pago costuma ser um pouco menor."
+  }
+}

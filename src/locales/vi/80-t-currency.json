@@ -1,0 +1,34 @@
+{
+  "t": {
+    "currency-converter": {
+      "title": "Quy đổi tiền tệ",
+      "h1": "Quy đổi tiền tệ theo tỷ giá trung tâm",
+      "desc": "Đổi nhân dân tệ sang yên, đô la sang euro hoặc 63 loại tiền tệ: nhập số tiền, chọn cặp, đọc kết quả kèm tỷ giá đã dùng.",
+      "intro": "Công cụ tính theo tỷ giá trung tâm — điểm giữa giá mua và giá bán — nên bạn thấy giá trị thật của đồng tiền trước khi ngân hàng hay dịch vụ chuyển tiền cộng thêm chênh lệch của họ.",
+      "steps": [
+        "Nhập số tiền bạn muốn đổi.",
+        "Chọn loại tiền bạn đang có và loại tiền cần nhận; nút ⇄ hoán đổi sẽ đảo ngược cặp.",
+        "Đọc số tiền sau quy đổi, tỷ giá áp dụng và tỷ giá theo chiều ngược lại.",
+        "Bấm Cập nhật tỷ giá để lấy số liệu hôm nay, hoặc chọn một dòng bên dưới để đặt loại tiền đó làm đích."
+      ],
+      "faq": [
+        {
+          "q": "Tỷ giá nào được sử dụng?",
+          "a": "Tỷ giá trung tâm tham khảo do các nguồn công bố hàng ngày — mức giá thị trường giao dịch, không phải tỷ giá niêm yết tại quầy ngân hàng. Ngân hàng, tổ chức thẻ và dịch vụ chuyển tiền thường cộng thêm biên độ khoảng 1–5%, nên số tiền thực nhận thường ít hơn một chút."
+        },
+        {
+          "q": "Tỷ giá cập nhật bao lâu một lần?",
+          "a": "Mỗi ngày một lần. Tỷ giá tham khảo được chốt sau khi thị trường London đóng cửa, nên biến động trong ngày chỉ xuất hiện ở lần cập nhật kế tiếp. Ngày hiển thị dưới kết quả chính là ngày của tỷ giá đã dùng."
+        },
+        {
+          "q": "Không có mạng thì dùng được không?",
+          "a": "Được: bảng vẫn tính từ bản snapshot tích hợp sẵn trong trang và ghi rõ ngày của bản đó, chứ không giả là số liệu trực tuyến. Những gì bạn nhập không gửi đi đâu cả; chỉ có mã ba chữ của đồng tiền cơ sở rời khỏi trình duyệt khi gọi tỷ giá."
+        },
+        {
+          "q": "Có hỗ trợ tiền mã hoá không?",
+          "a": "Không. Công cụ chỉ phủ các đồng tiền pháp định theo ISO 4217, vì tài sản mã hoá giao dịch liên tục và cần nguồn dữ liệu riêng cho từng cặp. 63 đồng tiền gồm các ngoại tệ mạnh và những đồng thông dụng ở châu Á, châu Phi, Trung Đông và Mỹ Latinh."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "w": {
+    "curRefresh": "Kurse aktualisieren",
+    "curLoading": "Live-Kurse werden geladen …",
+    "curRatesLive": "Live-Zwischenkurse vom {0}.",
+    "curRatesSnapshot": "Eingebauter Snapshot vom {0}. Kurse aktualisieren drücken für aktuelle Werte.",
+    "curFetchFailed": "Keiner der Kursdienste hat geantwortet. Verbindung prüfen und erneut versuchen.",
+    "curNoRate": "Für dieses Paar liegt noch kein Kurs vor – bitte Kurse aktualisieren drücken.",
+    "curInverse": "Umgekehrter Kurs",
+    "curPopular": "Häufige Währungen",
+    "curMidMarket": "Referenz-Zwischenkurse aus öffentlichen Quellen, etwa einmal täglich aktualisiert. Banken, Kartendienste und Überweisungsdienste rechnen ihre eigene Marge darauf, weshalb der tatsächlich gezahlte Betrag meist etwas abweicht."
+  }
+}

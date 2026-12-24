@@ -1,0 +1,34 @@
+{
+  "t": {
+    "currency-converter": {
+      "title": "Convertisseur de devises",
+      "h1": "Convertir les devises au cours médian",
+      "desc": "Passez du yuan au yen, du dollar à l'euro ou parmi 63 devises : saisissez un montant, choisissez le couple, lisez le résultat et le taux utilisé.",
+      "intro": "Le convertisseur travaille sur le cours médian, le point situé entre l'offre et la demande. Vous voyez donc la valeur réelle d'une devise avant la marge ajoutée par les banques et les services de virement.",
+      "steps": [
+        "Saisissez le montant que vous voulez convertir.",
+        "Choisissez la devise que vous détenez et celle que vous voulez obtenir ; le bouton ⇄ inverser retourne le couple.",
+        "Lisez le montant converti, le taux appliqué et le même taux en sens inverse.",
+        "Appuyez sur Actualiser les taux pour récupérer les chiffres du jour, ou cliquez sur une ligne du bas pour définir cette devise comme cible."
+      ],
+      "faq": [
+        {
+          "q": "Quel taux de change est utilisé ?",
+          "a": "Le cours médian de référence publié chaque jour par des sources publiques : le taux auquel le marché échange réellement la devise, pas celui affiché au guichet de votre banque. Banques, réseaux de cartes et services de transfert ajoutent généralement une marge de 1 à 5 %, si bien que la somme reçue est un peu inférieure."
+        },
+        {
+          "q": "À quelle fréquence les taux sont-ils mis à jour ?",
+          "a": "Une fois par jour. Les cours de référence sont fixés après la clôture de Londres, donc une variation en séance n'apparaît qu'à la mise à jour suivante. La date affichée sous le résultat est celle du taux employé."
+        },
+        {
+          "q": "Marche-t-il hors connexion ?",
+          "a": "Oui : le panneau calcule avec un instantané intégré à la page et date clairement ce dernier au lieu de le faire passer pour un cours en direct. Rien de ce que vous tapez n'est envoyé ; seul le code à trois lettres de la devise de base quitte le navigateur lors de la requête."
+        },
+        {
+          "q": "Les cryptomonnaies sont-elles comprises ?",
+          "a": "Non. Seules les devises fiduciaires ISO 4217 sont couvertes, car les actifs cryptographiques s'échangent en continu et exigeraient une source distincte par paire. Les 63 devises réunissent les principales et celles des voyages et des transferts en Asie, en Afrique, au Moyen-Orient et en Amérique latine."
+        }
+      ]
+    }
+  }
+}

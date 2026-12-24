@@ -1,0 +1,34 @@
+{
+  "t": {
+    "currency-converter": {
+      "title": "Convertidor de divisas",
+      "h1": "Convierte divisas al tipo interbancario",
+      "desc": "Cambia yuanes a yenes, dólares a euros o cualquiera de 63 divisas: escribe el importe, elige la pareja y lee el resultado junto al tipo usado.",
+      "intro": "El convertidor trabaja con el tipo interbancario, el punto medio entre la oferta y la demanda, así ves lo que vale la divisa antes del margen que añaden los bancos y las agencias de transferencia.",
+      "steps": [
+        "Escribe el importe que quieres cambiar.",
+        "Elige la moneda que tienes y la que necesitas; el botón ⇄ intercambia invierte el par.",
+        "Lee el importe convertido, el tipo aplicado y ese mismo tipo en sentido inverso.",
+        "Pulsa Actualizar tipos para pedir los datos del día, o toca una fila de abajo para fijar esa moneda como destino."
+      ],
+      "faq": [
+        {
+          "q": "¿Qué tipo de cambio se usa?",
+          "a": "El tipo interbancario de referencia que publican a diario fuentes públicas; es el tipo al que negocia el mercado, no el que anuncia tu banco. Bancos, redes de tarjetas y servicios de envío suelen añadir un margen del 1–5 %, así que el dinero que acaba llegando es algo menor."
+        },
+        {
+          "q": "¿Cada cuánto se actualizan los tipos?",
+          "a": "Una vez al día. Los tipos de referencia se fijan tras el cierre de Londres, así que un movimiento intradía no aparece hasta la actualización siguiente. La fecha bajo el resultado indica el día del tipo usado."
+        },
+        {
+          "q": "¿Funciona sin conexión?",
+          "a": "Sí: el panel calcula con una instantánea incluida en la página y etiqueta cada cifra con la fecha de esa instantánea en lugar de aparentar ser un dato en vivo. Nada de lo que escribes se envía; del navegador solo sale el código de tres letras de la moneda base."
+        },
+        {
+          "q": "¿Incluye criptomonedas?",
+          "a": "No. Solo se cubren divisas ISO 4217, porque los activos criptográficos cotizan sin horario y necesitarían su propia fuente por par. Las 63 divisas reúnen las principales y las habituales en viajes y remesas de Asia, África, Oriente Medio y América Latina."
+        }
+      ]
+    }
+  }
+}

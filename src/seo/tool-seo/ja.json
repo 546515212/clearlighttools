@@ -87,6 +87,7 @@
     "loan-calculator": { "verb": "毎月の返済額と利息の総額を試算し、元金や金利、期間から返済計画を立てられます" },
     "discount-calculator": { "verb": "割引後の価格や値引き率を計算し、元の値段からどれだけ安くなるか分かります" },
     "unit-converter": { "verb": "長さや重さ、温度などさまざまな単位を相互に変換し、計算結果をすぐ得られます" },
+    "currency-converter": { "verb": "元・ドル・円など63通貨を当日の中間レートで即座に換算し、適用レートも表示" },
     "color-converter": { "verb": "HEX・RGB・HSLの間で色の値を変換し、色見本を見ながら正確に指定できます" },
     "calorie-calculator": { "verb": "一日に必要なカロリーと三大栄養素を試算し、目標に合う食事の計画を立てられます" },
     "timestamp-converter": { "verb": "Unixタイムスタンプを読みやすい日時に変換し、逆の換算にも対応できます" },

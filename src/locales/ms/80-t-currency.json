@@ -1,0 +1,34 @@
+{
+  "t": {
+    "currency-converter": {
+      "title": "Pen tukar mata wang",
+      "h1": "Tukar mata wang dunia pada kadar pertengahan",
+      "desc": "Tukar yuan ke yen, dolar ke euro atau mana-mana daripada 63 mata wang: taip jumlah, pilih pasangan, baca hasil bersama kadar yang digunakan.",
+      "intro": "Pen tukar ini mengira kadar pertengahan, iaitu titik di antara harga beli dan harga jual, jadi anda melihat nilai sebenar mata wang sebelum bank atau penghantar wang menambah margin mereka.",
+      "steps": [
+        "Taip jumlah yang ingin anda tukar.",
+        "Pilih mata wang yang anda ada dan mata wang yang anda mahu; butang ⇄ tukar membalikkan pasangan.",
+        "Baca jumlah hasil tukaran, kadar yang dipakai dan kadar yang sama secara terbalik.",
+        "Tekan Muat semula kadar untuk mendapatkan angka hari ini, atau pilih satu baris di bawah untuk menetapkan mata wang itu sebagai sasaran."
+      ],
+      "faq": [
+        {
+          "q": "Kadar tukaran yang mana digunakan?",
+          "a": "Kadar pertengahan rujukan yang diterbitkan harian oleh sumber awam — kadar pasaran, bukan kadar kaunter bank anda. Bank, rangkaian kad dan perkhidmatan pemindahan biasanya menambah margin 1–5%, jadi jumlah yang sampai sebenarnya sedikit kurang."
+        },
+        {
+          "q": "Berapa kerap kadar dikemas kini?",
+          "a": "Sekali sehari. Kadar rujukan ditetapkan selepas pasaran London tutup, jadi pergerakan dalam hari hanya muncul pada kemas kini berikutnya. Tarikh di bawah hasil menunjukkan hari kadar itu diambil."
+        },
+        {
+          "q": "Boleh guna tanpa internet?",
+          "a": "Boleh: panel mengira daripada snapshot yang dibina dalam halaman dan menandakan tarikh snapshot itu, bukan menyamar sebagai data langsung. Tiada apa yang anda taip dihantar; hanya kod tiga huruf mata wang asas keluar dari pelayar ketika meminta kadar."
+        },
+        {
+          "q": "Adakah mata wang kripto termasuk?",
+          "a": "Tidak. Hanya mata wang kertas ISO 4217 diliputi, kerana aset kripto didagangkan sepanjang masa dan memerlukan sumber berasingan untuk setiap pasangan. 63 mata wang merangkumi utama dan yang biasa dipakai semasa perjalanan serta penghantaran wang di Asia, Afrika, Timur Tengah dan Amerika Latin."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "t": {
+    "currency-converter": {
+      "title": "Konverter mata uang",
+      "h1": "Konversi mata uang dunia dengan kurs tengah",
+      "desc": "Ubah yuan ke yen, dolar ke euro, atau salah satu dari 63 mata uang: ketik jumlahnya, pilih pasangannya, baca hasil beserta kurs yang dipakai.",
+      "intro": "Konverter memakai kurs tengah — titik di antara harga beli dan jual — sehingga Anda melihat nilai wajar mata uang sebelum bank atau layanan pengiriman menambah marjin mereka.",
+      "steps": [
+        "Ketik jumlah yang ingin Anda ubah.",
+        "Pilih mata uang yang Anda punya dan yang Anda tuju; tombol ⇄ tukar membalik pasangannya.",
+        "Baca hasil konversi, kurs yang diterapkan, dan kurs yang sama dalam arah sebaliknya.",
+        "Tekan Muat ulang kurs untuk mengambil angka hari ini, atau pilih satu baris di bawah untuk menetapkan mata uang itu sebagai tujuan."
+      ],
+      "faq": [
+        {
+          "q": "Kurs apa yang digunakan?",
+          "a": "Kurs acuan pasar tengah yang diterbitkan sumber publik setiap hari — kurs tempat pasar bertransaksi, bukan kurs di papan bank Anda. Bank, jaringan kartu, dan jasa transfer biasanya menambahkan marjin 1–5%, sehingga uang yang benar-benar tiba sedikit lebih kecil."
+        },
+        {
+          "q": "Seberapa sering kurs diperbarui?",
+          "a": "Sekali sehari. Kurs acuan ditetapkan setelah pasar London tutup, jadi pergerakan intraday baru muncul pada pembaruan berikutnya. Tanggal di bawah hasil menunjukkan kurs hari mana yang dipakai."
+        },
+        {
+          "q": "Berfungsi tanpa internet?",
+          "a": "Ya: panel menghitung dari snapshot yang dibekalkan di halaman dan menandai tanggal snapshot itu, bukan menyamar sebagai data langsung. Apa pun yang Anda ketik tidak dikirim; hanya kode tiga huruf mata uang dasar yang meninggalkan browser saat meminta kurs."
+        },
+        {
+          "q": "Apakah termasuk kripto?",
+          "a": "Tidak. Yang dicakup hanya mata uang kartal ISO 4217, karena aset kripto diperdagangkan terus-menerus dan butuh sumber terpisah untuk setiap pasangan. 63 mata uang mencakup utama serta yang lazim untuk perjalanan dan remitansi di Asia, Afrika, Timur Tengah, dan Amerika Latin."
+        }
+      ]
+    }
+  }
+}

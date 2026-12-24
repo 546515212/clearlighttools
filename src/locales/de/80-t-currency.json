@@ -1,0 +1,34 @@
+{
+  "t": {
+    "currency-converter": {
+      "title": "Währungsrechner",
+      "h1": "Weltwährungen zum Zwischenkurs umrechnen",
+      "desc": "Wandle Yuan in Yen, Dollar in Euro oder eine von 63 Währungen: Betrag eingeben, Paar wählen, Ergebnis und zugrunde liegenden Kurs ablesen.",
+      "intro": "Der Rechner nutzt den Mittelkurs zwischen Geld- und Briefkurs. Du siehst also, was eine Währung wert ist, bevor Bank oder Diensteanbieter den eigenen Aufschlag dazurechnen.",
+      "steps": [
+        "Gib den Betrag ein, den du umrechnen möchtest.",
+        "Wähle deine aktuelle Währung und die Zielwährung; der Button ⇄ tauschen dreht das Paar um.",
+        "Lies den umgerechneten Betrag, den angewendeten Kurs und denselben Kurs rückwärts.",
+        "Drücke Kurse aktualisieren für die aktuellen Zahlen, oder wähle eine Zeile unten als Zielwährung."
+      ],
+      "faq": [
+        {
+          "q": "Welcher Kurs wird verwendet?",
+          "a": "Der mittlere Referenzkurs, den öffentliche Quellen täglich veröffentlichen – der Kurs, zu dem der Markt handelt, nicht der Aushang deiner Bank. Banken, Kartendienste und Überweisungsdienste schlagen meist 1–5 % Marge darauf, weshalb tatsächlich weniger ankommt als hier gezeigt."
+        },
+        {
+          "q": "Wie oft werden die Kurse aktualisiert?",
+          "a": "Einmal täglich. Referenzkurse werden nach Schluss in London festgestellt, eine Tagesbewegung erscheint also erst beim nächsten Update. Das Datum unter dem Ergebnis nennt den Tag des verwendeten Kurses."
+        },
+        {
+          "q": "Geht es auch offline?",
+          "a": "Ja: Das Panel rechnet mit einer in die Seite eingebauten Momentaufnahme und kennzeichnet deren Datum ausdrücklich, statt alte Werte als live auszugeben. Nichts von dem, was du eingibst, wird versendet; die dreistelligen Währungscodes verlassen den Browser nur als Teil der Kursabfrage."
+        },
+        {
+          "q": "Sind Kryptowährungen dabei?",
+          "a": "Nein. Abgedeckt sind nur ISO-4217-Notenwährungen, denn Kryptowerte handeln rund um die Uhr und bräuchten je Paar eine eigene Quelle. Die 63 Währungen decken die Leitwährungen sowie die gängigen asiatischen, afrikanischen, nahöstlichen und lateinamerikanischen Währungen ab."
+        }
+      ]
+    }
+  }
+}

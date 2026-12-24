@@ -87,6 +87,7 @@
     "loan-calculator": { "verb": "매달 갚을 원리금과 총 이자를 추정하고 상환 계획을 세우세요" },
     "discount-calculator": { "verb": "할인가와 할인율을 계산하고 얼마나 절약되는지 확인하세요" },
     "unit-converter": { "verb": "길이와 무게, 온도 등 다양한 단위를 서로 바로 변환하세요" },
+    "currency-converter": { "verb": "위안화·엔화·달러 등 63개 통화를 당일 중개 환율로 즉시 변환" },
     "color-converter": { "verb": "HEX·RGB·HSL 간에 색 값을 변환하고 색상을 미리보세요" },
     "calorie-calculator": { "verb": "하루 칼로리와 3대 영양소를 추정하고 식단 계획을 세우세요" },
     "timestamp-converter": { "verb": "Unix 타임스탬프를 날짜로, 날짜를 타임스탬프로 변환하세요" },

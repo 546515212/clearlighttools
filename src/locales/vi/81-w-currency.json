@@ -1,0 +1,13 @@
+{
+  "w": {
+    "curRefresh": "Cập nhật tỷ giá",
+    "curLoading": "Đang tải tỷ giá trực tuyến…",
+    "curRatesLive": "Tỷ giá trung tâm trực tuyến ngày {0}.",
+    "curRatesSnapshot": "Đang dùng snapshot tích hợp ngày {0}. Bấm Cập nhật tỷ giá để lấy số hôm nay.",
+    "curFetchFailed": "Không nguồn tỷ giá nào phản hồi. Hãy kiểm tra kết nối rồi thử lại.",
+    "curNoRate": "Chưa có tỷ giá cho cặp này — hãy bấm Cập nhật tỷ giá.",
+    "curInverse": "Tỷ giá nghịch đảo",
+    "curPopular": "Tiền tệ phổ biến",
+    "curMidMarket": "Tỷ giá trung tâm tham khảo lấy từ nguồn công khai, cập nhật khoảng một lần mỗi ngày. Ngân hàng, tổ chức thẻ và dịch vụ chuyển tiền cộng thêm biên lợi nhuận riêng, nên số bạn thực trả thường chênh sedikit."
+  }
+}

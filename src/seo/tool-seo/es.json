@@ -86,6 +86,7 @@
     "loan-calculator": { "action": "plan de cuotas", "verb": "Estima cuotas mensuales e intereses" },
     "discount-calculator": { "action": "% descuento", "verb": "Calcula precios finales y descuentos" },
     "unit-converter": { "action": "todas las unidades", "verb": "Convierte longitud, peso y temperatura" },
+    "currency-converter": { "action": "tipo de cambio", "verb": "Convierte divisas al tipo del día" },
     "color-converter": { "action": "HEX/RGB", "verb": "Convierte colores entre HEX, RGB y HSL" },
     "calorie-calculator": { "action": "TDEE/BMR", "verb": "Estima tus calorías y macros diarios" },
     "timestamp-converter": { "action": "a fecha", "verb": "Convierte tiempo Unix a fechas" },

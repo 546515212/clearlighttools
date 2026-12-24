@@ -1,0 +1,34 @@
+{
+  "t": {
+    "currency-converter": {
+      "title": "Conversor de moedas",
+      "h1": "Converta moedas pela taxa intermediária",
+      "desc": "Troque yuan por iene, dólar por euro ou qualquer uma das 63 moedas: digite o valor, escolha o par e leia o resultado com a taxa usada.",
+      "intro": "O conversor trabalha com a taxa intermediária, o ponto médio entre a compra e a venda. Você vê o valor real da moeda antes da margem que bancos e serviços de remessa acrescentam.",
+      "steps": [
+        "Digite o valor que você quer converter.",
+        "Escolha a moeda que você tem e a que deseja; o botão ⇄ inverter troca o par de lugar.",
+        "Leia o valor convertido, a taxa aplicada e a mesma taxa no sentido inverso.",
+        "Toque em Atualizar taxas para buscar os números do dia ou clique numa linha abaixo para definir aquela moeda como destino."
+      ],
+      "faq": [
+        {
+          "q": "Qual taxa de câmbio é usada?",
+          "a": "A taxa intermediária de referência publicada diariamente por fontes públicas: o câmbio em que o mercado negocia, não o quadro da sua agência. Bancos, bandeiras de cartão e serviços de remessa costumam somar uma margem de 1% a 5%, então o valor que chega é um pouco menor."
+        },
+        {
+          "q": "Com que frequência as taxas são atualizadas?",
+          "a": "Uma vez por dia. As taxas de referência são fixadas após o fechamento de Londres, por isso uma variação intradia só aparece na atualização seguinte. A data abaixo do resultado indica o dia da taxa usada."
+        },
+        {
+          "q": "Funciona sem internet?",
+          "a": "Sim: o painel calcula com uma fotografia embutida na página e etiqueta cada número com a data dessa fotografia, em vez de fingir que é um dado ao vivo. Nada do que você digita é enviado; do navegador só sai o código de três letras da moeda de base."
+        },
+        {
+          "q": "Inclui criptomoedas?",
+          "a": "Não. Só moedas fiduciárias ISO 4217 são cobertas, porque criptoativos negociam o tempo todo e exigiriam uma fonte própria por par. As 63 moedas reúnem as principais e as comuns em viagens e remessas na Ásia, África, Oriente Médio e América Latina."
+        }
+      ]
+    }
+  }
+}

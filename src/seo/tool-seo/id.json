@@ -86,6 +86,7 @@
     "loan-calculator": { "action": "rencana EMI", "verb": "Perkirakan cicilan bulanan pinjaman beserta bunganya" },
     "discount-calculator": { "action": "% diskon", "verb": "Hitung harga diskon dan persentase potongan sebuah barang" },
     "unit-converter": { "action": "semua satuan", "verb": "Ubah satuan panjang, berat, suhu, dan banyak lagi" },
+    "currency-converter": { "action": "kurs mata uang", "verb": "Ubah mata uang dengan kurs hari ini" },
     "color-converter": { "action": "HEX/RGB", "verb": "Ubah warna antara sistem HEX, RGB, dan HSL dengan cepat" },
     "calorie-calculator": { "action": "TDEE/BMR", "verb": "Perkirakan kebutuhan kalori dan makro harian tubuh Anda" },
     "timestamp-converter": { "action": "ke tanggal", "verb": "Ubah timestamp Unix menjadi tanggal yang mudah dibaca" },

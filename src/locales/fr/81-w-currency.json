@@ -1,0 +1,13 @@
+{
+  "w": {
+    "curRefresh": "Actualiser les taux",
+    "curLoading": "Chargement des taux en direct…",
+    "curRatesLive": "Taux médians en direct du {0}.",
+    "curRatesSnapshot": "Instantané intégré daté du {0}. Appuyez sur Actualiser les taux pour les chiffres du jour.",
+    "curFetchFailed": "Aucune source de taux n'a répondu. Vérifiez votre connexion puis réessayez.",
+    "curNoRate": "Pas encore de taux pour ce couple — appuyez sur Actualiser les taux.",
+    "curInverse": "Taux inverse",
+    "curPopular": "Devises fréquentes",
+    "curMidMarket": "Taux médians de référence issus de sources publiques, rafraîchis environ une fois par jour. Banques, cartes et services de virement ajoutent leur propre marge : le montant réellement payé est donc souvent un peu différent."
+  }
+}

@@ -86,6 +86,7 @@
     "loan-calculator": { "action": "EMI Plan", "verb": "Estimate monthly loan payments and interest" },
     "discount-calculator": { "action": "Sale %", "verb": "Find sale prices and percentage off" },
     "unit-converter": { "action": "All Units", "verb": "Convert length, weight, temperature and more" },
+    "currency-converter": { "action": "Mid-Market Rate", "verb": "Convert currencies at the mid-market rate" },
     "color-converter": { "action": "HEX/RGB", "verb": "Convert colours between HEX, RGB and HSL" },
     "calorie-calculator": { "action": "TDEE/BMR", "verb": "Estimate daily calorie and macro needs" },
     "timestamp-converter": { "action": "To Date", "verb": "Convert Unix timestamps to readable dates" },

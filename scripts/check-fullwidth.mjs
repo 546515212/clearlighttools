@@ -16,8 +16,7 @@
 // bug list from meaning "nothing is checked any more".
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-
-const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
+import { ROOT } from './lib-node.mjs';
 const ALWAYS = { '＋': 'U+FF0B fullwidth +', '－': 'U+FF0D fullwidth -', '＝': 'U+FF1D fullwidth =', '％': 'U+FF05 fullwidth %' };
 const CJK_ONLY = { '：': 'U+FF1A fullwidth :', '；': 'U+FF1B fullwidth ;', '（': 'U+FF08 fullwidth (', '）': 'U+FF09 fullwidth )', '，': 'U+FF0C fullwidth ,' };
 

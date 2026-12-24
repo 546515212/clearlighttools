@@ -1,0 +1,13 @@
+{
+  "w": {
+    "curRefresh": "Actualizar tipos",
+    "curLoading": "Cargando tipos en vivo…",
+    "curRatesLive": "Tipos interbancarios en vivo del {0}.",
+    "curRatesSnapshot": "Instantánea incorporada con fecha {0}. Pulsa Actualizar tipos para ver los datos de hoy.",
+    "curFetchFailed": "Ninguna fuente de tipos respondió. Revisa tu conexión e inténtalo de nuevo.",
+    "curNoRate": "Todavía no hay tipo para este par: pulsa Actualizar tipos.",
+    "curInverse": "Tipo inverso",
+    "curPopular": "Divisas frecuentes",
+    "curMidMarket": "Los tipos interbancarios de referencia vienen de fuentes públicas y se renuevan una vez al día. Los bancos, las redes de tarjetas y las agencias de envío aplican su propio margen, así que la cantidad final suele ser algo menor."
+  }
+}

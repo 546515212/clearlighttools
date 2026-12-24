@@ -74,6 +74,7 @@
   { "id": "loan-calculator", "cat": "calc", "type": "calc", "needs": [], "kw": ["emi calculator", "monthly payment", "interest", "mortgage calculator"] },
   { "id": "discount-calculator", "cat": "calc", "type": "calc", "needs": [], "kw": ["sale price", "percent off"] },
   { "id": "unit-converter", "cat": "calc", "hot": true, "type": "calc", "needs": [], "kw": ["metric conversion", "kg to lb", "celsius to fahrenheit"] },
+  { "id": "currency-converter", "cat": "calc", "hot": true, "type": "calc", "needs": [], "kw": ["currency converter", "exchange rate", "usd to eur", "rmb to yen", "money exchange calculator"] },
   { "id": "color-converter", "cat": "calc", "type": "calc", "needs": [], "kw": ["hex to rgb", "hsl converter"] },
   { "id": "calorie-calculator", "cat": "calc", "type": "calc", "needs": [], "kw": ["bmr", "tdee", "daily calories"] },
   { "id": "timestamp-converter", "cat": "calc", "type": "calc", "needs": [], "kw": ["unix to date", "epoch converter"] },

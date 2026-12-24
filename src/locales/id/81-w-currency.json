@@ -1,0 +1,13 @@
+{
+  "w": {
+    "curRefresh": "Muat ulang kurs",
+    "curLoading": "Memuat kurs langsung…",
+    "curRatesLive": "Kurs pasar tengah langsung per {0}.",
+    "curRatesSnapshot": "Snapshot bawaan halaman bertanggal {0}. Tekan Muat ulang kurs untuk angka hari ini.",
+    "curFetchFailed": "Tidak ada sumber kurs yang merespons. Periksa koneksi lalu coba lagi.",
+    "curNoRate": "Belum ada kurs untuk pasangan ini — tekan Muat ulang kurs.",
+    "curInverse": "Kurs terbalik",
+    "curPopular": "Mata uang populer",
+    "curMidMarket": "Kurs acuan pasar tengah dari sumber publik, diperbarui sekitar sekali sehari. Bank, jaringan kartu, dan layanan pengiriman uang menambahkan marjin mereka sendiri, sehingga jumlah yang benar-benar Anda bayar biasanya sedikit berbeda."
+  }
+}

@@ -86,6 +86,7 @@
     "loan-calculator": { "action": "План платежей", "verb": "Оценивайте ежемесячные платежи по кредиту и проценты" },
     "discount-calculator": { "action": "Скидка %", "verb": "Находите цены со скидкой и процент скидки" },
     "unit-converter": { "action": "Все единицы", "verb": "Переводите длину, вес, температуру и другие единицы" },
+    "currency-converter": { "action": "Валютные курсы", "verb": "Переводите валюты по среднему курсу" },
     "color-converter": { "action": "HEX в RGB", "verb": "Конвертируйте цвета между HEX, RGB и HSL" },
     "calorie-calculator": { "action": "Калории и БЖУ", "verb": "Оценивайте суточную норму калорий и макронутриентов" },
     "timestamp-converter": { "action": "В дату", "verb": "Переводите метки времени Unix в понятные даты" },

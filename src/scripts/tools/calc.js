@@ -1,8 +1,11 @@
-// Calculators and converters. Pure arithmetic — no network, no storage.
+// Calculators and converters. Pure arithmetic, except the currency converter: an exchange rate only
+// exists somewhere else, so that one panel asks a public feed for a number (see FX_FEEDS below). No
+// tool stores anything, and no calculation ever depends on a server round-trip — currency paints from
+// the bundled snapshot first and the live figure replaces it when the answer arrives.
 import {
   fmt,
   el, D, t, pad2, download, note, stat, toast, select, numberInput, textInput,
-  checkInput, button, field, copyText, locale, add, fill
+  checkInput, button, field, copyText, locale, add, fill, run
 } from '../lib.js';
 
 const L = (k, fb) => t(k, fb);
@@ -68,6 +71,128 @@ function copyChip(text) {
 
 function numBox(value, { min, max, step = 'any' } = {}) {
   return numberInput(value, null, { min, max, step });
+}
+
+// ---------------------------------------------------------------- exchange rates
+// The picker holds ISO 4217 codes and nothing else, because a code is the one currency word that is
+// already correct in all thirteen languages. Names ("US Dollar", "美国美元", "米ドル") and symbols come
+// from ICU through Intl.DisplayNames / Intl.NumberFormat — the same source the month names above use —
+// so this file never carries a translated currency list that could drift from the site dictionaries.
+const FX_CODES = [
+  'USD', 'EUR', 'GBP', 'JPY', 'CNY', 'HKD', 'TWD', 'KRW', 'SGD', 'MYR', 'IDR', 'THB', 'VND', 'PHP',
+  'MMK', 'KHR', 'LAK', 'INR', 'PKR', 'BDT', 'NPR', 'LKR', 'AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR',
+  'IRR', 'IQD', 'TRY', 'ILS', 'JOD', 'EGP', 'MAD', 'NGN', 'KES', 'GHS', 'ZAR', 'RUB', 'UAH', 'PLN',
+  'CZK', 'HUF', 'RON', 'BGN', 'CHF', 'SEK', 'NOK', 'DKK', 'AUD', 'NZD', 'FJD', 'CAD', 'MXN', 'GTQ',
+  'BRL', 'ARS', 'CLP', 'COP', 'PEN', 'UYU'
+];
+const FX_SET = new Set(FX_CODES);
+// The pairs a first-time visitor is most likely to compare, shown under the answer.
+const FX_POPULAR = ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'HKD', 'KRW', 'SGD', 'THB', 'MYR', 'AUD', 'INR'];
+// A real reading of the first feed below, taken 2026-12-24T00:02Z, USD-relative. It is the offline
+// floor, not today's answer, and the panel says so on every locale until a live table replaces it.
+const FX_SNAPSHOT_DATE = '2026-12-24';
+const FX_SNAPSHOT_USD = {
+  USD: 1, EUR: 0.936496, GBP: 0.784152, JPY: 161.81486, CNY: 6.711443, HKD: 7.835777, TWD: 33.098555,
+  KRW: 1338.1872, SGD: 1.301187, MYR: 4.169958, IDR: 18433.157, THB: 34.065076, VND: 26045.31,
+  PHP: 64.242032, MMK: 2100.5697, KHR: 4076.7538, LAK: 22530.905, INR: 92.913407, PKR: 276.59351,
+  BDT: 125.07593, NPR: 148.65729, LKR: 333.24057, AED: 3.6725, SAR: 3.75, QAR: 3.64, KWD: 0.311861,
+  BHD: 0.376, OMR: 0.384497, IRR: 1987441.4, IQD: 1514.3981, TRY: 51.581751, ILS: 3.305524,
+  JOD: 0.709, EGP: 53.897434, MAD: 10.310874, NGN: 1398.9171, KES: 130.17503, GHS: 12.045815,
+  ZAR: 17.792883, RUB: 82.55714, UAH: 45.089535, PLN: 4.151219, CZK: 22.916645, HUF: 343.32045,
+  RON: 5.007959, BGN: 1.831624, CHF: 0.865858, SEK: 10.513272, NOK: 9.948703, DKK: 7.001183,
+  AUD: 1.538821, NZD: 1.860891, FJD: 2.324786, CAD: 1.436984, MXN: 19.933218, GTQ: 7.661785,
+  BRL: 5.652547, ARS: 1629.2208, CLP: 1017.6903, COP: 3479.9823, PEN: 3.487728, UYU: 41.454734
+};
+// Live tables are keyed by base code, so switching the "from" currency is free after the first pull.
+// Nothing is written to storage: the cache lives as long as the page does, which is the whole point of
+// a site that promises not to remember you.
+const fxLive = new Map();
+// Order matters: widest coverage first. Each reader returns {date, rates} or null, so a feed that
+// changed shape or answered with an error page is skipped instead of trusted.
+const FX_FEEDS = [
+  {
+    url: b => `https://open.er-api.com/v6/latest/${b}`,
+    read: j => (j && j.result === 'success' && j.rates && typeof j.rates === 'object')
+      ? { date: isoDayOf(j.time_last_update_utc), rates: j.rates } : null
+  },
+  {
+    url: b => `https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${b.toLowerCase()}.json`,
+    read: (j, b) => {
+      const r = j && j[b.toLowerCase()];
+      return r && typeof r === 'object' ? { date: String(j.date || ''), rates: r } : null;
+    }
+  },
+  {
+    // ECB reference rates: ~30 major codes only, so a pair the ECB feed does not carry falls through
+    // to the snapshot rather than showing a half-populated table.
+    url: b => `https://api.frankfurter.dev/v1/latest?base=${b}`,
+    read: j => (j && j.rates && typeof j.rates === 'object')
+      ? { date: String(j.date || ''), rates: j.rates } : null
+  }
+];
+const isoDayOf = v => {
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+};
+// 2026-12-24 -> "24 Dec 2026" / "2026年12月24日", through ICU rather than a hand-written month list.
+const fxDay = d => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || ''));
+  if (!m) return String(d || '');
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  try { return new Intl.DateTimeFormat(locale(), { year: 'numeric', month: 'short', day: 'numeric' }).format(date); }
+  catch { return `${m[1]}-${m[2]}-${m[3]}`; }
+};
+const fxSnapshotFor = base => {
+  const b = FX_SNAPSHOT_USD[base];
+  if (!Number.isFinite(b) || b <= 0) return null;
+  const rates = {};
+  for (const [c, v] of Object.entries(FX_SNAPSHOT_USD)) rates[c] = v / b;
+  return { date: FX_SNAPSHOT_DATE, rates, live: false };
+};
+// Rates are normalised to upper-case keys (the feeds disagree about case) and screened for sane values,
+// because a 0 or a string in a rate table turns an answer into a lie.
+async function fxFetch(base, signal) {
+  for (const feed of FX_FEEDS) {
+    if (signal.aborted) return null;
+    let got = null;
+    try {
+      const r = await fetch(feed.url(base), { signal, headers: { accept: 'application/json' } });
+      if (!r.ok) continue;
+      got = feed.read(await r.json(), base);
+    } catch { continue }
+    if (!got) continue;
+    const rates = {};
+    for (const [k, v] of Object.entries(got.rates)) {
+      const code = String(k).toUpperCase();
+      const n = Number(v);
+      if (FX_SET.has(code) && Number.isFinite(n) && n > 0) rates[code] = n;
+    }
+    // A table must at least price the base against itself and three others, or it is not a table.
+    if (!(Number(rates[base]) > 0) || Object.keys(rates).length < 4) continue;
+    rates[base] = 1;
+    return { date: got.date || '', rates, live: true };
+  }
+  return null;
+}
+let fxPending = null;
+async function fxLoad(base, { force = false } = {}) {
+  if (!force && fxLive.has(base)) return fxLive.get(base);
+  if (fxPending && fxPending.base === base) return fxPending.promise;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 9000);
+  const entry = {
+    base,
+    promise: fxFetch(base, ctl.signal).finally(() => { clearTimeout(timer); if (!ctl.signal.aborted) ctl.abort(); })
+  };
+  fxPending = entry;
+  try {
+    const got = await entry.promise;
+    if (!got) return null;
+    fxLive.set(base, got);
+    return got;
+  } finally {
+    if (fxPending === entry) fxPending = null;
+  }
 }
 
 export const tools = {
@@ -523,6 +648,116 @@ export const tools = {
     val.addEventListener('input', render);
     fillSelectors();
     render();
+  },
+
+  // ------------------------------------------------------------ currency-converter
+  'currency-converter': async (root) => {
+    const state = { amount: 100, from: 'CNY', to: 'JPY' };
+    let loading = false;
+    let failed = false;
+    // Intl gives the name and the symbol for the page's own language, which is what keeps a currency
+    // list out of thirteen dictionaries. Unknown or unsupported codes fall back to the code itself.
+    let names = null;
+    try { names = new Intl.DisplayNames([locale()], { type: 'currency', fallback: 'code' }); } catch { names = null; }
+    const nameOf = c => { try { return names?.of(c) || c; } catch { return c; } };
+    const moneyForm = new Map();
+    const moneyOf = (n, code) => {
+      if (!Number.isFinite(n)) return '—';
+      let f = moneyForm.get(code);
+      if (!f) {
+        try { f = new Intl.NumberFormat(locale(), { style: 'currency', currency: code }); }
+        catch { f = false }
+        moneyForm.set(code, f);
+      }
+      if (!f) return `${show(n)} ${code}`;
+      try { return f.format(n); } catch { return `${show(n)} ${code}`; }
+    };
+    const curLabel = c => { const n = nameOf(c); return n && n !== c ? `${c} ${n}` : c; };
+    const amt = numBox(state.amount);
+    const pickFrom = select(FX_CODES.map(c => [c, curLabel(c)]), state.from, v => setBase(v));
+    const pickTo = select(FX_CODES.map(c => [c, curLabel(c)]), state.to, v => { state.to = v; render(); });
+    const out = el('div', { class: 'out' });
+    const book = () => fxLive.get(state.from) || fxSnapshotFor(state.from);
+    const refreshBtn = button(L('curRefresh', 'Refresh rates'), () => {
+      run(refreshBtn, async () => {
+        loading = true; failed = false; render();
+        const got = await fxLoad(state.from, { force: true });
+        loading = false;
+        failed = !got;
+        if (root.isConnected) render();
+        if (!got) throw new Error(L('curFetchFailed', 'None of the rate feeds answered. Check your connection and try again.'));
+      });
+    }, { kind: 'ghost' });
+    const setBase = v => {
+      state.from = v;
+      if (v === state.to) {
+        state.to = FX_CODES.find(c => c !== v) || 'USD';
+        pickTo.value = state.to;
+      }
+      render();
+      if (!fxLive.has(v)) pull();
+    };
+    // Fire-and-forget by design: the panel is already readable from the snapshot, so a slow feed must
+    // only ever improve what is on screen. Both branches are handled, so nothing can reject unhandled.
+    const pull = () => {
+      loading = true;
+      fxLoad(state.from).then(got => {
+        loading = false; failed = !got;
+        if (root.isConnected) render();
+      }, () => {
+        loading = false; failed = true;
+        if (root.isConnected) render();
+      });
+    };
+    const render = () => {
+      const table = book();
+      const rate = table ? Number(table.rates[state.to]) : NaN;
+      const ok = Number.isFinite(rate) && rate > 0;
+      const amount = Number(amt.value);
+      const status = table?.live
+        ? note(fmt(L('curRatesLive', 'Live mid-market rates as of {0}.'), fxDay(table.date)), 'ok')
+        : loading
+          ? note(L('curLoading', 'Loading live rates…'))
+          : note(fmt(L('curRatesSnapshot', 'Built-in snapshot dated {0}. Press Refresh rates for today’s figures.'), fxDay(FX_SNAPSHOT_DATE)));
+      fill(out,
+        !Number.isFinite(amount)
+          ? note(L('enterANumber', 'Enter a number.'), 'err')
+          : !ok
+            ? note(L('curNoRate', 'No rate for this pair yet — press Refresh rates.'), 'err')
+            : el('div', { class: 'panel' },
+              el('h3', { text: fmt(L('ui01Equals', '{0} {1} equals'), show(amount), state.from) }),
+              stat(L('resultSize', 'Result'), moneyOf(amount * rate, state.to),
+                `1 ${state.from} = ${show(rate)} ${state.to}`),
+              stat(L('curInverse', 'Inverse rate'), moneyOf(1 / rate, state.from),
+                `1 ${state.to} = ${show(1 / rate)} ${state.from}`),
+              status,
+              failed ? note(L('curFetchFailed', 'None of the rate feeds answered. Check your connection and try again.'), 'err') : null,
+              el('h3', { text: L('curPopular', 'Popular currencies') }),
+              el('div', { class: 'out' }, ...FX_POPULAR.filter(c => c !== state.from && table?.rates[c]).slice(0, 10)
+                .map(c => {
+                  const row = el('div', { class: 'result-card', style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' },
+                    el('span', { class: 'nm', text: curLabel(c), style: 'min-width:132px;font-weight:600' }),
+                    el('code', { text: moneyOf(amount * Number(table.rates[c]), c), style: 'flex:1' }),
+                    c === state.to ? el('span', { class: 'badge', text: L('target2', 'target') }) : null,
+                    copyChip(moneyOf(amount * Number(table.rates[c]), c)));
+                  row.addEventListener('click', () => { state.to = c; pickTo.value = c; render(); });
+                  return row;
+                })),
+              note(L('curMidMarket', 'Mid-market reference rates from public feeds, refreshed about once a day. Banks, card networks and transfer services add their own margin, so what you actually pay is usually a little less.'))));
+    };
+    root.append(el('div', { class: 'controls' },
+      field(L('amount', 'Amount'), amt, ''),
+      field(L('from', 'From'), pickFrom, ''),
+      field(L('to', 'To'), pickTo, ''),
+      el('span', {}, button(L('swap', '⇄ swap'), () => {
+        const a = state.from; state.from = state.to; state.to = a;
+        pickFrom.value = state.from; pickTo.value = state.to;
+        render();
+        if (!fxLive.has(state.from)) pull();
+      }, { kind: 'ghost' }), ' ', refreshBtn)), out);
+    bind(render, amt);
+    render();
+    pull();
   },
 
   // ------------------------------------------------------------ color-converter
