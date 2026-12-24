@@ -4,6 +4,7 @@
 // Cloudflare Pages, Netlify, S3 or any nginx.
 import { readFile, writeFile, mkdir, rm, copyFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
@@ -132,12 +133,44 @@ const adsForTemplates = {
   enabled: !!cfg.ads.enabled
 };
 
+// Tool bundles are the one class of asset this site caches hard (see _headers: /_assets/tools/* is
+// max-age=604800, because calc.js alone is ~90 kB and most visitors never need it twice). A URL that
+// never changes is therefore a bug factory: after a deploy, everyone who opened the site in the past
+// week keeps running yesterday's bundle, and the first symptom is the loader's own error —
+// "tool <id> missing from <bundle>.js" — on a page that is perfectly correct on the server. So each
+// bundle gets a version = content hash of its source, stamped into the page as data-ver and appended
+// to the import as ?v=. Untouched bundles keep their cache entry; a changed one is a new URL, so the
+// stale copy cannot be reached at all.
+const TOOL_BUNDLES = ['pdf', 'image', 'text', 'calc', 'audio', 'video', 'media-core'];
+const toolVer = {};
+for (const b of TOOL_BUNDLES) {
+  const src = await readFile(P('src', 'scripts', 'tools', `${b}.js`));
+  // non-empty guard: an unreadable or empty source would hash to a stable value and hide itself
+  if (!src.length) throw new Error(`build: src/scripts/tools/${b}.js is empty — refusing to stamp a version for it`);
+  toolVer[b] = createHash('sha256').update(src).digest('hex').slice(0, 10);
+}
+if (Object.keys(toolVer).length !== TOOL_BUNDLES.length) {
+  throw new Error(`build: toolVer has ${Object.keys(toolVer).length} entries for ${TOOL_BUNDLES.length} bundles`);
+}
+// Same rule for /_assets/vendor/*, the other week-long entry: the filenames there are versionless
+// (jszip.min.js, pdf.min.js), so `npm run vendor` re-pinning a library in place would otherwise be
+// invisible to returning visitors for a week. lib.js reads this map from window.__TH_CONFIG.
+const vendorVer = {};
+if (existsSync(P('vendor'))) {
+  for (const f of await readdir(P('vendor'))) {
+    const buf = await readFile(P('vendor', f));
+    if (!buf.length) throw new Error(`build: vendor/${f} is empty — refusing to stamp a version for it`);
+    vendorVer[f] = createHash('sha256').update(buf).digest('hex').slice(0, 10);
+  }
+}
+
 const ctxCfg = {
   ...cfg,
   __categories: categories,
   __tools: tools,
   __seo: seo,
   __toolSeo: toolSeo,
+  toolVer,
   __dicts: Object.fromEntries(Object.entries(dicts).map(([l, d]) => [l, { ...d, __ads: adsForTemplates }]))
 };
 // templates read dict.__ads for slot rendering
@@ -183,7 +216,7 @@ await copy('src/scripts/lib.js', '_assets/lib.js');
 await copy('src/scripts/i18n.js', '_assets/i18n.js');
 await copy('src/scripts/runtime.js', '_assets/runtime.js');
 await copy('src/scripts/router.js', '_assets/router.js');
-for (const b of ['pdf', 'image', 'text', 'calc', 'audio', 'video', 'media-core']) await copy(`src/scripts/tools/${b}.js`, `_assets/tools/${b}.js`);
+for (const b of TOOL_BUNDLES) await copy(`src/scripts/tools/${b}.js`, `_assets/tools/${b}.js`);
 for (const f of await readdir(P('vendor'))) await copy(join('vendor', f), `_assets/vendor/${f}`);
 // anything you drop in src/assets (og.png, app icons, an about photo) is copied as-is
 const ASSETS = P('src', 'assets');
@@ -211,6 +244,8 @@ const routingData = {
   localeNames: cfg.localeNames,
   ads: adsForTemplates,
   consent: cfg.consent,
+  toolVer,
+  vendorVer,
   paths: { root: '/' }
 };
 await write(P('dist', '_assets', 'state.js'), `window.__TH_CONFIG=${j(routingData)};\n`);
@@ -288,6 +323,9 @@ await write(P('dist', 'tools-rss.xml'), `<?xml version="1.0" encoding="UTF-8"?>\
 // vercel.json in the repo root carries the header rules for Vercel; Cloudflare Pages reads the
 // same policy from a _headers file inside the output directory. Keeping both in sync by hand is
 // how you end up serving immutable HTML, so the CF one is generated from the same intent here.
+// The one long-lived entry is /_assets/tools/*, and it is only safe because every tool page pins its
+// bundle with ?v=<content hash> (toolVer above). Change one without the other and returning visitors
+// get a week of yesterday's tool code.
 await write(P('dist', '_headers'), `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

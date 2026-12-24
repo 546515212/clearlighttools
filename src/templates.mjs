@@ -292,6 +292,14 @@ export function toolPage({ cfg, dict, locale, tool }) {
   const others = cfg.__tools.filter(t => t.cat !== tool.cat && t.hot).slice(0, 4);
   const needsNotice = (dict.w && Object.keys(dict.w).length) || locale === 'en' || locale === 'zh' ? '' : `<p class="note">${esc(dict.tool.translationNotice)}</p>`;
   const bundle = { pdf: 'pdf', image: 'image', audio: 'audio', video: 'video', text: 'text', calc: 'calc' }[tool.cat];
+  // Pinned bundle version. /_assets/tools/* is served with a week of max-age, so an unversioned URL
+  // means a returning visitor runs the pre-deploy bundle and the loader reports "tool <id> missing
+  // from <bundle>.js" on a page that is correct on the server. build.mjs stamps cfg.toolVer from the
+  // source hash; a consumer that renders without cfg.toolVer never reaches a browser cache, so it may
+  // leave the attribute empty — but a cfg.toolVer that is present and missing this bundle is a real
+  // drift between the bundle list and the copy loop, and must fail the build rather than ship stale.
+  const bundleVer = cfg.toolVer ? cfg.toolVer[bundle] : '';
+  if (cfg.toolVer && !bundleVer) throw new Error(`templates: no bundle version stamped for "${bundle}" (tool ${tool.id})`);
 
   // Breadcrumb: store locale-relative paths so both the visible nav (via pageHref) and the
   // JSON-LD absolute items share ONE source of truth. base is normalized (no trailing slash)
@@ -325,7 +333,7 @@ export function toolPage({ cfg, dict, locale, tool }) {
   });
 
   const panel = `<div class="panel tool-panel" id="tool-panel">
-  <div id="tool-root" data-tool="${attr(tool.id)}" data-bundle="${attr(bundle)}" data-libs="${attr((tool.needs || []).join(','))}" data-type="${attr(tool.type)}">
+  <div id="tool-root" data-tool="${attr(tool.id)}" data-bundle="${attr(bundle)}" data-ver="${attr(bundleVer)}" data-libs="${attr((tool.needs || []).join(','))}" data-type="${attr(tool.type)}">
     <p class="skeleton">${esc(dict.common.loading || 'Loading tool…')}</p>
   </div>
 </div>`;

@@ -292,18 +292,27 @@ const LIB_FILES = {
   'lamejs': ['lame.min.js', 'lamejs']
 };
 const cache = {};
+// /_assets/vendor/* is cached for a week and the filenames carry no library version (jszip.min.js,
+// not jszip-3.10.1.min.js), so `npm run vendor` re-pinning a library would otherwise stay invisible to
+// returning visitors. build.mjs hashes every vendor file into __TH_CONFIG.vendorVer; the stamp is a
+// cache-buster only — an absent map (older build, or a Node harness) simply loads the plain path.
+const vendorStamp = (file) => {
+  const map = (typeof window !== 'undefined' && window.__TH_CONFIG && window.__TH_CONFIG.vendorVer) || null;
+  const v = map && map[file];
+  return v ? `?v=${v}` : '';
+};
 export function loadLib(name) {
   if (cache[name]) return cache[name];
   const spec = LIB_FILES[name];
   if (name === 'gifenc') {
-    cache[name] = import('/_assets/vendor/gifenc.mjs');
+    cache[name] = import(`/_assets/vendor/gifenc.mjs${vendorStamp('gifenc.mjs')}`);
     return cache[name];
   }
   if (!spec) return Promise.reject(new Error(`unknown library ${name}`));
   const [file, globalName] = spec;
   if (window[globalName]) return Promise.resolve(window[globalName]);
   cache[name] = new Promise((res, rej) => {
-    const s = el('script', { src: `/_assets/vendor/${file}`, onload: () => res(window[globalName]), onerror: () => rej(new Error(`could not load ${file}`)) });
+    const s = el('script', { src: `/_assets/vendor/${file}${vendorStamp(file)}`, onload: () => res(window[globalName]), onerror: () => rej(new Error(`could not load ${file}`)) });
     document.head.append(s);
   });
   return cache[name];

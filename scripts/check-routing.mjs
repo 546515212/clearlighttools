@@ -20,6 +20,10 @@
 //   R5  dist/_redirects carries "/ /en/ 301" (Cloudflare Pages / Netlify).
 //   R6  dist/index.html canonical and x-default point at /en/, and every hreflang alternate carries
 //       a locale prefix.
+//   R7  the two week-cached asset directories are content-stamped: runtime.js (src + dist) pins the
+//       tool bundle it imports with the page's data-ver, and dist state.js carries a non-empty
+//       toolVer/vendorVer map of 10-hex content hashes. Without this, a deploy is invisible to
+//       returning visitors for a week — which is how the currency-converter page shipped an error.
 //   T   the retained country table is well-formed data (every named locale is built) and the emitted
 //       state.js table equals the source table. The table no longer drives routing; it is kept only
 //       as data, so this is hygiene, not a routing-behaviour test.
@@ -90,6 +94,26 @@ function judgeRoot(a) {
       fails.push(`R3 ${label}: manual language menu (writeCookie(l) + location.href) missing`);
     }
   }
+  // R7 — the two week-cached asset classes must be content-stamped. /_assets/tools/* and
+  // /_assets/vendor/* are served with max-age=604800, so a URL that never changes means a returning
+  // visitor runs the pre-deploy bundle for a week: the visible symptom is the loader's own
+  // "tool <id> missing from <bundle>.js" on a page that is correct on the server (this really
+  // happened after the currency-converter deploy). build.mjs hashes both directories into
+  // state.js, and runtime.js has to append the stamp to the bundle import.
+  cases++;
+  for (const [label, src] of [['runtime.js', a.runtimeSrc], ['dist runtime.js', a.runtimeDist]]) {
+    const code = stripComments(src);
+    if (!/const\s*\{[^}]*\bver\b[^}]*\}\s*=\s*root\.dataset/.test(code) || !/\?v=\$\{ver\}/.test(code)) {
+      fails.push(`R7 ${label}: the tool bundle import no longer pins the page's data-ver stamp`);
+    }
+  }
+  cases++;
+  for (const map of ['toolVer', 'vendorVer']) {
+    const entries = Object.entries(a.stateCfg?.[map] || {});
+    if (!entries.length) fails.push(`R7 state.js: ${map} is missing or empty — nothing is stamped, so the week-long cache is unguarded`);
+    const bad = entries.filter(([, v]) => !/^[0-9a-f]{10}$/.test(String(v)));
+    if (bad.length) fails.push(`R7 state.js: ${map} has ${bad.length} non-hash value(s): ${bad.map(([k]) => k).join(', ')}`);
+  }
   // R4 — Vercel permanent redirect
   cases++;
   const vr = Array.isArray(a.vercel?.redirects) ? a.vercel.redirects : [];
@@ -144,6 +168,7 @@ async function readArtifacts() {
     vercel,
     redirects,
     rootHtml: await rd('dist/index.html'),
+    stateCfg: pageCfg,
     baseline: cfg.baselineUrl.replace(/\/$/, ''),
     defaultLocale: cfg.defaultLocale,
     locales: cfg.locales
@@ -161,6 +186,9 @@ if (process.argv.includes('--selftest')) {
     ['a blanked router fails the non-empty guard', a => ({ ...a, routerSrc: '', routerDist: '' }), r => r.fails.some(f => /R1.*location\.replace/.test(f))],
     ['i18n still exporting detectLocale is caught', a => both(a, 'i18nSrc', '\nexport function detectLocale(){}'), r => r.fails.some(f => /R2.*detectLocale/.test(f))],
     ['a runtime with the IP suggestion bar is caught', a => both(a, 'runtimeSrc', '\nfromCountry(cfg, country);'), r => r.fails.some(f => /R3.*fromCountry/.test(f))],
+    ['a runtime that dropped the bundle stamp is caught', a => ({ ...a, runtimeSrc: a.runtimeSrc.replace('?v=${ver}', ''), runtimeDist: a.runtimeDist.replace('?v=${ver}', '') }), r => r.fails.some(f => /R7 runtime\.js/.test(f))],
+    ['an unstamped state.js is caught', a => ({ ...a, stateCfg: { ...a.stateCfg, toolVer: {} } }), r => r.fails.some(f => /R7 state\.js: toolVer/.test(f))],
+    ['a stamp that is not a content hash is caught', a => ({ ...a, stateCfg: { ...a.stateCfg, vendorVer: { 'jszip.min.js': 'latest' } } }), r => r.fails.some(f => /R7 state\.js: vendorVer has 1 non-hash/.test(f))],
     ['vercel without the root redirect is caught', a => ({ ...a, vercel: { ...a.vercel, redirects: [] } }), r => r.fails.some(f => /R4/.test(f))],
     ['_redirects without the 301 is caught', a => ({ ...a, redirects: '' }), r => r.fails.some(f => /R5/.test(f))],
     ['a root canonical pointing at /zh/ is caught', a => ({ ...a, rootHtml: a.rootHtml.replace('/en/"', '/zh/"') }), r => r.fails.some(f => /R6 root canonical/.test(f))],
@@ -175,7 +203,7 @@ if (process.argv.includes('--selftest')) {
     console.log(`  ${pass ? 'ok  ' : 'FAIL'} ${name}${pass ? '' : ` -> ${JSON.stringify((got.fails || []).slice(0, 3))}`}`);
   }
   if (bad) { console.log(`selftest: ${bad} case(s) failed — this routing check cannot be trusted`); process.exit(1); }
-  console.log(`selftest ok — ${cases.length} cases: auto-detection, wrong/blank redirect, retired helper, IP bar, missing 301, root SEO, table hygiene`);
+  console.log(`selftest ok — ${cases.length} cases: auto-detection, wrong/blank redirect, retired helper, IP bar, missing 301, root SEO, table hygiene, dropped bundle stamp, unstamped state, non-hash stamp`);
   // no exit: --selftest gates the real scan, it is not the deliverable
 }
 
@@ -192,7 +220,7 @@ if (JSON.stringify(pageCfg.countryToLocales) !== JSON.stringify(cfg.routing.coun
 }
 if (pageCfg.defaultLocale !== cfg.defaultLocale) fails.push('emitted defaultLocale differs from config');
 
-console.log(`routing check — root fixed to /${cfg.defaultLocale}/: ${root.cases} artifact rules (R1–R6) + ${table.cases} country rows of data hygiene`);
+console.log(`routing check — root fixed to /${cfg.defaultLocale}/: ${root.cases} artifact rules (R1–R7) + ${table.cases} country rows of data hygiene`);
 for (const f of fails) console.log(`  FAIL ${f}`);
 console.log(fails.length ? `  ${fails.length} routing mismatch(es)` : '  root opens /en/ for everyone; no environment auto-detection remains; production 301 + root SEO aligned');
 if (strict && fails.length) process.exit(1);

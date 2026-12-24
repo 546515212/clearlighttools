@@ -26,13 +26,16 @@ if (cfg.ads.enabled && cfg.ads.clientId && !noads) {
 // ---------------------------------------------------------------- tool loader
 const root = $('#tool-root');
 if (root) {
-  const { tool, bundle, libs } = root.dataset;
+  const { tool, bundle, libs, ver } = root.dataset;
   (async () => {
     try {
       await Promise.all((libs ? libs.split(',') : []).map(l => import('./lib.js').then(m => m.loadLib(l.trim()))));
-      const mod = await import(`./tools/${bundle}.js`);
+      // ?v= is the bundle's content hash, stamped into the page at build time. Tool bundles are the one
+      // asset class this site caches for a week, so the URL has to move whenever the file does —
+      // otherwise a returning visitor runs yesterday's bundle and reports the tool as missing.
+      const mod = await import(`./tools/${bundle}.js${ver ? `?v=${ver}` : ''}`);
       const fn = (mod.tools || mod)[tool];
-      if (!fn) throw new Error(`tool ${tool} missing from ${bundle}.js`);
+      if (!fn) throw new Error(`tool ${tool} missing from ${bundle}.js${ver ? `@${ver}` : ''}`);
       root.replaceChildren();
       await fn(root, { cfg, dict: D, locale: here, t });
     } catch (err) {
