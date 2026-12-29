@@ -1,0 +1,527 @@
+{
+  "_note": "German guide copy for the daily Guides batch. Same routes and link markers as en.json; build-guides compares marker sets and refuses a locale whose markers drift.",
+  "ui": {
+    "guides": "Anleitungen",
+    "updated": "Stand",
+    "ctaTool": "Tool öffnen",
+    "stepsTitle": "Schritt für Schritt",
+    "whyTitle": "Warum im Browser",
+    "faqTitle": "Häufige Fragen",
+    "relatedGuidesTitle": "Verwandte Anleitungen",
+    "relatedToolsTitle": "Weitere Tools in dieser Kategorie",
+    "toolBlockTitle": "Anleitungen zu diesem Tool",
+    "toolBlockIntro": "Ausführliche Anleitungen für die typischen Aufgaben mit diesem Tool.",
+    "privBadge": "Nichts wird hochgeladen",
+    "freeBadge": "Kostenlos, ohne Konto"
+  },
+  "docs": {
+    "compress-png-to-50kb": {
+      "title": "PNG auf 50 KB komprimieren ohne Qualitätsverlust",
+      "desc": "PNG für Visa-Portale, Prüfungen und Behördenformulare auf 50 KB verkleinern. Zielgröße setzen, Transparenz als WebP erhalten, ohne Upload herunterladen.",
+      "h1": "So komprimierst du ein PNG auf 50 KB, ohne es kaputt zu machen",
+      "lede": "Behördenportale sind knapp: Das Foto muss 50 KB oder weniger haben. Ein Screenshot oder ein aus dem Designprogramm kommendes PNG ist oft das Zehnfache, denn PNG speichert jeden Bildpunkt verlustfrei. Die Lösung ist nicht, das Bild viermal in einem Betrachter neu zu speichern, sondern eine klare Zielgröße zu setzen und den Encoder danach suchen zu lassen, um ein [PNG auf 50 KB zu komprimieren](tool).",
+      "steps": [
+        {
+          "h": "PNG lokal laden",
+          "p": "Ziehe die Datei in den [Bildkomprimierer](tool). Er nimmt PNG, JPG, WebP, GIF, BMP und AVIF, auch mehrere Dateien gleichzeitig, wenn das Formular eine ganze Serie erwartet. Die Dateiauswahl öffnet deinen eigenen Ordner: Es verlässt nichts das Gerät, ein Passfoto oder ein Ausweis-Scan geht also nie an einen Server."
+        },
+        {
+          "h": "Ausgabeformat wählen",
+          "p": "Nimm WebP, wenn Transparenz zählt – es behält den Alphakanal, den JPG auf Weiß zusammenfaltet. Nimm JPG, wenn das Formular klassisches .jpg verlangt und das Motiv ein Foto ist, kein Logo und kein Screenshot."
+        },
+        {
+          "h": "Zielgröße auf 50 setzen",
+          "p": "Trage 50 in das KB-Feld ein. Das Tool sucht die Qualität per Binärsuche, bis das Ergebnis unter deiner Vorgabe liegt, und reduziert Pixelabmessungen erst, wenn die Qualität allein nicht ausreicht. Diese Reihenfolge entscheidet: Zuerst geht Kompression drauf, dann Auflösung."
+        },
+        {
+          "h": "Breite begrenzen, wenn das Foto riesig ist",
+          "p": "Ein Studioporträt mit 4000 Pixeln Breite enthält weit mehr Detail, als ein 2×2-Zoll-Feld jemals zeigt. Eine maximale Breite von zum Beispiel 600 px entfernt unsichtbare Bildpunkte – so bleibt eine 50-KB-Datei scharf statt matschig."
+        },
+        {
+          "h": "Ergebnis prüfen und laden",
+          "p": "Die Zeile zeigt Größe vorher und nachher samt Ersparnis in Prozent. Öffne das Bild in voller Größe; wirken Gesicht oder Stempel weich, setze die maximale Breite höher und laufe erneut. Alles wird direkt aus dem Browser geladen."
+        }
+      ],
+      "why": [
+        "Ein harter Byte-Limit-Kampf in PNG ist verloren. PNG ist verlustfrei, ein Foto behält als PNG seine exakten Bildpunkte, weshalb 50 KB meist eine drastische Auflösungskur erzwingen. Portale interessiert nicht die Endung, sondern Größe und ein erkennbares Gesicht: Ein WebP oder JPG mit 50 KB sieht besser aus als ein PNG mit 500 Pixeln.",
+        "Alles, was über eine Canvas-Zeichenfläche läuft, wird aus Bildpunkten neu aufgebaut, deshalb überleben die Metadaten den Vorgang nicht. Ein Kamera-PNG trägt GPS-Koordinaten, exaktes Gerätemodell und Aufnahmezeitpunkt in sich; die komprimierte Ausgabe trägt nichts davon. Das ist ein echter Datenschutzgewinn, wenn du das Foto an eine Agentur mailst – und der Grund, warum die [Anleitung zur Foto-Größe für Pässe](guide:reduce-photo-size-kb) sinnvoll ist, bevor du bei einem Dienst dritten Rangs hochlädst."
+      ],
+      "faqs": [
+        {
+          "q": "Geht 50 KB, wenn ich PNG als Format behalten muss?",
+          "a": "Nur mit Pixelverlust. Weil PNG verlustfrei codiert, arbeitet die Zielgrößen-Suche auf JPG- und WebP-Ausgabe. Wenn das Formular wörtlich .png verlangt, setze im Komprimierer eine kleine maximale Breite und prüfe die Größe, oder konvertiere nach PNG und gehe so lange mit den Abmessungen herunter, bis die Datei passt."
+        },
+        {
+          "q": "Warum ist mein 50-KB-Foto unscharf?",
+          "a": "Das Ziel war zu eng für die behaltene Pixelgröße. Erhöhe die maximale Breite, damit der Encoder Platz hat, oder akzeptiere ein kleineres Druckformat: Auf einem Bildschirm wirkt ein Foto mit 50 KB weich, dieselbe Datei im 2×2-Zoll-Feld des Formulars ist vom Original meist nicht zu unterscheiden."
+        },
+        {
+          "q": "Wird die Datei irgendwo hochgeladen?",
+          "a": "Nein. Dein eigener Browser dekodiert und re-kodiert das Bild, deshalb gibt es keine Warteschlange, kein Tageskontingent und kein Konto. Im Netzwerk-Tab siehst du nur Anfragen für Seite und Skripte – nie für dein Bild."
+        },
+        {
+          "q": "Ist die Datei danach exakt 50 KB?",
+          "a": "Sie liegt auf oder unter dem Ziel, nicht exakt darauf. Encoder arbeiten in Blöcken, daher sind 47–49 KB normal und genau das, was das Portal prüft, wenn es maximal 50 KB angibt."
+        },
+        {
+          "q": "Welches Format bevorzugen Visa- und Prüfungsportale?",
+          "a": "Die meisten schreiben JPG ausdrücklich vor und akzeptieren WebP seltener stillschweigend. Nimm für Behörden also JPG und halte eine PNG-Fassung als Rückfallebene bereit. Wenn das Formular Pixel statt Kilobytes vorgibt: erst skalieren, dann komprimieren."
+        }
+      ]
+    },
+    "compress-jpg-to-100kb": {
+      "title": "JPG auf 100 KB komprimieren – kostenlos ohne Upload",
+      "desc": "Foto unter 100 KB bringen ohne sichtbaren Qualitätsverlust. Zielgröße setzen, nötige Auflösung behalten, in Sekunden fertig: kostenlos und ohne Upload.",
+      "h1": "JPG auf 100 KB komprimieren – kostenlos, im Browser",
+      "lede": "Ein 4-MB-Handyfoto ist auf dem eigenen Bildschirm gut und für ein Bewerbungsformular, ein Jobportal oder eine Mail mit 100-KB-Limit pro Anhang unbrauchbar. Dafür brauchst du weder Konto noch Upload-Warteschlange: Ein Komprimierer mit Zielgröße erreicht 100 KB in wenigen Sekunden auf deinem Rechner – und sieht dein Foto dabei nie.",
+      "steps": [
+        {
+          "h": "Fotos hinzufügen",
+          "p": "Ziehe einen oder mehrere JPGs in den [JPG-Komprimierer](tool). Die Stapelverarbeitung ist der Punkt: Ein ganzer Ordner Scans oder eine Serie Produktfotos läuft in einem Durchgang, statt Datei für Datei."
+        },
+        {
+          "h": "JPG als Ausgabe behalten",
+          "p": "Lass JPG, wenn der Empfänger .jpg erwartet. Wechsle zu WebP, wenn das Bild für eine Webseite klein sein muss und nicht für ein Formular: Bei gleicher Bildgröße ist WebP meist ein Drittel leichter."
+        },
+        {
+          "h": "100 als Zielgröße eintragen",
+          "p": "Das KB-Feld macht aus Raten eine Deadline. Der Komprimierer sucht die Qualität von der Reglerposition abwärts, bis die Datei passt, und verkleinert Pixel erst, wenn die Qualität allein die 100 KB nicht erreicht."
+        },
+        {
+          "h": "Vorher und nachher vergleichen",
+          "p": "Jede Zeile nennt Ausgangsgröße, neue Größe und Ersparnis. Zoome auf 100 % in ein Gesicht, eine Kontur und etwas Text – dort schlägt Überkomprimierung zuerst zu. Wird Text blockig, setze die maximale Breite höher und laufe erneut."
+        }
+      ],
+      "why": [
+        "Online-Limits sind fast immer Byte-Limits und keine Auflösungs-Limits, das heißt: Du entscheidest, wofür die Bytes ausgegeben werden. Ein Porträt mit 1200 Pixeln Breite und 95 KB ist ein besseres Foto als dasselbe Porträt mit 4000 Pixeln und 95 KB, weil das Mehr an Auflösung unsichtbar ist – niemand sieht das Bild jemals in voller Größe.",
+        "Bei einem kostenlosen Online-Komprimierer tauschst du Datenschutz gegen Bequemlichkeit: Das Bild wird auf fremde Server kopiert, manchmal für Modelltraining oder Missbrauchsprüfung behalten, und ein Foto eines Dokuments kann Adresse, Ausweisnummer oder das Gesicht eines Kindes zeigen. Lokale Verarbeitung nimmt diesen Tausch ganz heraus und entfernt gleich auch das Tageskontingent und das Wasserzeichen der Gratis-Stufe. Geht es nicht um ein Bild, sondern um ein Dokument, gilt dasselbe für [PDFs ohne Upload zusammenfügen](guide:combine-pdf-no-upload)."
+      ],
+      "faqs": [
+        {
+          "q": "Ist das wirklich kostenlos und ohne Wasserzeichen?",
+          "a": "Ja. Es gibt kein Verarbeitungskontingent, kein Wasserzeichen im Ergebnis und keine Anmeldung, weil der Browser die Arbeit macht statt eines abgerechneten Servers. Die Seite finanziert sich über Anzeigenblöcke, nicht über deine Dateien."
+        },
+        {
+          "q": "Warum wurde mein JPG größer?",
+          "a": "Wenn die Quelle bereits effizient codiert war, fügt neues Komprimieren overhead hinzu. Der [JPG-Komprimierer](tool) meldet diesen Fall, statt dir still eine größere Datei zu geben: Qualität senken, maximale Breite setzen oder einfach das Original behalten."
+        },
+        {
+          "q": "Mit welcher Qualität fange ich an?",
+          "a": "Bei Fotos sind 70–80 % optisch nah am Original. Das Zielgrößen-Feld überschreibt diesen Startpunkt automatisch, sodass du den Regler selten von Hand justieren musst."
+        },
+        {
+          "q": "Kann ich 30 Fotos auf einmal komprimieren?",
+          "a": "Ja – alle hinzufügen, ein Durchgang arbeitet die Liste der Reihe nach ab, und der Stapel geht als einzelne ZIP-Datei runter. Speicher ist die einzige Grenze, bei sehr großen Serien also lieber zwei Durchgänge."
+        },
+        {
+          "q": "Bleiben EXIF-Daten erhalten?",
+          "a": "Nein. Die Neu-Kodierung baut das Bild aus Bildpunkten auf, daher fallen Kameramarke, GPS-Position und Aufnahmezeitpunkt weg. Genau das willst du in der Regel, bevor du ein Foto an einen unbekannten Empfänger schickst."
+        }
+      ]
+    },
+    "reduce-photo-size-kb": {
+      "title": "Foto-Größe in KB für Pass und Visum reduzieren",
+      "desc": "Pass- und Visafoto auf das KB-Limit und die Pixelvorgaben bringen. Skalieren, auf Zielgröße komprimieren und Ergebnis prüfen – privat, im Browser.",
+      "h1": "Foto in KB verkleinern für Pass- und Visumanträge",
+      "lede": "Pass- und Visa-Portale lehnen Fotos aus den kleinsten Gründen ab: 5 KB über dem Limit, falsche Kopfgröße, ein Hintergrund, der nicht einfarbig ist. Lies die Anforderung als zwei Zahlen – maximale Dateigröße in KB und vorgeschriebene Pixel- oder Millimetermaße – und erfülle sie der Reihe nach: erst skalieren, dann komprimieren.",
+      "steps": [
+        {
+          "h": "Beide Limits notieren",
+          "p": "Such die maximale Dateigröße (oft 50 KB bis 240 KB) und die geforderten Abmessungen (zum Beispiel 600×600 px oder 35×45 mm). In jedem Portal meint die Pixelregel die gedruckte Kopfgröße, also beschneide vor dem Komprimieren und nicht danach."
+        },
+        {
+          "h": "Zuerst die Pixelgröße setzen",
+          "p": "Nutze das [Skalierungs-Tool](resize-image), um die geforderte Breite bei gesperrtem Seitenverhältnis zu erreichen. Wenn die Geometrie steht, muss der Komprimierer nur noch ein Problem lösen: die Bytes."
+        },
+        {
+          "h": "Datei auf das KB-Dach bringen",
+          "p": "Gib den Ausschnitt in [Foto in KB verkleinern](tool) ein und trage das Limit ein, etwa 240. Die Suche behält so viel Auflösung wie möglich und bleibt unter der Zahl, die das Formular prüft."
+        },
+        {
+          "h": "Vor dem Absenden prüfen",
+          "p": "Zoome auf 100 %: Augen, Zähne und Schulterkante müssen sauber sein, ohne Streifen um den Hintergrund. Prüfe die Druckgröße, nicht die Bildschirmgröße – eine Ablehnung kostet einen Termin, nicht nur einen neuen Upload."
+        }
+      ],
+      "why": [
+        "Behördliche Fotoregeln ändern sich ohne Ansage, und kostenlose Webseiten, die ihre Einhaltung versprechen, setzen still Wasserzeichen, verkaufen Credits oder behalten Uploads. Ein lokaler Ablauf kennt diese Fehlerquellen nicht: Du siehst die Zahlen, behältst das Original und erzeugst die Datei in dreißig Sekunden neu, wenn sich die Vorgabe ändert.",
+        "Neu kodieren entfernt außerdem die Kamera-Metadaten, die ein Passfoto nie tragen sollte – inklusive der GPS-Koordinaten des Raums, in dem es entstand. Wenn du zusätzlich ein Dokument statt eines Bildes abgibst, [füge die PDF-Seiten vorher zusammen](guide:merge-pdf-private), damit Dateiname und Reihenfolge passen."
+      ],
+      "faqs": [
+        {
+          "q": "Bedeutet KB dasselbe wie Auflösung?",
+          "a": "Nein. Kilobytes sagen, wie viele Daten die Datei hält; die Auflösung sagt, wie viele Pixel sie hat. Zwei 600×600-Fotos können 40 KB oder 400 KB messen – deshalb setzen Portale eine Pixel- und eine Größenregel."
+        },
+        {
+          "q": "Kann ich die Datei auch vergrößern, um ein Minimum zu erreichen?",
+          "a": "Einige deutsche und indische Portale nennen ein Minimum neben dem Maximum. Erhöhe die Qualität auf 90–95 % oder gib mehr Breite, damit der Encoder Daten verteilen kann; reicht das nicht, speichere als PNG, das von Haus aus größer ist. Beide Regler sitzen im selben Feld im [Foto-Größen-Tool](tool)."
+        },
+        {
+          "q": "Was, wenn das Portal das Foto trotzdem ablehnt?",
+          "a": "Lies die Vorgabe zu Kopfgröße und Hintergrund erneut, statt der Dateigröße die Schuld zu geben. Die meisten Ablehnungen sind kompositorisch: Das Gesicht ist zu klein, der Schatten ist sichtbar oder die Brille reflektiert."
+        },
+        {
+          "q": "Ist es sicher, ein Passfoto auf einer Komprimierer-Seite hochzuladen?",
+          "a": "Geh davon aus, dass alles, was du hochlädst, kopiert und behalten wird. Ein biometrisches Porträt samt EXIF kann verraten, wo und wann es entstanden ist – genau darum läuft dieser Ablauf komplett im Browser."
+        },
+        {
+          "q": "Welchen Dateinamen soll ich verwenden?",
+          "a": "Unauffällig und eindeutig, zum Beispiel nachname-vorname-pass.jpg. Manche Portale lehnen Dateien mit Leerzeichen, Klammern oder Nicht-Latein-Zeichen im Namen ab."
+        }
+      ]
+    },
+    "webp-to-jpg-bulk": {
+      "title": "WebP in JPG umwandeln – online, im Stapel, privat",
+      "desc": "Einen Ordner WebP-Bilder in einem Durchgang zu JPG machen. Stapelkonvertierung mit Qualitätsregler, gefüllter Transparenz und ZIP-Download – ohne Upload.",
+      "h1": "WebP im Stapel in JPG umwandeln, ohne den Ordner hochzuladen",
+      "lede": "Ein Rechtsklick auf ein Seitenbild speichert .webp – und viele Werkzeuge danach, ob E-Mail-Programm, Druckerei, ältere Uploads oder PowerPoint-Vorlagen, lehnen die Endung weiter ab. Eine Datei umzuwandeln ist trivial; bei dreißig wollen Online-Konverter ein Abo. Ein Stapel, der [WebP in JPG umwandelt](tool), arbeitet den ganzen Ordner im Browser ab und kopiert ihn nirgendwohin.",
+      "steps": [
+        {
+          "h": "Alle WebP-Dateien auf einmal laden",
+          "p": "Ziehe die ganze Menge in den Konverter. Er akzeptiert PNG, JPG, WebP, GIF, BMP und AVIF in beide Richtungen, damit gemischte Ordner funktionieren, und die Liste erlaubt es, eine Datei zu entfernen oder die Reihenfolge zu ändern, bevor du startest."
+        },
+        {
+          "h": "JPG als Ziel wählen",
+          "p": "Wähle JPG in der Formatliste. WebP rechnet effizienter, deshalb ist die JPG-Ausgabe für dieselbe Bildqualität meist schwerer als die Quelle – das ist der normale Preis für die breitere Kompatibilität."
+        },
+        {
+          "h": "Klären, was mit Transparenz passiert",
+          "p": "JPG kennt keinen Alphakanal, transparente Flächen würden schwarz. Stelle das Hintergrundfeld für Produktfotos und Screenshots auf Weiß oder auf eine Markenfarbe; es wird vor der Konvertierung hinter jedes Bild gemalt."
+        },
+        {
+          "h": "Qualität setzen und ZIP laden",
+          "p": "90 % sind ein sicherer Wert für Archivierung, 75–80 % genügen für Mail-Anhänge. Ein Durchgang wandelt die ganze Liste und bietet ein einziges ZIP an, damit aus dreißig Dateien nicht dreißig Speichern-Dialoge werden. Ein zweiter Lauf durch den [Konverter](tool) mit geringerer Qualität ist schneller, als das ZIP danach nachzuarbeiten."
+        }
+      ],
+      "why": [
+        "Stapelkonvertierung ist ein Speicher- und Zeitproblem, kein Formatproblem. Weil jedes Bild auf deinem Rechner dekodiert und neu kodiert wird, gibt es keinen Datei-Upload, keine Warteschlangenposition und kein Kontingent von zehn Konvertierungen pro Tag – die Obergrenze ist dein RAM, ein sehr großer Ordner läuft in zwei Durchgängen also schneller als in einem.",
+        "Gespeicherte WebP-Screenshots und geladene Produktbilder tragen oft herrkunftstypische Dateinamen und Metadaten. Neu kodiert entstehen saubere JPGs mit dem gleichen Basisnamen und nichts weiter daran. Soll die Serie später ein Abgabedokument werden, [füge die JPGs in ein PDF zusammen](guide:jpg-to-pdf-merge)."
+      ],
+      "faqs": [
+        {
+          "q": "Wie viele WebP-Dateien kann ich konvertieren?",
+          "a": "Es gibt kein Konto-Limit und kein Tageskontingent. Praktische Grenze ist der Speicher des Browsers; für einige hundert Dateien arbeite in Gruppen von fünfzig."
+        },
+        {
+          "q": "Warum wirken meine konvertierten JPGs leicht unscharf?",
+          "a": "WebP aus Designprogrammen wird oft in mittlerer Qualität gespeichert, und und ein zweiter verlustbehafteter Durchgang verstärkt das. Erhöhe den Qualitätsregler oder geh, wenn vorhanden, zurück zum PNG und konvertiere von dort."
+        },
+        {
+          "q": "Bleibt Transparenz erhalten?",
+          "a": "In JPG nicht – das Format kann sie nicht speichern. Das Hintergrundfarbfeld entscheidet, was sie ersetzt. Wenn du Alpha brauchst, konvertiere nach PNG oder behalte WebP mit einer Rückfallebene."
+        },
+        {
+          "q": "Funktioniert das auf iPhone und Android?",
+          "a": "Ja, im mobilen Browser: Die Dateiauswahl öffnet Fotos bzw. Dateien, und das ZIP landet auf dem Gerät. Auf älteren Handys dauert es länger, weil die CPU die Serverarbeit übernimmt."
+        },
+        {
+          "q": "Geht es auch umgekehrt, JPG zu WebP?",
+          "a": "Dasselbe Tool, anderes Format: Der Konverter handhabt PNG, JPG und WebP in beide Richtungen und ist damit auch der schnellste Weg, Bilder für eine Webseite leichter zu machen."
+        }
+      ]
+    },
+    "merge-pdf-private": {
+      "title": "PDFs kostenlos zusammenfügen – zu 100 % privat",
+      "desc": "Verträge, Lebenslauf und Kontoauszüge in einer PDF bündeln, in der richtigen Reihenfolge. Ohne Anmeldung, ohne Wasserzeichen: Die Seiten bleiben lokal.",
+      "h1": "Mehrere PDFs zu einem Dokument zusammenfügen – lokal und kostenlos",
+      "lede": "Ein Visumantrag, ein Miet-Dossier oder eine Spesenabrechnung enden immer gleich: sechs PDFs, die vor einer Deadline zu einem werden müssen, in einer bestimmten Reihenfolge. Genau diesen Teil – Verträge und Kontoauszüge auf einen Fusions-Server zu laden – kannst du vermeiden. Dieser Ablauf [fügt mehrere PDFs zusammen](tool), die Reihenfolge bleibt bei dir und der Inhalt verlässt den Rechner nicht.",
+      "steps": [
+        {
+          "h": "PDFs hinzufügen",
+          "p": "Ziehe zwei oder mehr Dateien ins Fusionsfeld. Geschützte Dokumente, die sich öffnen lassen, werden für das Zusammenfügen ohne Berechtigungen gelesen; jede Datei behält exakt ihre Seitenzahl."
+        },
+        {
+          "h": "Liste vor dem Start sortieren",
+          "p": "Die Ausgabe folgt der angezeigten Reihenfolge, nicht der Auswahlabfolge. Setze das Deckblatt nach vorn, dann die Abschnitte; dieselbe Liste erlaubt es, eine versehentlich doppelt hinzugefügte Datei zu löschen. Landet eine Seite am falschen Platz, korrigiere die Reihenfolge und lass den [Fusionierer](tool) erneut laufen, statt das Dokument zu bearbeiten."
+        },
+        {
+          "h": "Zusammenfügen ausführen",
+          "p": "Das Tool kopiert alle Seiten in ein frisches Dokument und benennt das Ergebnis nach der Seitenzahl, etwa merged-14-pages.pdf – so fehlt ein Abschnitt nicht unbemerkt. Der Name der ersten Datei wird zum Dokumenttitel."
+        },
+        {
+          "h": "Reihenfolge und Größe prüfen",
+          "p": "Öffne das Ergebnis und vergleiche die Gesamtseitenzahl mit deiner eigenen Zählung. Ist die Datei zu schwer für die Mail, schicke sie durch [PDF unter 200 KB komprimieren](guide:compress-pdf-200kb), statt kleinere Häppchen neu zu fusionieren."
+        }
+      ],
+      "why": [
+        "Fusion ist billige Arithmetik – Seitenobjekte in ein Dokument kopieren –, deshalb gibt es keinen Grund, dafür einen Server zu bemühen. Im Browser entfällt der Fortschrittsbalken, der an der Hotel-WLAN-Geschwindigkeit hängt, das Versprechen „Dateien werden nach 1 Stunde gelöscht\", das du nicht prüfen kannst, und die Warteschlange, wenn die Seite voll ist.",
+        "Dokumente, die du niemals einem Fremden mailen würdest, sind genau das, was ein Cloud-Fusionierer haben will: Pässe, Arztbriefe, unterschriebene Verträge, Kontoauszüge. Lokale Verarbeitung ist die einzige Option, die Vertraulichkeit hält und trotzdem einen einzigen Anhang liefert."
+      ],
+      "faqs": [
+        {
+          "q": "Wie viele PDFs kann ich auf einmal zusammenfügen?",
+          "a": "Es gibt keine feste Obergrenze. Grenze ist der Speicher deines Geräts, weil Eingaben und Ausgabe im Browser liegen; zwei- bis dreihundert kleine Dateien gehen problemlos, hundertseitenweise Scans besser in Chargen."
+        },
+        {
+          "q": "Bleiben die Originale in der Qualität erhalten?",
+          "a": "Ja. Seiten werden als Objekte kopiert und nicht gerendert, daher bleibt Text selektierbar und eingebettete Scans behalten ihre Auflösung."
+        },
+        {
+          "q": "Kann ich PDF mit Bildern mischen?",
+          "a": "Nicht im selben Durchgang. Wandle die JPGs zuerst mit [Bilder in PDF](guide:jpg-to-pdf-merge) um und füge dieses Dokument dann mit dem Rest zusammen – die Reihenfolge bleibt in jedem Schritt deine Entscheidung."
+        },
+        {
+          "q": "Hat die fusionierte PDF ein Wasserzeichen?",
+          "a": "Nein. Kein Gratis-Stufen-Branding, kein Fußstempel, keine Seitenzahl-Obergrenze. Was du zusammenstellst, lädst du auch herunter."
+        },
+        {
+          "q": "Was, wenn eine Datei ein Passwort hat?",
+          "a": "Ein Dokument, das zum Öffnen ein Passwort verlangt, kann nicht gelesen werden, und das Tool sagt das, statt eine kaputte Fusion zu liefern. Entferne das Passwort im PDF-Programm und füge die Datei dann hinzu."
+        }
+      ]
+    },
+    "combine-pdf-no-upload": {
+      "title": "PDFs im Browser zusammenfügen – ohne Upload",
+      "desc": "Große oder sensible PDFs ohne Upload, ohne Seitenlimit und ohne Konto verbinden. Wie Fusion im Browser funktioniert und warum nichts das Gerät verlässt.",
+      "h1": "PDFs ohne Upload zusammenfügen: kein Seitenlimit, kein Konto",
+      "lede": "Kostenlose Fusions-Dienste schreiben ihre Grenzen ins Kleingedruckte: 100 MB pro Datei, 20 Fusionen am Tag, oder Bezahlung ab fünfzig Seiten. Diese Decken existieren, weil die Arbeit auf fremden Servern passiert.holst du sie in den Browser, verschwinden beide Probleme: Die Grenze ist deine eigene Hardware, und vertrauliche Dateien werden nie übertragen. Lege alle Dokumente im Feld für [PDFs ohne Upload verbinden](tool) ab.",
+      "steps": [
+        {
+          "h": "Eigene Dateigrößen vorher addieren",
+          "p": "Rechne zusammen, was die Dokumente wiegen. Ein Browser-Tab bewältigt auf einem Laptop typischerweise einige hundert Megabyte, ein Scan-Stapel von 300 MB ist also realistisch; scheitert die Fusion, ist der Grund Speicher und keine Richtlinie, und Aufteilen ist die Lösung."
+        },
+        {
+          "h": "Reihenfolge in der Liste festlegen",
+          "p": "Sortiert wird vor der Verarbeitung. Deckblatt oder Index nach vorn, dann Belege thematisch gruppieren, damit der Empfänger sich in einem einzigen Dokument zurechtfindet."
+        },
+        {
+          "h": "Lokal fusionieren",
+          "p": "Seitenobjekte werden in ein neues Dokument im Tab kopiert. Es gibt keinen Fortschritt, der an der Upload-Geschwindigkeit hängt – eine langsame Verbindung ändert nichts –, und beim Schließen der Seite verschwinden die Arbeitsdaten. Weil der [Fusionierer](tool) keinen einzigen Byte überträgt, kann eine langsame Verbindung den Job weder ausbremsen noch abschneiden."
+        },
+        {
+          "h": "Nur verkleinern, wenn du senden musst",
+          "p": "Zusammengefügte Scans wachsen schnell. Begrenzt der Empfänger den Anhang, nimm das Tool, um [die PDF in Seiten zu teilen](guide:split-pdf-pages) und ein Kapitel zu senden, oder komprimiere das Dokument auf 200 KB Zielgröße."
+        }
+      ],
+      "why": [
+        "Ein Upload ist eine Kopie, die du nicht zurückrufen kannst. Liegt ein Vertrag oder Arztbrief erst auf einem fremden Verarbeitungsserver, kann er protokolliert, gecacht, zur Missbrauchsprüfung behalten oder mit dem Rest der Maschine geleakt werden. Verarbeitung im Client beseitigt die Risikoklasse, statt ein Datenschutzversprechen obendrauf zu legen.",
+        "Servergrenzen erklären auch, warum Seitenzahlen willkürlich wirken. Ein Fusionswerkzeug ohne Backend lässt sich nicht über ein Abo drosseln – die ehrliche Antwort auf „ohne Upload-Limit\" lautet deshalb: Browser benutzen und den eigenen RAM entscheiden lassen."
+      ],
+      "faqs": [
+        {
+          "q": "Gibt es wirklich kein Größenlimit?",
+          "a": "Es gibt kein Dienst-Kontingent, weil es keinen Dienst gibt. Die reale Obergrenze ist der Speicher, den der Browser der Seite gibt – auf einem normalen Laptop deutlich über dem, was Leute normalerweise fusionieren."
+        },
+        {
+          "q": "Leidet die Scanqualität unter der Fusion?",
+          "a": "Nein. Seiten werden neu referenziert statt neu gerendert, ein 300-dpi-Scan bleibt ein 300-dpi-Scan und Text bleibt selektierbar."
+        },
+        {
+          "q": "Funktioniert das auf einem Firmenrechner ohne Admin-Rechte?",
+          "a": "Ja – es wird nichts installiert und nichts braucht Berechtigungen. Die Seite läuft in jedem aktuellen Browser, deshalb passt sie auf abgeschottete Büro-Rechner."
+        },
+        {
+          "q": "Muss ich mich anmelden, um mehr als ein paar Dateien zu verbinden?",
+          "a": "Nein: kein Konto, keine E-Mail, keine Zahlung. Auch wiederholte Läufe sind unbeschränkt, was zählt, wenn du ein Dossier Seite für Seite baust."
+        },
+        {
+          "q": "Was passiert mit den Dateien, wenn ich den Tab schließe?",
+          "a": "Überall bleibt nichts gespeichert. Die Arbeit existiert nur im Speicher dieses Tabs und ist mit ihm weg – die Fusion muss also vorher geladen werden."
+        }
+      ]
+    },
+    "split-pdf-pages": {
+      "title": "PDF-Seiten online teilen – kostenlos, ohne Wasserzeichen",
+      "desc": "Ein PDF in einzelne Seiten-Dateien zerlegen, einen Bereich herausziehen oder in gleich große Blöcke schneiden. Kostenlos, ohne Limit, ohne Upload.",
+      "h1": "Ein PDF in einzelne Seiten aufteilen – gratis und ohne Wasserzeichen",
+      "lede": "Jemand braucht Seite 12 aus einem 40-Seiten-Handbuch, oder ein Scan-Stapel muss ein Formular pro Datei werden. Wer das per viermal „als PDF drucken\" löst, verschickt am Ende die falschen Seiten. Ein [PDF in Seiten aufteilen](tool)-Lauf kennt Bereich, Einzelseiten-Export und feste Blockgröße – und muss dafür nie das Dokument hochladen.",
+      "steps": [
+        {
+          "h": "Das PDF laden",
+          "p": "Gib eine einzelne Datei ins Aufteilfeld. Die Nummerierung folgt der physischen Reihenfolge des Dokuments, die nicht mit der aufgedruckten Seitenzahl übereinstimmen muss – prüfe früh einen Versatz, wenn du mit einem Buch-Scan arbeitest."
+        },
+        {
+          "h": "Modus wählen",
+          "p": "Drei Optionen decken fast alles ab: einen Bereich herausziehen, jede Seite als eigene Datei speichern oder in Blöcke von N Seiten schneiden. „Jede Seite\" nimmst du für Formular-Einzeldateien, „Blöcke\" wenn das Kapitel die natürliche Einheit ist."
+        },
+        {
+          "h": "Bereich schreiben",
+          "p": "Bereichsangabe nutzt die übliche Syntax: 3-8 für einen Block, 1,4,9-12 für eine Mischung. Schreibe sie gegen die geladene Datei und nicht gegen aufgedruckte Nummern; das Tool lehnt ein leeres Ergebnis ab, statt dir ein leeres Dokument zu schicken."
+        },
+        {
+          "h": "Ausgaben herunterladen",
+          "p": "Bei sechs oder weniger Dateien listet das Tool jede mit Größe und Seitenzahl einzeln auf. Größere Jobs bündeln sich in einem ZIP-Download, damit aus vierzig Seiten nicht vierzig Speichern-Dialoge werden. Falsche Seite erwischt? Bereich ändern und den [Teiler](tool) erneut laufen lassen: Jeder Durchgang beginnt beim unangetasteten Original. Wenn feststeht, welche Seiten du wirklich brauchst, [füge genau diese wieder in eine Datei zusammen](guide:merge-pdf-private)."
+        }
+      ],
+      "why": [
+        "Aufteilen ist ein Kopieren von Seitenobjekten, kein Rendern: Text bleibt selektierbar, Links überleben, eingebettete Scans behalten ihre Auflösung. Das unterscheidet echtes Aufteilen vom Trick über den PDF-Drucker, der alles in ein neues Dokument umwandelt und dabei oft Grafiken neu rastert.",
+        "Ein gescannter Vertrag oder eine Akte braucht keinen zweiten Speicherplatz auf fremden Servern, bevor du eine Seite herausziehen kannst. Teilen im Browser hat außerdem kein Seitenkontingent und kein Wasserzeichen auf den Teilstücken – die kostenlose Stufe ist der komplette Funktionsumfang."
+      ],
+      "faqs": [
+        {
+          "q": "Kann ich jede Seite als eigene PDF speichern?",
+          "a": "Ja – wähle den Einzelseiten-Modus, und das Tool schreibt pro Seite eine Datei, benannt nach der Quelle mit Seiten-Suffix, und bietet sie als ZIP an."
+        },
+        {
+          "q": "Gibt es ein Limit für Seiten oder Dateigröße?",
+          "a": "Kein Dienst-Limit, weil nichts hochgeladen wird. Alleinige Grenze ist der Browser-Speicher; bei sehr großen Scans teile die Arbeit auf zwei Läufe."
+        },
+        {
+          "q": "Behalten extrahierte Seiten Qualität und Text?",
+          "a": "Ja. Seiten werden als Objekte kopiert statt gerastert, damit selektierbarer Text, Vektorgrafik und die originale Bildauflösung erhalten bleiben."
+        },
+        {
+          "q": "Kann ich einen Bereich ziehen und drehen?",
+          "a": "Teile zuerst und schicke die herausgelöste Datei dann durch das Dreh-Tool. Zwei Schritte halten die Nummerierung vorhersagbar, was bei Scans mit Versatz zählt."
+        },
+        {
+          "q": "Und wenn ich die Seiten als Bilder brauche?",
+          "a": "Konvertiere das Dokument mit PDF zu JPG bei 4× Auflösung – das rendert rund 300 dpi –, statt erst zu teilen und dann Seite für Seite zu konvertieren."
+        }
+      ]
+    },
+    "compress-pdf-200kb": {
+      "title": "PDF unter 200 KB oder 1 MB komprimieren",
+      "desc": "PDF für Portale und Mail unter 200 KB oder 1 MB bringen. Drei Stufen, von Neu-Abspeichern bis Rastern – ohne Upload und ohne Konto.",
+      "h1": "Ein PDF auf 200 KB (oder 1 MB) für Portal oder E-Mail bringen",
+      "lede": "Bewerbungssysteme und Mailserver lehnen Anhänge lange vor dem Seitenlimit ab. Ein 6 MB großer Scan eines Formulars passt perfekt aufs Papier und gar nicht in die Upload-Regel. Der Trick ist zu wissen, welche Art von Reduktion du hinnehmen kannst – und sie gegen ein Größenziel laufen zu lassen: [PDF auf 200 KB komprimieren](tool) lokal, mit dem Original als Rückfallebene.",
+      "steps": [
+        {
+          "h": "Erkennen, welches PDF du hast",
+          "p": "Ein tekstbasiertes PDF aus Word oder LaTeX ist ohnehin klein und profitiert selten von harter Kompression. Ein gescanntes oder fotografiertes Dokument besteht fast nur aus Bildern – dort liegen die echten Einsparungen."
+        },
+        {
+          "h": "Datei hinzufügen, Stufe wählen",
+          "p": "Starte mit der empfohlenen Stufe: Sie baut die internen Objekte neu auf, entfernt Metadaten und lässt Text selektierbar. Liegt die Datei weiter über der Decke, wechsle zur kleinsten Stufe, die jede Seite als Bild rendert. Gib dem [Komprimierer](tool) zuerst die empfohlene Stufe: Nur neu abspeichern schließt die Lücke oft, bevor Auflösung verloren geht."
+        },
+        {
+          "h": "Auflösung gegen Größe tauschen",
+          "p": "Die kleinste Stufe hat Regler für Auflösung und Qualität. Weniger dpi schrumpft am stärksten; ein Formular-Scan bleibt auch niedriger lesbar, während ein Foto eines Belegs mehr braucht."
+        },
+        {
+          "h": "Gegen das echte Limit prüfen",
+          "p": "Vergleiche die neue Größe und öffne das Ergebnis im Vollzoom. Liegst du 30 KB über den 200 KB, schiebe die Qualität ein Stück herunter, statt zweimal zu raten; wird Text unlesbar, bleibe höher und sende zwei Dateien. Verlangt das Portal ein einziges Dokument, [füge die Teile vorher zusammen](guide:combine-pdf-no-upload) und komprimiere das Ergebnis nur einmal."
+        }
+      ],
+      "why": [
+        "Die beiden Strategien lösen verschiedene Probleme. Neu abspeichern behält jeden Glyphen und hilft Dateien, die durch duplizierte Schriften, eingebettete Miniaturbilder und alte Metadaten aufgebläht sind; Rastern ersetzt Text durch Bildpunkte und kann einen Scan um den größten Teil schrumpfen – um den Preis von selektierbarem, durchsuchbarem Text. Zu wissen, welche Variante der Empfänger hinnimmt, ist die gesamte Entscheidung.",
+        "Weil die Kompression auf deinem Gerät läuft, wandert ein Kontoauszug oder Schriftsatz nie auf einen Dritt-Server, und es gibt kein Kontingent für das Iterieren an die Bytegrenze des Portals. Dieses Herantasten ist normal: Größenvorgaben entdeckt man meistens erst beim Ausprobieren."
+      ],
+      "faqs": [
+        {
+          "q": "Lässt sich jedes PDF auf 200 KB bringen?",
+          "a": "Nicht ohne Schaden. Ein 40-Seiten-Scan in hoher Auflösung schafft das nur mit stark gesenktem dpi, wo kleine Schrift unlesbar wird. Teile das Dokument lieber nach Kapiteln oder frage nach einem höheren Limit."
+        },
+        {
+          "q": "Bleibt Text selektierbar?",
+          "a": "In der empfohlenen und der Qualitätsstufe ja. Die kleinste Stufe verwandelt Seiten in Bilder, Text ist dann nicht mehr markierbar oder durchsuchbar – prüfe, ob das Portal automatischen Textextraktion betreibt, bevor du sie nutzt."
+        },
+        {
+          "q": "Warum schrumpfte die Datei kaum?",
+          "a": "Sie war vermutlich schon effizient, und das Tool sagt es, statt zu so tun. Aus Word exportierte Dokumente mit moderaten Bildern haben kaum Reserve; nur die Raster-Stufe bewegt sie nennenswert."
+        },
+        {
+          "q": "Entfernt Komprimieren die Metadaten?",
+          "a": "Die empfohlene Stufe leert Autor, Titel, Betreff, Schlüsselwörter und Producer. Das lohnt sich, bevor du eine Datei außerhalb deiner Organisation schickst, denn diese Felder enthalten oft interne Namen und Netzwerkpfade."
+        },
+        {
+          "q": "Sind 200 KB oder 1 MB übliche Limits?",
+          "a": "Portal-Uploads liegen meist zwischen 100 KB und 2 MB pro Datei, kostenlose Webmail deckt den gesamten Anhang bei etwa 20–25 MB ab. Setze dein Ziel knapp unter die geltende Zahl, weil viele Prüfroutinen streng vergleichen."
+        }
+      ]
+    },
+    "pdf-to-jpg-hd": {
+      "title": "PDF in JPG-Bilder hoher Auflösung umwandeln",
+      "desc": "PDF-Seiten als JPG oder PNG mit bis zu rund 300 dpi rendern. Alle Seiten oder einzeln, im Browser – kostenlos und ohne Upload.",
+      "h1": "Ein PDF in JPG-Bilder hoher Auflösung umwandeln",
+      "lede": "Folie für ein Poster, Abbildung für ein Bewerbungsformular, Seite für eine Präsentation – jedes Mal zählt ein Bild statt eines PDFs, und es muss scharf sein. Wer bei Standardzoom rendert, bekommt eine weiche, blockige Seite; die Korrektur heißt Auflösung, nicht Dateigröße. Stelle den Maßstab ein, dann folgt der Export für [PDF zu JPG in hoher Auflösung](tool).",
+      "steps": [
+        {
+          "h": "Ein PDF laden",
+          "p": "Das Tool arbeitet ein Dokument pro Durchgang und rendert alle seine Seiten. Brauchst du nur Seite 7, ziehe den Bereich vorher heraus – das hält das Rendern schnell und den Ordner sauber."
+        },
+        {
+          "h": "Auflösung erhöhen",
+          "p": "Der Maßstab reicht von 1× bis 4×. Zweifach entspricht etwa 150 dpi und genügt für Mail; vierfach liegt nahe 300 dpi und ist das, was Druckarbeiten, Poster-Folien und dichte Abbildungen brauchen."
+        },
+        {
+          "h": "JPG oder PNG wählen",
+          "p": "JPG mit 92 % ist die Voreinstellung und passt zu Fotos und gemischten Seiten. Nimm PNG bei Liniengrafik, Screenshots oder etwas, das du weiterbearbeitest, weil dann kein Ringing an Kanten entsteht."
+        },
+        {
+          "h": "Erst eine Seite prüfen",
+          "p": "Zoome ins erste Ergebnis auf 100 % und lies den kleinsten Text darin. Dieser eine Check zeigt, ob der Maßstab reicht, bevor du vierzig Bilder erzeugst; jede Seite wird beim Rendern auf der Seite vorschaut."
+        },
+        {
+          "h": "Einmal herunterladen",
+          "p": "Eine einzelne Seite lädt direkt herunter; ein Mehrseiten-Dokument kommt als ein ZIP nach Quellename benannt, sodass die Bilder in Lesereihenfolge ankommen. Eine Seite ist in Sekunden gerendert, deshalb ist es billiger, den [Konverter](tool) mit höherem Maßstab erneut laufen zu lassen, als das Bild woanders hochzuskalieren."
+        }
+      ],
+      "why": [
+        "Gerendert wird über dieselbe Engine, die die Seite auch am Bildschirm zeichnet: Schriften und Vektorformen kommen so heraus, wie der Autor sie gemeint hat, nicht als Screenshot eines Fensters. Der Maßstab wirkt im Koordinatensystem der Seite selbst, darum ist 4× eine echte Auflösungserhöhung und kein Hochskalieren einer kleinen Bitmap.",
+        "Nichts wird gesendet: Dokument wird lokal geparst und gerastert, ein vertraulicher Bericht rechnet also in CPU-Tempo statt in Upload-Tempo. Dazu kein Seitenlimit und kein Wasserzeichen auf den Bildern – genau das schränken Gratis-Konverter ein."
+      ],
+      "faqs": [
+        {
+          "q": "Wie viel dpi brauche ich wirklich?",
+          "a": "Rund 150 dpi reichen am Bildschirm und in der Mail. Ziel 300 dpi, wenn das Bild gedruckt wird oder die Seite kleinen Text enthält, der beim Zoomen lesbar bleiben muss – das ist die 4×-Einstellung."
+        },
+        {
+          "q": "Warum sind umgewandelte Bilder unscharf?",
+          "a": "Entweder ist der Maßstab zu klein, oder das Quell-PDF bettet Fotos niedriger Auflösung, die kein Renderer zurückholen kann. Erst Maßstab erhöhen; bleibt die Schärfe weg, sind die Originalbilder die Grenze."
+        },
+        {
+          "q": "Alle Seiten werden konvertiert?",
+          "a": "Ja, alle Seiten des geladenen Dokuments, jede mit Seiten-Suffix im Namen, damit sie in Lesereihenfolge sortiert werden."
+        },
+        {
+          "q": "Kann ich die Bilder später wieder in ein PDF?",
+          "a": "Nutze Bilder zu PDF, um sie als ein A4-Dokument mit eigener Rand- und Ausrichtungseinstellung wieder zusammenzusetzen. Der Rundlauf über JPG kostet Text etwas Schärfe, behalte also das Original-PDF."
+        },
+        {
+          "q": "Ist Text im Bild durchsuchbar?",
+          "a": "Nein – ein Rasterbild hat keine Textebene. Braucht der Empfänger Suchen oder Kopieren, sende das PDF selbst und bringe es mit [zusammenfügen](guide:merge-pdf-private) oder Teilen in Form."
+        }
+      ]
+    },
+    "jpg-to-pdf-merge": {
+      "title": "JPG in PDF umwandeln – mehrere Bilder zusammen",
+      "desc": "Mehrere JPG- oder PNG-Fotos in einem PDF bündeln, Reihenfolge selbst bestimmen. Einpassen oder füllen, Rand einstellen, alles als eine Datei – gratis und lokal.",
+      "h1": "JPG-Bilder in ein PDF umwandeln – in der Reihenfolge, die du wählst",
+      "lede": "Eine Spesenabrechnung, ein unterschrieben und abfotografiertes Formular, zehn Belege als Mail-Anhang: Papeterlose Büros wollen einen Anhang, nicht fünfzehn. Die Handykamera macht das Gegenteil. Lege die Bilder in der richtigen Folge ab, und [JPGs in ein PDF kombinieren](tool) erzeugt ein Dokument mit einem Foto pro Seite.",
+      "steps": [
+        {
+          "h": "Fotos in Lesereihenfolge ablegen",
+          "p": "Dateien reinziehen und Liste prüfen: ein Bild pro Seite, in angezeigter Reihenfolge, damit die Vorderseite des Formulars Seite 1 ist. Nach Dateinamen sortieren scheitert bei Handyfotos meist – ordne von Hand, statt dem Zeitstempel zu trauen."
+        },
+        {
+          "h": "Wählen, wie das Bild auf der Seite liegt",
+          "p": "„An Seite anpassen\" hält das ganze Foto innerhalb der Ränder, was Dokumente brauchen. „Seite füllen (beschneiden)\" reicht das Bild bis in den Rand und schneidet Überstand ab – richtig für einen randlosen Scan, gefährlich bei einem Formular mit abgeschnittenen Ecken."
+        },
+        {
+          "h": "Rand und Ausrichtung setzen",
+          "p": "Der Randregler geht von 0 bis 72 pt; ein kleiner Rand lässt den Scan wie eine echte Seite wirken, null verschenkt nichts bei knappen Anhängen. Hake Querformat an, wenn die Fotos liegen, statt sie vorher zu drehen."
+        },
+        {
+          "h": "PDF erzeugen und gegenlesen",
+          "p": "Ein Klick baut ein nach dem ersten Bild benanntes Dokument, Seitenzahl steht am Ergebnis. Öffne es, blättere durch und prüfe, dass keine Seite kippt oder abgeschnitten ist, bevor du anhängst. Steht ein Foto quer, ordne die Liste neu und baue das Dokument im [PDF-Ersteller](tool) erneut, statt das Bild nachzubearbeiten. Handyfotos sind oft schwerer als das Formular erlaubt: [verkleinere jedes JPG vorher](guide:compress-jpg-to-100kb), dann bleibt auch das PDF klein."
+        }
+      ],
+      "why": [
+        "Fotos wandern als eingebettete Bilder ins Dokument, deshalb bleibt es ein normales, textfreies PDF, das jeder Viewer öffnet – ohne Plugin, ohne Archivformat, ohne proprietären Container. Ein A4-Seite mit moderatem Rand druckt außerdem vorhersagbar, was zählt, wenn der Empfänger das Paket ausdruckt statt nur am Bildschirm liest.",
+        "Belege, Pässe und unterschriebene Verträge sind genau die Dateien, die du am wenigsten auf einem Konvertierungsserver willst. Weil die Montage im Browser passiert, entfällt der Upload-Schritt, es gibt keine Aufbewahrungsfrist, der du glauben müsstest, und keine Seitenzahl, die eine Bezahlschranke auslöst. Ist das fertige Datei zu schwer zum Senden, komprimiere sie auf eine Zielgröße."
+      ],
+      "faqs": [
+        {
+          "q": "Wie viele Bilder passen in ein PDF?",
+          "a": "Es gibt kein festes Seitenlimit. Jedes Foto wird als Bild eingebettet, praktische Grenze sind daher Speicher und entstehende Dateigröße – nicht ein Kontingent."
+        },
+        {
+          "q": "Darf ich HEIC, PNG und JPG mischen?",
+          "a": "JPG und PNG funktionieren in jedem aktuellen Browser verlässlich; andere Formate hängen davon ab, ob dein Browser sie dekodieren kann. Im Zweifel die exotische Datei erst mit dem Bildkonverter zu JPG machen und dann das PDF bauen."
+        },
+        {
+          "q": "Warum ist mein PDF so groß?",
+          "a": "Handyfotos haben mehrere Megapixel, zehn davon ergeben ein Zehn-Megabyte-Dokument. Komprimiere die Bilder vor der Montage oder schiebe das fertige PDF durch den Größenreduzierer."
+        },
+        {
+          "q": "Bleibt die Fotoauflösung im PDF erhalten?",
+          "a": "Ja – Bilder werden eingebettet und nicht neu gerendert, deine aufgenommenen Pixel sind die Pixel in der Datei. Nur die Platzierung auf der Seite ändert sich."
+        },
+        {
+          "q": "Kann ich nachträglich Seitenzahlen setzen?",
+          "a": "Ja, mit dem Seitenzahlen-Tool auf das fertige Dokument. Nummerierung nach der Montage ist sicherer, weil die Seitenreihenfolge dann schon feststeht."
+        }
+      ]
+    }
+  }
+}

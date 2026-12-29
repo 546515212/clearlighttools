@@ -69,6 +69,68 @@ for (const l of cfg.locales) {
   toolSeo[l] = seed;
 }
 
+// ---------------------------------------------------------------- guides
+// Long-tail tutorial pages. src/data/guides.json is the registry (written by scripts/build-guides.mjs
+// from the owner keyword workbook); src/data/guides/<locale>.json carries the authored copy plus the
+// small ui label set these pages need. The build trusts the registry ONLY after cross-checking it:
+// a locale that is listed without copy, or a tool id that has since been renamed, fails the build
+// rather than emitting a thin page or a dead CTA.
+async function loadGuides() {
+  const regPath = P('src', 'data', 'guides.json');
+  // data/guides-manifest.json is the release ledger (key "<route>|<lang>", status live|queued|held).
+  // Anything claimed but not released yet must not become a link, so the build hands templates the
+  // queued set and they degrade that one anchor to plain text instead of pointing at a 404.
+  const pending = new Set();
+  const ledgerPath = P('data', 'guides-manifest.json');
+  if (existsSync(ledgerPath)) {
+    const ledger = await readJson(ledgerPath);
+    if (!ledger.entries) throw new Error('data/guides-manifest.json exists but has no "entries" object');
+    for (const [key, r] of Object.entries(ledger.entries)) {
+      if (r.status && r.status !== 'live') pending.add(`${r.route}|${r.lang}`);
+      if (key !== `${r.route}|${r.lang}`) throw new Error(`data/guides-manifest.json entry key "${key}" disagrees with its route|lang "${r.route}|${r.lang}"`);
+    }
+  }
+  if (!existsSync(regPath)) return { registry: null, copy: {}, index: {}, pending };
+  const registry = await readJson(regPath);
+  if (!Array.isArray(registry.guides)) throw new Error('src/data/guides.json has no guides array');
+  const copyDir = P('src', 'data', 'guides');
+  const copy = {};
+  for (const l of cfg.locales) {
+    const p = join(copyDir, `${l}.json`);
+    if (!existsSync(p)) continue;                     // locale has no guide copy yet — that is a claim decision, not an error
+    copy[l] = await readJson(p);
+  }
+  const seenUi = {};
+  for (const [l, c] of Object.entries(copy)) {
+    if (!c.ui || !c.docs) throw new Error(`src/data/guides/${l}.json needs both a ui and a docs block`);
+    const keys = Object.keys(c.ui).sort().join(',');
+    if (!seenUi.en && l === 'en') seenUi.en = keys;
+    else if (seenUi.en && keys !== seenUi.en) {
+      throw new Error(`src/data/guides/${l}.json ui keys differ from en.json — a guide label would fall back to English`);
+    }
+    seenUi[l] = keys;
+  }
+  const ids = new Set(tools.map(t => t.id));
+  const index = {};
+  for (const g of registry.guides) {
+    if (!ids.has(g.tool)) throw new Error(`guide ${g.route} maps to tool "${g.tool}", which is not in src/data/tools.json (stale map — rerun scripts/build-guides.mjs after fixing _map.json)`);
+    if (!g.path || !g.path.endsWith('/')) throw new Error(`guide ${g.route} has a bad path "${g.path}"`);
+    if (!g.locales || !g.locales.length) throw new Error(`guide ${g.route} lists no locale — nothing to build`);
+    for (const l of g.locales) {
+      if (!cfg.locales.includes(l)) throw new Error(`guide ${g.route} lists ${l}, which config/site.json does not build`);
+      if (!copy[l] || !copy[l].docs[g.route]) throw new Error(`guide ${g.route} lists ${l} but src/data/guides/${l}.json has no doc for it`);
+      (index[g.tool] = index[g.tool] || {})[l] = (index[g.tool][l] || []).concat(g);
+    }
+    if (!g.locales.includes(cfg.defaultLocale)) throw new Error(`guide ${g.route} skips ${cfg.defaultLocale}, so its x-default hreflang would 404`);
+  }
+  const orphans = Object.entries(copy).flatMap(([l, c]) => Object.keys(c.docs).filter(r => !registry.guides.some(g => g.route === r && g.locales.includes(l))).map(r => `${l}/${r}`));
+  return { registry, copy, index, orphans, pending };
+}
+const guides = await loadGuides();
+// guide:<route> anchors whose target page is still queued: templates push one entry per degraded
+// anchor here so the build summary says out loud how many links the next releases will turn on.
+const guideDeferred = [];
+
 const dicts = {};
 const coverage = {};
 const localeErrors = [];
@@ -170,6 +232,11 @@ const ctxCfg = {
   __tools: tools,
   __seo: seo,
   __toolSeo: toolSeo,
+  __guides: guides.registry,
+  __guideCopy: guides.copy,
+  __guideIndex: guides.index,
+  __guidePending: guides.pending,
+  __guideDeferred: guideDeferred,
   toolVer,
   __dicts: Object.fromEntries(Object.entries(dicts).map(([l, d]) => [l, { ...d, __ads: adsForTemplates }]))
 };
@@ -199,6 +266,15 @@ for (const l of cfg.locales) {
   }
   for (const slug of ['about', 'privacy', 'terms', 'dmca', 'contact']) {
     await write(P('dist', l, slug, 'index.html'), T.legalPage({ cfg: ctxCfg, dict, locale: l, slug }));
+  }
+  // Guides: one page per registry guide that ships in this locale. dist/<locale>/guides/<route>/ —
+  // a new directory, so it cannot shadow a category or a tool path (the routing gate re-checks that).
+  if (guides.registry) {
+    for (const g of guides.registry.guides) {
+      if (!g.locales.includes(l)) continue;
+      const dirs = g.path.replace(/\/$/, '').split('/');
+      await write(P('dist', l, ...dirs, 'index.html'), T.guidePage({ cfg: ctxCfg, dict, locale: l, guide: g }));
+    }
   }
   await write(P('dist', l, '404.html'), T.notFoundPage({ cfg: ctxCfg, dict, locale: l }));
 }
@@ -365,6 +441,14 @@ console.log(`\n${cfg.brand} build`);
 console.log(`  pages written   ${pages}  (${tools.length} tools × ${cfg.locales.length} locales + categories + legal)`);
 console.log(`  output          dist/`);
 console.log(`  ads             ${!adsForTemplates.enabled ? 'disabled (ENABLE_ADS off — no ad DOM on any page)' : adsForTemplates.clientId ? 'live AdSense units' : 'enabled but unconfigured — no ad DOM (set ads.clientId + ads.slotIds)'}`);
+if (guides.registry) {
+  const built = guides.registry.guides.reduce((a, g) => a + g.locales.length, 0);
+  console.log(`  guides          ${guides.registry.guides.length} route(s) -> ${built} page(s) in ${Object.keys(guides.copy).length} locale(s)`);
+  if (guides.orphans.length) console.log(`  guides pending  ${guides.orphans.length} authored doc(s) the registry does not claim (next batch): ${guides.orphans.slice(0, 8).join(', ')}${guides.orphans.length > 8 ? ' …' : ''}`);
+  if (guideDeferred.length) console.log(`  guide links     ${guideDeferred.length} cross-link(s) whose target page is still queued, rendered as plain text (they turn into links when those pages release): ${guideDeferred.slice(0, 4).join(', ')}${guideDeferred.length > 4 ? ' …' : ''}`);
+} else {
+  console.log('  guides          none — src/data/guides.json is missing (node scripts/build-guides.mjs)');
+}
 if (vendorMissing.length) console.log(`  missing vendor    ${vendorMissing.join(', ')}  ->  npm run vendor`);
 console.log('\n  translation coverage (chrome + tool copy, English leaves replaced)');
 for (const l of cfg.locales) {

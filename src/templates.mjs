@@ -58,10 +58,19 @@ export function adSlot(name, { dict, label = true, fold = false }) {
 // ---------------------------------------------------------------------------
 // layout
 // ---------------------------------------------------------------------------
-export function layout({ cfg, dict, locale, title, desc, path, kind = 'page', noindex = false, jsonLd = [], body, headExtra = '', ogType = 'website', activeCat = null }) {
+export function layout({ cfg, dict, locale, title, desc, path, kind = 'page', noindex = false, jsonLd = [], body, headExtra = '', ogType = 'website', activeCat = null, locales = null }) {
   const base = cfg.baselineUrl.replace(/\/$/, '');
   const url = `${base}/${locale}/${path}`;
-  const alts = cfg.locales.map(l => `  <link rel="alternate" hreflang="${attr(dictFor(l).meta.hreflang || l)}" href="${base}/${l}/${path}">`).join('\n');
+  // Guide pages pass an explicit `locales` set: only the languages whose guide really exists.
+  // An hreflang alternate that resolves to a 404 is worse than a short alternate list, so the
+  // restriction is deliberate — site pages (tools, categories, legal) keep the full cfg.locales set.
+  const altLocales = locales || cfg.locales;
+  if (locales && !altLocales.includes(cfg.defaultLocale)) {
+    // x-default below points at the default locale by construction; a restricted set that excludes it
+    // would advertise a 404. Fail the build instead of quietly rewriting the tag.
+    throw new Error(`layout: restricted hreflang set [${altLocales}] has no ${cfg.defaultLocale}, so x-default would 404 (${path})`);
+  }
+  const alts = altLocales.map(l => `  <link rel="alternate" hreflang="${attr(dictFor(l).meta.hreflang || l)}" href="${base}/${l}/${path}">`).join('\n');
   const home = pageHref(locale, '');
   const ogImg = `${base}/_assets/og.png`;
   const gtag = cfg.analytics?.gtagId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${attr(cfg.analytics.gtagId)}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${attr(cfg.analytics.gtagId)}');</script>` : '';
@@ -86,7 +95,7 @@ ${alts}
 <meta property="og:url" content="${attr(url)}">
 <meta property="og:image" content="${attr(ogImg)}">
 <meta property="og:locale" content="${attr(dict.meta.ogLocale)}">
-${cfg.locales.filter(l => l !== locale).map(l => `<meta property="og:locale:alternate" content="${attr(dictFor(l).meta.ogLocale)}">`).join('\n')}
+${altLocales.filter(l => l !== locale).map(l => `<meta property="og:locale:alternate" content="${attr(dictFor(l).meta.ogLocale)}">`).join('\n')}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${attr(title)}">
 <meta name="twitter:description" content="${attr(desc)}">
@@ -338,6 +347,28 @@ export function toolPage({ cfg, dict, locale, tool }) {
   </div>
 </div>`;
 
+  // "Guides for this tool": mounted only where THIS locale's guide was actually generated, so a tool
+  // page can never advertise a walkthrough that 404s in the visitor's language. The labels come from
+  // the guide copy file (not the locale dictionary) on purpose: adding guide strings to <locale>.json
+  // would break the 13-locale shard-parity gate, which counts every dictionary leaf.
+  const guidesForTool = (cfg.__guideIndex && cfg.__guideIndex[tool.id] && cfg.__guideIndex[tool.id][locale]) || [];
+  const guideUi = guidesForTool.length && cfg.__guideCopy && cfg.__guideCopy[locale] ? cfg.__guideCopy[locale].ui : null;
+  const guideCards = guidesForTool.map(g => {
+    const d = cfg.__guideCopy[locale].docs[g.route];
+    if (!d) throw new Error(`toolPage: guide ${g.route} is indexed for ${locale} but has no doc`);
+    return `<a class="tool-card" href="${pageHref(locale, g.path)}">
+  <span class="ico" aria-hidden="true">📘</span>
+  <span><b>${esc(plain(d.title))}</b><small>${esc(plain(d.desc).slice(0, 96))}</small></span>
+</a>`;
+  }).join('\n        ');
+  const toolGuideBlock = guideUi ? `<section class="prose" id="related-guides">
+      <h2>${esc(guideUi.toolBlockTitle)}</h2>
+      <p>${esc(guideUi.toolBlockIntro)}</p>
+      <div class="related-grid">
+        ${guideCards}
+      </div>
+    </section>` : '';
+
   const body = `<div class="wrap tool-layout">
   <div class="tool-main">
     ${adSlot('header', { dict })}
@@ -362,6 +393,8 @@ export function toolPage({ cfg, dict, locale, tool }) {
 
     ${faq.length ? `<section class="prose" id="faq"><h2>${esc(dict.tool.faqTitle.replace('{title}', title))}</h2>
       ${faq.map(f => `<details class="faq-item" open><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</section>` : ''}
+
+    ${toolGuideBlock}
 
     <section class="prose" id="overview">
       <h2>${esc(dict.tool.aboutTitle.replace('{title}', title))}</h2>
@@ -392,6 +425,12 @@ export function toolPage({ cfg, dict, locale, tool }) {
         ${related.map(t => `<a href="${pageHref(locale, toolPath(t))}">${esc(dict.t[t.id]?.title || t.id)}</a>`).join('\n        ')}
       </div>
     </div>
+    ${guideUi ? `<div class="panel">
+      <h3 class="side-title">${esc(guideUi.toolBlockTitle)}</h3>
+      <div class="side-list">
+        ${guidesForTool.map(g => `<a href="${pageHref(locale, g.path)}">${esc(plain(cfg.__guideCopy[locale].docs[g.route].title))}</a>`).join('\n        ')}
+      </div>
+    </div>` : ''}
     <div class="panel">
       <h3 class="side-title">${esc(dict.nav.categories)}</h3>
       <div class="side-list">
@@ -404,6 +443,187 @@ export function toolPage({ cfg, dict, locale, tool }) {
   return layout({
     cfg, dict, locale, kind: 'tool', path: toolPath(tool),
     title: seoTitleStr, desc, jsonLd, body, ogType: 'website', activeCat: tool.cat
+  });
+}
+
+// ---------------------------------------------------------------------------
+// guide page (long-tail tutorial, one per workbook route × built locale)
+// ---------------------------------------------------------------------------
+// Source of truth: src/data/guides.json (registry, written by scripts/build-guides.mjs) plus the
+// per-locale copy in src/data/guides/<locale>.json (ui labels + docs). The copy is authored per
+// long-tail keyword and NEVER reuses the tool page's own button or intro strings — a guide that reads
+// like the widget it documents adds nothing for the searcher and nothing for the ranking.
+//
+// The copy marks its links in markdown: [label](tool) -> the mapped tool page, [label](resize-image)
+// -> any other real tool id, [label](guide:<route>) -> a sibling guide. linkify() below turns them
+// into locale-prefixed URLs.
+//
+// guide:<route> has three outcomes, because guides now drip out one at a time (see data/publish-queue.json):
+// live in this locale -> real link; claimed in the ledger but still queued/held for this locale -> the
+// anchor text ships as plain text and every such drop is counted for the build summary, so the page
+// self-heals into a link on the next rebuild once the target releases; a route nobody ever claimed ->
+// throw, because that is an authoring typo and a 404 link is worse than a broken build.
+//
+// <title> is the authored long-tail title verbatim (no " | ClearLight Tools" suffix, unlike tool
+// pages): the authored tag is already 34-62 code points, and appending the brand pushes every guide
+// past the 65-cp SERP window the owner's other pages respect — the keyword is what must survive
+// truncation. The brand still ships via og:site_name, the visible header and the canonical domain.
+function linkify(escaped, ctx) {
+  return String(escaped).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, label, target) => {
+    if (!label.trim()) throw new Error(`guide ${ctx.route}: empty anchor text for (${target})`);
+    let href;
+    if (target === 'tool') href = `/${ctx.locale}/${toolPath(ctx.tool)}`;
+    else if (target.startsWith('guide:')) {
+      const route = target.slice(6);
+      const g = ctx.byRoute[route];
+      // queued/held in the ledger for this locale -> plain text now, a link after that page releases
+      if (!g || !g.locales.includes(ctx.locale)) {
+        if (ctx.pending && ctx.pending.has(`${route}|${ctx.locale}`)) {
+          if (ctx.deferred) ctx.deferred.push(`${ctx.locale}/${ctx.route} -> ${route}`);
+          return label;
+        }
+        if (!g) throw new Error(`guide ${ctx.route}: cross-link guide:${route} is not in src/data/guides.json and has no row in data/guides-manifest.json`);
+        throw new Error(`guide ${ctx.route}: cross-link guide:${route} does not ship in ${ctx.locale} and is not queued for it either`);
+      }
+      href = `/${ctx.locale}/${g.path}`;
+    } else {
+      const t = ctx.toolById[target];
+      if (!t) throw new Error(`guide ${ctx.route}: anchor target "${target}" is not a tool id`);
+      href = `/${ctx.locale}/${toolPath(t)}`;
+    }
+    return `<a href="${attr(href)}">${label}</a>`;
+  });
+}
+
+// markers -> plain text for JSON-LD (structured data carries no HTML)
+const plain = s => String(s).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+
+export function guidePage({ cfg, dict, locale, guide }) {
+  const copy = cfg.__guideCopy && cfg.__guideCopy[locale];
+  if (!copy) throw new Error(`guidePage: no copy loaded for ${locale}`);
+  const doc = copy.docs[guide.route];
+  if (!doc) throw new Error(`guidePage: registry lists ${guide.route} for ${locale} but src/data/guides/${locale}.json has no such doc`);
+  const ui = copy.ui;
+  const tool = cfg.__tools.find(t => t.id === guide.tool);
+  if (!tool) throw new Error(`guidePage: ${guide.route} maps to tool "${guide.tool}", which is not in tools.json`);
+  const toolName = (dict.t[guide.tool] && dict.t[guide.tool].title) || guide.tool;
+  const ctx = {
+    route: guide.route, locale, tool,
+    byRoute: Object.fromEntries(cfg.__guides.guides.map(g => [g.route, g])),
+    toolById: Object.fromEntries(cfg.__tools.map(t => [t.id, t])),
+    pending: cfg.__guidePending, deferred: cfg.__guideDeferred
+  };
+  const rich = s => linkify(esc(s), ctx);
+  const base = cfg.baselineUrl.replace(/\/$/, '');
+
+  // Breadcrumb: Home -> the tool's category -> the guide itself. Every level is a real built URL
+  // (no /<locale>/guides/ hub page exists, so the middle level is the category, never a dead link).
+  const crumb = [
+    { name: dict.nav.home, path: '' },
+    { name: dict.cat[tool.cat], path: `${tool.cat}/` },
+    { name: plain(doc.h1), path: guide.path }
+  ];
+  const breadcrumbLd = {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: crumb.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: `${base}/${locale}/${item.path}` }))
+  };
+  const howToLd = {
+    '@context': 'https://schema.org', '@type': 'HowTo', name: plain(doc.h1), description: plain(doc.desc),
+    step: doc.steps.map((s, i) => ({
+      '@type': 'HowToStep', position: i + 1, name: plain(s.h).slice(0, 70),
+      itemListElement: [{ '@type': 'HowToDirection', text: plain(s.p) }]
+    }))
+  };
+  const faqLd = {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: doc.faqs.map(f => ({ '@type': 'Question', name: plain(f.q), acceptedAnswer: { '@type': 'Answer', text: plain(f.a) } }))
+  };
+  const jsonLd = [breadcrumbLd, howToLd, faqLd];
+
+  // Sibling guides to cross-link at the bottom: this tool's other guides first, then the same
+  // category's, then the rest — 3 cards, always existing locales only (no dead cards).
+  const siblings = cfg.__guides.guides
+    .filter(g => g.route !== guide.route && g.locales.includes(locale))
+    .sort((a, b) => (a.tool === guide.tool ? -1 : 1) - (b.tool === guide.tool ? -1 : 1)
+      || (a.cat === tool.cat ? -1 : 1) - (b.cat === tool.cat ? -1 : 1))
+    .slice(0, 3);
+  const otherTools = cfg.__tools.filter(t => t.cat === tool.cat && t.id !== tool.id).slice(0, 3);
+  const guideCard = g => {
+    const d = cfg.__guideCopy[locale].docs[g.route];
+    return `<a class="tool-card" href="${pageHref(locale, g.path)}">
+  <span class="ico" aria-hidden="true">📘</span>
+  <span><b>${esc(plain(d.title))}</b><small>${esc(plain(d.desc).slice(0, 96))}</small></span>
+</a>`;
+  };
+  const updatedAt = (guide.updated && guide.updated[locale]) || cfg.__guides.generated;
+
+  const body = `<div class="wrap tool-layout">
+  <div class="tool-main">
+    ${adSlot('header', { dict })}
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="${pageHref(locale, crumb[0].path)}">${esc(crumb[0].name)}</a><span><a href="${pageHref(locale, crumb[1].path)}">${esc(crumb[1].name)}</a></span><span aria-current="page">${esc(crumb[2].name)}</span>
+    </nav>
+    <article class="prose guide-prose">
+      <p class="guide-eyebrow">📘 ${esc(ui.guides)}</p>
+      <h1>${esc(plain(doc.h1))}</h1>
+      <p class="lede">${rich(doc.lede)}</p>
+      <p class="guide-meta"><span>${esc(ui.updated)} ${esc(updatedAt)}</span><span class="badge">🔒 ${esc(ui.privBadge)}</span><span class="badge">🆓 ${esc(ui.freeBadge)}</span></p>
+      <p class="hero-cta"><a class="btn big" href="${pageHref(locale, toolPath(tool))}">${esc(ui.ctaTool)} · ${esc(toolName)}</a></p>
+
+      <section id="how-to">
+        <h2>${esc(ui.stepsTitle)}</h2>
+        <ol class="steps">${doc.steps.map(s => `<li><strong>${esc(plain(s.h))}</strong> ${rich(s.p)}</li>`).join('\n        ')}</ol>
+      </section>
+
+      <section id="why-local">
+        <h2>${esc(ui.whyTitle)}</h2>
+        ${doc.why.map(p => `<p>${rich(p)}</p>`).join('\n        ')}
+      </section>
+
+      <section id="faq">
+        <h2>${esc(ui.faqTitle)}</h2>
+        ${doc.faqs.map(f => `<details class="faq-item" open><summary>${esc(plain(f.q))}</summary><p>${rich(f.a)}</p></details>`).join('\n        ')}
+      </section>
+
+      ${adSlot('inContent', { dict })}
+
+      ${siblings.length ? `<section class="prose" id="related-guides">
+        <h2>${esc(ui.relatedGuidesTitle)}</h2>
+        <div class="related-grid">
+          ${siblings.map(guideCard).join('\n          ')}
+        </div>
+      </section>` : ''}
+
+      ${otherTools.length ? `<section class="prose" id="related-tools">
+        <h2>${esc(ui.relatedToolsTitle)}</h2>
+        <div class="related-grid">
+          ${otherTools.map(t => toolCard(t, dict, locale)).join('\n          ')}
+        </div>
+      </section>` : ''}
+    </article>
+  </div>
+
+  <aside class="side">
+    <div class="panel">
+      <h3 class="side-title">${esc(toolName)}</h3>
+      <div class="side-list">
+        <a href="${pageHref(locale, toolPath(tool))}">${esc(ui.ctaTool)}</a>
+        ${siblings.map(g => `<a href="${pageHref(locale, g.path)}">${esc(plain(cfg.__guideCopy[locale].docs[g.route].title))}</a>`).join('\n        ')}
+      </div>
+    </div>
+    <div class="panel">
+      <h3 class="side-title">${esc(dict.nav.categories)}</h3>
+      <div class="side-list">
+        ${Object.keys(cfg.__categories).map(cc => `<a href="${pageHref(locale, `${cc}/`)}"${cc === tool.cat ? ' aria-current="page"' : ''}>${esc(dict.cat[cc])}</a>`).join('\n        ')}
+      </div>
+    </div>
+  </aside>
+</div>`;
+
+  return layout({
+    cfg, dict, locale, kind: 'guide', path: guide.path,
+    title: plain(doc.title), desc: plain(doc.desc), jsonLd, body,
+    ogType: 'article', activeCat: tool.cat, locales: guide.locales
   });
 }
 

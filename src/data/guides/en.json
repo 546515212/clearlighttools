@@ -1,0 +1,527 @@
+{
+  "_note": "English source copy for the daily Guides batch. Written per long-tail keyword, never copied from the tool page buttons or intros: [label](tool) links to the mapped tool page and [label](guide:<route>) links to a sibling guide, both resolved to locale-prefixed URLs by src/templates.mjs.",
+  "ui": {
+    "guides": "Guides",
+    "updated": "Updated",
+    "ctaTool": "Open the tool",
+    "stepsTitle": "Step by step",
+    "whyTitle": "Why do it in the browser",
+    "faqTitle": "Questions people ask",
+    "relatedGuidesTitle": "Related guides",
+    "relatedToolsTitle": "Other tools in this category",
+    "toolBlockTitle": "Guides for this tool",
+    "toolBlockIntro": "Written walkthroughs for the jobs people use this tool for.",
+    "privBadge": "Nothing is uploaded",
+    "freeBadge": "Free, no account"
+  },
+  "docs": {
+    "compress-png-to-50kb": {
+      "title": "Compress PNG to 50 KB Without Losing Quality",
+      "desc": "Shrink a PNG to 50 KB for visa portals, exams and government forms. Set the target size, keep transparency with WebP, and download without uploading anything.",
+      "h1": "How to compress a PNG to 50 KB without losing quality",
+      "lede": "Application portals are blunt about it: the photo must be 50 KB or smaller. A screenshot or a design-tool PNG is often ten times that, because PNG stores every pixel losslessly instead of throwing detail away. The fix is not to re-save it four times in an image viewer — it is to set an explicit [compress png to 50kb](tool) target and let the encoder search for the quality that fits.",
+      "steps": [
+        {
+          "h": "Load the PNG locally",
+          "p": "Drop the file into the [image compressor](tool). It accepts PNG, JPG, WebP, GIF, BMP and AVIF, and several files at once if the portal wants a whole set. The picker opens your own folder: no file leaves the device, so a passport photo or an ID scan is never sent to a server."
+        },
+        {
+          "h": "Choose the output format",
+          "p": "Pick WebP if transparency matters — it keeps the alpha channel that a JPG would flatten to white. Pick JPG if the form demands a classic .jpg and the subject is a photo rather than a logo or a screenshot."
+        },
+        {
+          "h": "Set the target size to 50",
+          "p": "Type 50 into the KB field. The tool binary-searches the quality setting until the result lands under your target, and only if quality alone cannot get there does it reduce the pixel dimensions. That order matters: it sacrifices compression before it sacrifices resolution."
+        },
+        {
+          "h": "Cap the width if the photo is oversized",
+          "p": "A 4000-pixel-wide studio portrait has far more detail than a 2×2 inch form box can show. Entering a max width such as 600 px removes invisible pixels first, which is how you keep a 50 KB file looking sharp instead of muddy."
+        },
+        {
+          "h": "Check the result and download",
+          "p": "The row shows the before and after size with the percentage saved. Open the image at full size, and if a face or a stamp looks soft, raise the max width and run it again. Every file downloads straight from the browser."
+        }
+      ],
+      "why": [
+        "Hitting a hard byte limit with PNG is a losing fight. PNG is a lossless format: a 24-bit photo stored as PNG keeps its exact pixels, so a 50 KB ceiling usually forces a massive resolution cut instead. Real portals do not care about the extension, they care about the size and the readable face — a WebP or JPG at 50 KB looks better than a 500-pixel PNG.",
+        "Anything drawn to a canvas is rebuilt from pixels, which means the metadata does not survive the trip. A camera PNG carries GPS coordinates, the exact device model and a timestamp; the compressed output carries none of it. That is a genuine privacy gain when you email the photo to an agency, and it is the reason a [photo size guide for passports](guide:reduce-photo-size-kb) is worth reading before you upload to a third-hand service."
+      ],
+      "faqs": [
+        {
+          "q": "Can I keep the PNG format and still reach 50 KB?",
+          "a": "Only by dropping pixels. Because PNG encoding is lossless, the tool's target-size search works on JPG and WebP output. If the portal insists on a literal .png, set a small max width in the compressor and check the size, or convert the image to PNG with the format converter and lower the dimensions until it fits."
+        },
+        {
+          "q": "Why is my 50 KB photo blurry?",
+          "a": "The target was too small for the pixel dimensions you kept. Raise the max width so the encoder has room, or accept a smaller printed size: a photo that fills a screen looks soft at 50 KB, but the same file inside a 2×2 inch form box is usually indistinguishable from the original."
+        },
+        {
+          "q": "Does the file get uploaded anywhere?",
+          "a": "No. The image is decoded and re-encoded by your own browser, which is why there is no queue, no daily cap and no account. The network tab shows requests for the page and its scripts only — never for your picture."
+        },
+        {
+          "q": "Will the file size be exactly 50 KB?",
+          "a": "It will be at or below your target, not exactly on it. Encoders work in blocks, so a hit of 47–49 KB is normal and is what the portal checks for when it says the maximum is 50 KB."
+        },
+        {
+          "q": "Which format do visa and exam portals prefer?",
+          "a": "Most state JPG explicitly and accept WebP silently less often, so for a government submission choose JPG and keep a PNG version on file as a backup. If the form lists dimensions in pixels rather than kilobytes, resize first and compress second."
+        }
+      ]
+    },
+    "compress-jpg-to-100kb": {
+      "title": "Compress JPG to 100 KB Free (No Upload Needed)",
+      "desc": "Bring a photo under 100 KB without a visible quality drop. Set a target size, keep the resolution you need and finish in seconds — free, with no upload.",
+      "h1": "Compress a JPG to 100 KB free, in your browser",
+      "lede": "A 4 MB phone photo is fine on your screen and useless for an application form, a job portal or an email attachment capped at 100 KB per file. You do not need an account or an upload queue for this: a target-size compressor that runs on your own machine reaches 100 KB in a couple of seconds and never sees your photo.",
+      "steps": [
+        {
+          "h": "Add the photos",
+          "p": "Drop one or many JPGs into the [JPG compressor](tool). Batch mode is the point — an entire folder of scans or a set of product shots can be processed in one run instead of one file at a time."
+        },
+        {
+          "h": "Pick JPG as the output",
+          "p": "Keep the format on JPG when the recipient expects .jpg. Switch to WebP when the file has to be small for the web rather than submitted to a form; at the same visual quality WebP is usually a third smaller."
+        },
+        {
+          "h": "Type 100 into the target size",
+          "p": "The KB field changes the strategy from guesswork to a deadline. The compressor searches quality downward from your slider position until the file fits, and only shrinks pixels when quality alone cannot reach 100 KB."
+        },
+        {
+          "h": "Compare before and after",
+          "p": "Each result row reports the original size, the new size and the reduction. Zoom to 100 % on a face, a boundary line and any text — those are where over-compression shows first. If text goes blocky, raise the max width and re-run."
+        }
+      ],
+      "why": [
+        "Online size limits are almost always byte limits, not resolution limits, which means you get to choose how the bytes are spent. A portrait at 1200 pixels wide and 95 KB is a better photograph than the same portrait at 4000 pixels and 95 KB, because the extra resolution is invisible at the size the reviewer actually sees it.",
+        "Uploading to a free compression service trades money for privacy: the picture is copied onto somebody's server, sometimes retained for model training or abuse review, and a photo of a document may carry an address, an ID number or a child's face. Local processing avoids that exchange entirely, and it also removes the daily file cap and the watermarked free tier. If the job is a document instead of an image, the same reasoning applies to [combining PDFs without uploading](guide:combine-pdf-no-upload)."
+      ],
+      "faqs": [
+        {
+          "q": "Is it really free with no watermark?",
+          "a": "Yes. There is no processing quota, no output watermark and no sign-up, because the browser does the work instead of a metered server. The site is supported by display ads, not by your files."
+        },
+        {
+          "q": "Why did my JPG get bigger?",
+          "a": "If the source was already efficiently encoded, re-compressing adds overhead. The [JPG compressor](tool) reports that case instead of quietly handing you a larger file; lower the quality, set a max width, or keep the original."
+        },
+        {
+          "q": "What quality should I start with?",
+          "a": "Around 70–80 % for photos is visually close to the original. The target-size field overrides that starting point automatically, so you rarely need to tune the slider by hand."
+        },
+        {
+          "q": "Can I compress 30 photos at once?",
+          "a": "Yes — add them all and one run processes the list in order, then the batch downloads as a single ZIP. Memory is the only limit, so for a huge set run it in two passes."
+        },
+        {
+          "q": "Does EXIF survive the compression?",
+          "a": "No. The re-encode rebuilds the image from pixels, so camera make, GPS position and shooting timestamps are dropped. That is usually what you want before sending a photo to an unknown recipient."
+        }
+      ]
+    },
+    "reduce-photo-size-kb": {
+      "title": "Reduce Photo Size in KB for Passport & Visa Forms",
+      "desc": "Make a passport or visa photo meet the KB limit and the pixel rules. Resize, compress to a target size and confirm the result — privately, in your browser.",
+      "h1": "Reduce photo size in KB for passport and visa applications",
+      "lede": "Passport and visa portals reject photos for the smallest reasons: 5 KB over the limit, the wrong head size, a background that is not plain. Read the requirement as two numbers — a maximum file size in KB and a required pixel or millimetre specification — and satisfy both in order, resizing first and compressing second.",
+      "steps": [
+        {
+          "h": "Write down both limits",
+          "p": "Find the maximum file size (often 50 KB to 240 KB) and the required dimensions (for example 600×600 px or 35×45 mm). Whichever portal you are using, the pixel rule is about the printed head height, so crop before you compress rather than after."
+        },
+        {
+          "h": "Set the pixel size first",
+          "p": "Use the [resize tool](resize-image) to reach the required width in pixels with the aspect ratio locked. Doing the geometry first means the compressor only has to solve one remaining problem: the byte count."
+        },
+        {
+          "h": "Reduce the file to the KB ceiling",
+          "p": "Feed that crop into [reduce photo size in kb](tool) and enter the limit, for instance 240. The search keeps as much resolution as it can while staying under the number the form checks."
+        },
+        {
+          "h": "Verify before you submit",
+          "p": "Zoom to 100 %: eyes, teeth and the edge of the shoulders must be clean, with no banding around the background. Check the printed size, not the on-screen size — a rejection costs an appointment, not just a re-upload."
+        }
+      ],
+      "why": [
+        "Official photo rules change without notice and free websites that promise to meet them quietly add watermarks, upsell credits or retain uploads. A local workflow has none of those failure modes: you see the numbers, you keep the original, and you can regenerate the file in thirty seconds when the requirement changes.",
+        "Re-encoding also strips the camera metadata a passport photo should never carry, including GPS coordinates from the room the picture was taken in. If you also need to hand over a document rather than an image, [merge the PDF pages first](guide:merge-pdf-private) so the file name and page order match what the application expects."
+      ],
+      "faqs": [
+        {
+          "q": "Does KB mean the same as resolution?",
+          "a": "No. Kilobytes describe how much data the file holds; resolution describes how many pixels it contains. Two 600×600 photos can be 40 KB or 400 KB apart, which is why portals set both a pixel rule and a file-size rule."
+        },
+        {
+          "q": "Can I make the file bigger to reach a minimum size?",
+          "a": "Some German and Indian portals state a minimum as well as a maximum. Raise quality to 90–95 % or add a max width so the encoder has more data to spend; if you still fall short, save as PNG, which is larger by design. Both knobs sit in the same [photo size tool](tool) panel."
+        },
+        {
+          "q": "What if the portal still rejects the photo?",
+          "a": "Re-read the specification for head height and background rather than blaming the file size. Most rejections are compositional: the face is too small, the shadow is visible, or the glasses reflect light."
+        },
+        {
+          "q": "Is it safe to upload a passport photo to a compressor website?",
+          "a": "Assume anything you upload is copied and retained. A biometric-style headshot plus its EXIF data can reveal where and when it was made, which is exactly why this workflow runs entirely in your browser."
+        },
+        {
+          "q": "Which file name should I submit?",
+          "a": "Keep it boring and recognizable, for example surname-firstname-passport.jpg. Some portals reject files with spaces, brackets or non-Latin characters in the name."
+        }
+      ]
+    },
+    "webp-to-jpg-bulk": {
+      "title": "Convert WebP to JPG Online (Batch & Private)",
+      "desc": "Turn a folder of WebP images into JPG in one pass. Bulk conversion with quality control, transparent areas filled, downloaded as a single ZIP — no upload.",
+      "h1": "Convert WebP to JPG in bulk, without uploading the folder",
+      "lede": "Right-clicking a page image saves it as .webp, and half the tools downstream — email clients, print shops, older uploads, PowerPoint templates — still refuse that extension. Converting one file is trivial; converting thirty is where online converters ask for a subscription. A batch [convert webp to jpg](tool) run in the browser does the whole folder at once and never copies it.",
+      "steps": [
+        {
+          "h": "Add every WebP file at once",
+          "p": "Drag the whole set into the converter. It accepts PNG, JPG, WebP, GIF, BMP and AVIF in either direction, so mixed folders are fine, and the list lets you remove a file or change the order before running."
+        },
+        {
+          "h": "Choose JPG as the target",
+          "p": "Select JPG from the format list. WebP is compressed more efficiently, so the JPG output is typically larger than the source for the same visual quality — that is the normal cost of the wider compatibility you asked for."
+        },
+        {
+          "h": "Decide what happens to transparency",
+          "p": "JPG has no alpha channel, so transparent areas would turn black. Set the background field to white for product shots and screenshots, or to a brand colour, and it is painted behind each image before conversion."
+        },
+        {
+          "h": "Set quality and download the ZIP",
+          "p": "90 % is a safe default for archival; drop to 75–80 % for email attachments. One run converts the full list and offers a single ZIP, so thirty files stay thirty files instead of thirty download dialogs. A second pass through the [converter](tool) with a lower quality is quicker than editing the ZIP afterwards."
+        }
+      ],
+      "why": [
+        "Bulk conversion is a memory and time problem rather than a format problem. Because each image is decoded and re-encoded on your own machine, there is no per-file upload, no queue position and no cap of ten conversions per day — the ceiling is your RAM, so a very large folder is faster in two passes than one.",
+        "Saved WebP screenshots and downloaded product images often carry tracking-relevant names and metadata. Re-encoding produces clean JPGs with the same base file name and nothing else attached. If the converted set has to become a deliverable, [combine JPG images into one PDF](guide:jpg-to-pdf-merge) afterwards."
+      ],
+      "faqs": [
+        {
+          "q": "Is there a limit on how many WebP files I convert?",
+          "a": "There is no account limit and no daily quota. Practical limits come from the browser's memory, so for a few hundred files run the conversion in groups of fifty."
+        },
+        {
+          "q": "Why do my converted JPGs look slightly blurry?",
+          "a": "WebP output from design tools is often saved at moderate quality, and a second lossy pass amplifies that. Raise the quality slider, or go back to the original PNG if you have it and convert from that instead."
+        },
+        {
+          "q": "Will transparency be preserved?",
+          "a": "Not in JPG — the format cannot store it. The background colour field decides what replaces it. If you need alpha, convert to PNG or keep WebP and add a fallback."
+        },
+        {
+          "q": "Does this work on iPhone and Android?",
+          "a": "Yes, in the mobile browser: the file picker opens your photos or Files app, and the ZIP downloads to your device. Expect slower runs on older phones because the CPU is doing what a server would otherwise do."
+        },
+        {
+          "q": "Can I go the other way, JPG to WebP?",
+          "a": "Same tool, different format choice — the converter handles PNG, JPG and WebP both directions, which is also the quickest way to shrink images for a website."
+        }
+      ]
+    },
+    "merge-pdf-private": {
+      "title": "Merge PDF Files Online Free (100% Private)",
+      "desc": "Combine contract, resume and bank-statement PDFs into one file in the right order. Free, no sign-up, no watermark — the pages never leave your computer.",
+      "h1": "Merge PDF files into one document, privately and free",
+      "lede": "A visa application, a rental pack or an expense claim always ends the same way: six PDFs that have to become one, in a specific order, before a deadline. Uploading contracts and bank statements to a merge server is the part worth avoiding. This workflow [combines multiple PDF files](tool) locally, so the page order is yours and the contents stay on your machine.",
+      "steps": [
+        {
+          "h": "Add the PDFs",
+          "p": "Drop two or more files into the merge panel. Encrypted-but-openable documents are read with their permissions ignored for assembly, and each file's page count is preserved exactly."
+        },
+        {
+          "h": "Order the list before running",
+          "p": "Merged output follows the order shown, not the order you picked them. Move the cover page first, then the sections; the same control list lets you delete a file you added twice by mistake. If a page lands in the wrong place, fix the order and run the [merger](tool) again instead of editing the document."
+        },
+        {
+          "h": "Run the merge",
+          "p": "The tool copies every page into a fresh document and names the result after the page count, for example merged-14-pages.pdf, so you can spot a missing section without opening the file. The first file's name becomes the document title."
+        },
+        {
+          "h": "Verify page order and size",
+          "p": "Open the result and check the total page count against your arithmetic. If the file is too large to email, run it through [compress the PDF below 200 KB](guide:compress-pdf-200kb) rather than re-merging smaller pieces."
+        }
+      ],
+      "why": [
+        "Merging is cheap arithmetic — copy page objects into one document — so there is no reason for a server to do it. Doing it in the browser means no upload progress bar on a hotel connection, no 'your files are deleted after 1 hour' promise you cannot check, and no queue when the site is busy.",
+        "Documents you would never email to a stranger are exactly what a cloud merger asks for: passports, medical letters, signed contracts, bank statements. Local processing is the only option that keeps confidentiality intact while still producing a single attachment for the recipient."
+      ],
+      "faqs": [
+        {
+          "q": "How many PDFs can I merge at once?",
+          "a": "There is no fixed cap. The limit is your device's memory, since all inputs and the output are held in the browser; two or three hundred small files merge fine, while hundreds of scanned pages are better in batches."
+        },
+        {
+          "q": "Do the original files keep their quality?",
+          "a": "Yes. Pages are copied as objects rather than rendered to images, so text stays selectable and embedded scans keep their original resolution."
+        },
+        {
+          "q": "Can I merge a PDF with images?",
+          "a": "Not in the same run. Convert the JPGs into a PDF with [images to PDF](guide:jpg-to-pdf-merge) first, then merge that file with the rest — the order stays under your control at every step."
+        },
+        {
+          "q": "Is the merged PDF watermarked?",
+          "a": "No. There is no free-tier branding, no footer stamp and no limit on page count. What you assemble is what you download."
+        },
+        {
+          "q": "What if one file is password protected?",
+          "a": "A document that requires a password to open cannot be read, and the tool says so instead of producing a broken merge. Remove the password in your PDF reader first, then add the file."
+        }
+      ]
+    },
+    "combine-pdf-no-upload": {
+      "title": "Combine PDFs in the Browser Without Uploading",
+      "desc": "Join large or sensitive PDFs with no upload, no page cap and no account. How browser-side merging removes file-size ceilings and why the files never leave your device.",
+      "h1": "Combine PDFs without uploading: no page limits, no account",
+      "lede": "Free merge sites announce their limits in the fine print: 100 MB per file, 20 merges a day, or a paid plan for anything above fifty pages. Those ceilings exist because the work happens on someone else's server. Move it into your browser and both problems disappear — the constraint becomes your own hardware, and confidential files never get transmitted. Start by adding every document to the [combine PDFs without uploading](tool) panel.",
+      "steps": [
+        {
+          "h": "Check your own file total first",
+          "p": "Add up the sizes of the documents you intend to join. A browser tab typically handles several hundred megabytes on a laptop, so a 300 MB scanned bundle is realistic; if the merge fails, the cause is memory rather than a policy limit, and splitting the job is the fix."
+        },
+        {
+          "h": "Arrange the files in the order you want",
+          "p": "Ordering happens in the list, before anything is processed. Put the index or cover sheet first, then group supporting evidence by section so the reader can navigate the single result."
+        },
+        {
+          "h": "Merge locally",
+          "p": "Page objects are copied into one new document inside the tab. There is no progress bar tied to upload speed, so a slow connection changes nothing — and closing the page discards the working data. Because the [merger](tool) never transmits a byte, a slow connection cannot stall or truncate the job."
+        },
+        {
+          "h": "Reduce the result only if you must send it",
+          "p": "Merged scans grow fast. If the recipient caps attachment size, use the [split PDF into pages](guide:split-pdf-pages) tool to send one chapter, or compress the whole document to a target of 200 KB."
+        }
+      ],
+      "why": [
+        "An upload is a copy you cannot recall. Once a contract or a medical report sits on a third-party processing server it may be logged, cached, retained for abuse review or breached with everything else on that box. Client-side assembly removes the category of risk instead of adding a privacy promise on top of it.",
+        "Server-side limits are also why page counts feel arbitrary. A merge tool with no backend cannot be rate-limited by a subscription tier, so the practical 'no upload limit' answer is: use the browser, and let your own RAM decide."
+      ],
+      "faqs": [
+        {
+          "q": "Is there really no file-size limit?",
+          "a": "There is no service-side quota because there is no service. The real ceiling is the memory your browser gives the page, which on a normal laptop is far above what most people merge."
+        },
+        {
+          "q": "Does merging degrade scans?",
+          "a": "No. Pages are re-referenced rather than re-rendered, so a 300 dpi scan stays a 300 dpi scan and text stays selectable."
+        },
+        {
+          "q": "Can I combine PDFs on a work computer with no admin rights?",
+          "a": "Yes — nothing is installed and no software needs permission. The page runs in any current browser, which is why it suits locked-down office machines."
+        },
+        {
+          "q": "Do I need to sign up to merge more than a few files?",
+          "a": "No account, no email, no payment. Repeated runs are unrestricted, which matters when you are assembling a pack page by page."
+        },
+        {
+          "q": "What happens to the files if I close the tab?",
+          "a": "Nothing is stored anywhere. The work exists only in that tab's memory and disappears with it, so the merge must be downloaded before you navigate away."
+        }
+      ]
+    },
+    "split-pdf-pages": {
+      "title": "Split PDF Pages Online Free (No Watermark)",
+      "desc": "Break a PDF into separate single-page files, pull out one range, or cut it into equal chunks. Free, unlimited, no watermark and no upload — right in your browser.",
+      "h1": "Split a PDF into separate pages, free and without a watermark",
+      "lede": "Someone asks for page 12 of a 40-page manual, or a scanned bundle has to become one file per form. Doing that by printing to PDF four times is how wrong pages get sent. A proper [split pdf into pages](tool) run takes a range, a per-page export or an even chunk size, and it never uploads the document to decide.",
+      "steps": [
+        {
+          "h": "Load the PDF",
+          "p": "Add a single file to the split panel. Page numbering inside the tool follows the physical order of the document, which is not always the number printed on the page — check an offset early if the source is a book scan."
+        },
+        {
+          "h": "Pick the mode",
+          "p": "Three options cover almost every request: extract one range, save every page as its own file, or split into chunks of N pages. Choose 'each page' for one-file-per-form jobs and 'chunks' when a chapter is the natural unit."
+        },
+        {
+          "h": "Write the range",
+          "p": "Ranges use ordinary notation: 3-8 for a block, 1,4,9-12 for a mix. Type it against the file you loaded, not against the printed page numbers, and the tool refuses an empty result instead of sending you a blank document."
+        },
+        {
+          "h": "Download the outputs",
+          "p": "Six or fewer files are listed individually with their size and page count. Larger jobs collapse into a single ZIP download so forty pages do not mean forty save dialogs. Spotted a wrong page? Change the range and rerun the [splitter](tool): every pass starts from the untouched original. When you know which pages you actually need, [put just those back in one file](guide:merge-pdf-private)."
+        }
+      ],
+      "why": [
+        "Splitting is a page-object copy, not a render, so text remains selectable, links survive, and embedded scans keep their resolution. That is what distinguishes a real split from the print-to-PDF workaround, which flattens everything into a new document and often re-images your figures.",
+        "A scanned contract or a medical file does not need a second home on somebody's server before you can extract one page from it. Client-side splitting also has no page quota and no watermark on the fragments — the free tier is the whole feature set."
+      ],
+      "faqs": [
+        {
+          "q": "Can I save every page as a separate PDF?",
+          "a": "Yes — choose the per-page mode and the tool writes one file per page, named after the source with a page suffix, then offers them as a ZIP."
+        },
+        {
+          "q": "Is there a limit on pages or file size?",
+          "a": "No service-side cap, because nothing is uploaded. The browser's memory is the only limit; for very large scans, split the file in two runs."
+        },
+        {
+          "q": "Do the extracted pages keep quality and text?",
+          "a": "Yes. Pages are copied as objects rather than rasterised, so selectable text, vector graphics and the original image resolution are preserved."
+        },
+        {
+          "q": "Can I extract a range and rotate it?",
+          "a": "Split first, then run the extracted file through the rotate tool. Doing it in two steps keeps the page numbering predictable, which matters when you are working from an offset scan."
+        },
+        {
+          "q": "What if I need the pages as images?",
+          "a": "Convert the document with the PDF to JPG tool at 4× resolution, which renders roughly 300 dpi, rather than splitting and then converting page by page."
+        }
+      ]
+    },
+    "compress-pdf-200kb": {
+      "title": "Compress PDF Below 200 KB / 1MB Online",
+      "desc": "Shrink a PDF under 200 KB or 1 MB for portals and email limits. Three levels, from re-save to rasterise, with no upload and no account.",
+      "h1": "Compress a PDF to 200 KB (or 1 MB) for a portal or an email",
+      "lede": "Application systems and mail servers reject attachments long before you run out of pages. A scanned form at 6 MB fits the paper perfectly and the upload rules not at all. The trick is choosing which kind of reduction you can live with, then running it against a size goal — [compress pdf to 200kb](tool) locally, with the original kept as a fallback.",
+      "steps": [
+        {
+          "h": "Know which PDF you have",
+          "p": "A text-based PDF from Word or LaTeX is already small and rarely benefits from heavy work. A scanned or photographed document is almost entirely images, which is where the real savings live."
+        },
+        {
+          "h": "Add the file and choose the level",
+          "p": "Start with the recommended level: it rebuilds the internal objects, removes document metadata and keeps the text selectable. If the file is still over your ceiling, switch to the smallest-file level, which renders each page as an image. Give the [compressor](tool) the recommended level first: re-saving alone often closes the gap before any resolution is lost."
+        },
+        {
+          "h": "Trade resolution against size",
+          "p": "The smallest-file level exposes a resolution and a quality control. Lower resolution shrinks fastest; a scanned form at reduced dpi is still perfectly legible, while a photo of a receipt needs more."
+        },
+        {
+          "h": "Confirm against the actual limit",
+          "p": "Check the new size and open the result at full zoom. If you are 30 KB over 200 KB, nudge the quality down rather than guessing twice; if the text is unreadable, keep the level higher and send two files instead. If the portal wants one document, [combine the parts first](guide:combine-pdf-no-upload) and compress the result once."
+        }
+      ],
+      "why": [
+        "The two reduction strategies solve different problems. Re-saving keeps every glyph intact and typically helps files bloated by duplicated fonts, embedded thumbnails and stale metadata; rasterising replaces text with pixels and can cut a scanned document by most of its size, at the cost of selectable text and searchable content. Knowing which one the recipient will tolerate is the whole decision.",
+        "Because compression runs on your machine, a bank statement or a legal filing is never transmitted to a third-party server, and there is no cap on how often you iterate toward a portal's byte limit. That iteration is normal: size targets are usually discovered by trying."
+      ],
+      "faqs": [
+        {
+          "q": "Can any PDF be compressed to 200 KB?",
+          "a": "Not without damage. A 40-page high-resolution scan can be pushed that far only by dropping to low dpi, where small print becomes unreadable. Split the document by chapter instead, or ask the recipient for a larger limit."
+        },
+        {
+          "q": "Will the text stay selectable?",
+          "a": "At the recommended and best-quality levels, yes. The smallest-file level turns pages into images, so text can no longer be selected or searched — check whether the portal runs automated text extraction before you use it."
+        },
+        {
+          "q": "Why did the file barely shrink?",
+          "a": "It was probably already efficient, and the tool tells you so instead of pretending. Documents exported from Word with modest embedded images have little left to lose; the rasterising level is the only thing that moves them much."
+        },
+        {
+          "q": "Does compression remove metadata?",
+          "a": "The recommended level clears the author, title, subject, keywords and producer fields. That is worth doing before sending a file outside your organisation, since those fields often carry internal names and paths."
+        },
+        {
+          "q": "Is 200 KB or 1 MB a typical limit?",
+          "a": "Portal uploads usually sit between 100 KB and 2 MB per file, while free webmail caps entire attachments near 20–25 MB. Set your target just under whichever number applies, because many checkers compare strictly."
+        }
+      ]
+    },
+    "pdf-to-jpg-hd": {
+      "title": "Convert PDF to High-Res JPG Images",
+      "desc": "Turn PDF pages into high-resolution JPG or PNG images at up to about 300 dpi. Every page, one file at a time, in your browser — free and with no upload.",
+      "h1": "Convert a PDF to high-resolution JPG images",
+      "lede": "Slides for a poster, a figure for a submission form, a page to drop into a deck — each needs an image rather than a PDF, and each needs it sharp. Rendering at the default zoom gives you a soft, blocky page; the fix is resolution, not a bigger file. Set the scale, and the [pdf to jpg high resolution](tool) export follows.",
+      "steps": [
+        {
+          "h": "Load one PDF",
+          "p": "The tool works on a single document per run and renders every page in it. If you only need page 7, split that range out first so the render stays fast and the output folder stays clean."
+        },
+        {
+          "h": "Raise the resolution",
+          "p": "The scale control runs from 1× to 4×. Two times is roughly 150 dpi and suits email; four times is near 300 dpi, which is what print work, poster slides and dense figures need."
+        },
+        {
+          "h": "Pick JPG or PNG",
+          "p": "JPG at 92 % is the default and is right for photographs and mixed pages. Choose PNG when the page is line art, a screenshot or anything you will edit further, because it avoids lossy ringing around edges."
+        },
+        {
+          "h": "Check a page before exporting the set",
+          "p": "Zoom into the first result at 100 % and read the smallest text in it. That single check tells you whether the scale is enough before you generate forty images, and every page is previewed on the page as it renders."
+        },
+        {
+          "h": "Download once",
+          "p": "A single page downloads directly; a multi-page document is offered as one ZIP named after the source file, so the images arrive in page order. One page renders in seconds, so it is cheaper to run the [converter](tool) again at a higher scale than to upscale the image elsewhere."
+        }
+      ],
+      "why": [
+        "Rendering happens through the same engine that draws the page on screen, so fonts and vector shapes come out as the author intended rather than as a screenshot of a window. The scale control is applied to the page's own coordinate system, which is why 4× is a genuine resolution increase rather than an upscale of a small bitmap.",
+        "Nothing is sent anywhere: the document is parsed and rasterised locally, so a confidential report converts at the speed of your CPU instead of the speed of an upload. There is also no page cap and no watermark on the images, which is exactly what free-tier converters restrict."
+      ],
+      "faqs": [
+        {
+          "q": "How many DPI do I actually need?",
+          "a": "About 150 dpi is fine on screens and in email. Aim for 300 dpi when the image will be printed or when the page contains small text you need legible after zooming — that is the 4× setting."
+        },
+        {
+          "q": "Why are my converted images blurry?",
+          "a": "Either the scale is too low, or the source PDF embeds low-resolution photographs that no renderer can restore. Raise the scale first; if the blur stays, the original images are the limit."
+        },
+        {
+          "q": "Does it convert every page?",
+          "a": "Yes, all pages of the loaded document, each named with a page suffix so they sort in reading order."
+        },
+        {
+          "q": "Can I turn the images back into a PDF later?",
+          "a": "Use images to PDF to reassemble them as one A4 document, with margins and orientation under your control. Round-tripping through JPG does lose some crispness in text, so keep the original PDF."
+        },
+        {
+          "q": "Will text in the image be searchable?",
+          "a": "No — a raster image has no text layer. If the recipient needs to search or copy text, send the PDF itself and use [merge](guide:merge-pdf-private) or split to shape it."
+        }
+      ]
+    },
+    "jpg-to-pdf-merge": {
+      "title": "Convert JPG to PDF Online (Multiple Images)",
+      "desc": "Combine several JPG or PNG photos into one PDF in the order you choose. Fits or fills the page, sets margins, downloads as one file — free, local, no upload.",
+      "h1": "Convert JPG images to one PDF, in the order you choose",
+      "lede": "A reimbursement, a signed-and-photographed form, ten receipts taped to an email: paperless offices want one attachment, not fifteen. Phone cameras make the opposite default. Add the images in the right sequence, and [combine jpg into pdf](tool) produces a single document with each photo on its own page.",
+      "steps": [
+        {
+          "h": "Add the photos in reading order",
+          "p": "Drop the files in and check the list: one page per image, in the order shown, so the front of the form is page 1. Sorting by file name is usually wrong for phone photos, so arrange them by hand rather than trusting the timestamps."
+        },
+        {
+          "h": "Choose how the image sits on the page",
+          "p": "'Fit image to page' keeps the whole photo inside the margins, which is what documents need. 'Fill page (crop)' bleeds the image edge to edge and trims overflow — right for a full-bleed scan, dangerous for a form with cut-off corners."
+        },
+        {
+          "h": "Set margins and orientation",
+          "p": "The margin control runs from 0 to 72 pt; a small margin makes the scan read like a real page, while zero wastes no space on a tight attachment. Tick landscape when the photos are sideways so you do not rotate the source images first."
+        },
+        {
+          "h": "Create and check the PDF",
+          "p": "One click builds a document named after your first image, with the page count shown next to the result. Open it, flip through, and confirm no page is sideways or cropped before you attach it. If a photo sits sideways, reorder the list and rebuild it in the [PDF maker](tool) rather than retouching the image. Phone photos are often heavier than a form allows, so [shrink each JPG first](guide:compress-jpg-to-100kb) and the PDF stays small too."
+        }
+      ],
+      "why": [
+        "Photos go into a PDF as embedded images, so the document stays a normal text-free PDF that any viewer opens — no plugin, no archive format, no proprietary file. A4 pages with modest margins also print predictably, which matters when the recipient prints the pack rather than reading it.",
+        "Receipts, passports and signed contracts are the files you least want on a conversion server. Because assembly happens in the browser, there is no upload step, no retention window to trust, and no page count that triggers a paywall. If the merged file is then too big to send, compress it to a target size."
+      ],
+      "faqs": [
+        {
+          "q": "How many images can I put in one PDF?",
+          "a": "There is no fixed page limit. Each photo becomes one embedded image, so the practical ceiling is memory and the resulting file size rather than a quota."
+        },
+        {
+          "q": "Can I mix HEIC, PNG and JPG?",
+          "a": "JPG and PNG are reliable everywhere; other formats depend on whether your browser can decode them. When in doubt, convert the odd file to JPG first with the image converter, then build the PDF."
+        },
+        {
+          "q": "Why is my PDF huge?",
+          "a": "Phone photos are several megapixels each, and ten of them make a ten-megabyte document. Compress the images before assembling, or run the finished PDF through the size reducer."
+        },
+        {
+          "q": "Does the PDF keep the photo's original resolution?",
+          "a": "Yes — images are embedded rather than re-rendered, so the pixels you captured are the pixels in the file. Only the placement inside the page changes."
+        },
+        {
+          "q": "Can I add page numbers afterwards?",
+          "a": "Yes, with the page-number tool on the finished document. Adding numbering after assembly is safer than editing images, because the page order is already fixed."
+        }
+      ]
+    }
+  }
+}

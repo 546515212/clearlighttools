@@ -7,6 +7,10 @@
   "scripts": {
     "vendor": "node scripts/fetch-vendor.mjs",
     "build": "node build.mjs",
+    "guides:batch": "node scripts/build-guides.mjs --count 10 --priority P0 --tiers Tier1",
+    "guides:verify": "node build.mjs && node scripts/check-guides-delivery.mjs",
+    "guides:queue": "node scripts/guides-queue.mjs",
+    "guides:release": "node scripts/guides-release.mjs --due-only --limit 1",
     "start": "node dev-server.mjs",
     "dev": "node build.mjs && node dev-server.mjs",
     "fixtures": "node scripts/fixtures.mjs",

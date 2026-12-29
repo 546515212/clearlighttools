@@ -1,0 +1,527 @@
+{
+  "_note": "French guide copy for the daily Guides batch. Same routes and link markers as en.json; build-guides compares marker sets and refuses a locale whose markers drift.",
+  "ui": {
+    "guides": "Guides",
+    "updated": "Mis à jour",
+    "ctaTool": "Ouvrir l'outil",
+    "stepsTitle": "Étape par étape",
+    "whyTitle": "Pourquoi le faire dans le navigateur",
+    "faqTitle": "Questions fréquentes",
+    "relatedGuidesTitle": "Guides liés",
+    "relatedToolsTitle": "Autres outils de cette catégorie",
+    "toolBlockTitle": "Guides pour cet outil",
+    "toolBlockIntro": "Des pas-à-pas rédigés pour les usages les plus courants de cet outil.",
+    "privBadge": "Aucun envoi vers un serveur",
+    "freeBadge": "Gratuit, sans compte"
+  },
+  "docs": {
+    "compress-png-to-50kb": {
+      "title": "Compresser un PNG en 50 Ko sans perte visible",
+      "desc": "Réduire un PNG à 50 Ko pour les portails de visa, les examens et les formulaires officiels. Cible de poids, transparence conservée, aucun envoi.",
+      "h1": "Comment compresser un PNG en 50 Ko sans perdre en qualité",
+      "lede": "Les portails administratifs sont sans appel : la photo doit peser 50 Ko ou moins. Une capture d'écran ou un PNG sorti d'un logiciel de design pèse souvent dix fois plus, car PNG conserve chaque pixel sans perte. La solution n'est pas de réenregistrer quatre fois dans une visionneuse, mais de fixer une cible explicite et de laisser l'encodeur chercher la qualité qui passe, en [compressant un PNG en 50 Ko](tool).",
+      "steps": [
+        {
+          "h": "Charger le PNG en local",
+          "p": "Déposez le fichier dans le [compresseur d'images](tool). Il accepte PNG, JPG, WebP, GIF, BMP et AVIF, et plusieurs fichiers d'un coup si le formulaire demande un lot complet. La sélection ouvre votre propre dossier : rien ne quitte l'appareil, donc une photo d'identité ne part jamais sur un serveur."
+        },
+        {
+          "h": "Choisir le format de sortie",
+          "p": "Prenez WebP si la transparence compte — il conserve le canal alpha qu'un JPG aplatirait en blanc. Prenez JPG si le formulaire exige un .jpg classique et que le sujet est une photo, pas un logo ni une capture."
+        },
+        {
+          "h": "Indiquer 50 comme taille cible",
+          "p": "Saisissez 50 dans le champ Ko. L'outil cherche la qualité par dichotomie jusqu'à passer sous votre cible, et ne réduit les dimensions en pixels que si la qualité seule n'y arrive pas. Cet ordre compte : on sacrifie d'abord la compression, ensuite la définition."
+        },
+        {
+          "h": "Limiter la largeur si la photo est énorme",
+          "p": "Un portrait studio de 4000 pixels de large contient bien plus de détail qu'un cadre de 2×2 pouces n'en montrera. Une largeur maximale de 600 px, par exemple, retire les pixels invisibles : c'est ainsi qu'un fichier de 50 Ko reste net au lieu de devenir boueux."
+        },
+        {
+          "h": "Contrôler le résultat puis télécharger",
+          "p": "La ligne affiche le poids avant et après avec le pourcentage gagné. Ouvrez l'image en taille réelle ; si un visage ou un tampon paraît mou, remontez la largeur maximale et relancez. Tout se télécharge directement depuis le navigateur."
+        }
+      ],
+      "why": [
+        "Tenir une limite de poids stricte en PNG est un combat perdu. PNG est un format sans perte : une photo enregistrée en PNG garde ses pixels exacts, donc viser 50 Ko force surtout une énorme chute de définition. Les portails se moquent de l'extension, ils vérifient le poids et la lisibilité du visage — un WebP ou un JPG de 50 Ko est plus beau qu'un PNG de 500 pixels.",
+        "Tout ce qui transite par un canvas est reconstruit à partir des pixels, donc les métadonnées ne survivent pas. Un PNG d'appareil photo porte les coordonnées GPS, le modèle exact et l'horodatage ; la sortie compressée n'en porte aucune. C'est un vrai gain de confidentialité quand on maille la photo à un cabinet, et la raison pour laquelle lire le [guide de la photo de passeport](guide:reduce-photo-size-kb) avant de passer par un service tiers vaut le coup."
+      ],
+      "faqs": [
+        {
+          "q": "Puis-je garder le format PNG et atteindre 50 Ko ?",
+          "a": "Uniquement en renonçant aux pixels. Parce que l'encodage PNG est sans perte, la recherche de taille cible s'applique aux sorties JPG et WebP. Si le portail exige littéralement un .png, appliquez une largeur maximale réduite dans le compresseur et vérifiez le poids, ou convertissez en PNG en baissant les dimensions jusqu'à ce que ça passe."
+        },
+        {
+          "q": "Pourquoi ma photo à 50 Ko est-elle floue ?",
+          "a": "La cible était trop étroite pour les dimensions conservées. Remontez la largeur maximale pour laisser de la marge à l'encodeur, ou acceptez une impression plus petite : une photo qui remplit un écran paraît molle à 50 Ko, mais le même fichier dans un cadre de 2×2 pouces est souvent indiscernable de l'original."
+        },
+        {
+          "q": "Le fichier est-il envoyé quelque part ?",
+          "a": "Non. Votre navigateur décode et réencode l'image lui-même, d'où l'absence de file d'attente, de quota journalier et de compte. L'onglet réseau ne montre que les requêtes de la page et de ses scripts — jamais celles de votre photo."
+        },
+        {
+          "q": "Le poids sera-t-il exactement 50 Ko ?",
+          "a": "Il sera à la cible ou en dessous, pas pile dessus. Les encodeurs travaillent par blocs, un résultat à 47–49 Ko est normal et c'est bien ce que le portail vérifie quand il indique un maximum de 50 Ko."
+        },
+        {
+          "q": "Quel format préfèrent les portails de visa et d'examens ?",
+          "a": "La plupart exigent explicitement le JPG et acceptent plus rarement le WebP : pour une démarche officielle, prenez JPG et gardez une version PNG en réserve. Si le formulaire impose des pixels plutôt que des kilooctets, redimensionnez d'abord, compressez ensuite."
+        }
+      ]
+    },
+    "compress-jpg-to-100kb": {
+      "title": "Compresser un JPG en 100 Ko gratuit, sans envoi",
+      "desc": "Passer une photo sous 100 Ko sans perte visible. Définissez la cible de poids, gardez la définition utile et terminez en quelques secondes, sans téléverser.",
+      "h1": "Compresser un JPG en 100 Ko gratuitement, dans le navigateur",
+      "lede": "Une photo de 4 Mo du téléphone est très bien à l'écran et inutile pour un formulaire, un portail de candidature ou un mail plafonné à 100 Ko par pièce jointe. Pas besoin de compte ni de file d'attente : un compresseur à cible de poids atteint 100 Ko en deux secondes sur votre machine, sans jamais voir votre photo.",
+      "steps": [
+        {
+          "h": "Ajouter les photos",
+          "p": "Déposez un ou plusieurs JPG dans le [compresseur JPG](tool). Le traitement par lot est l'intérêt : un dossier entier de scans ou une série de photos produit se traite en une seule passe, fichier par fichier n'est pas une option."
+        },
+        {
+          "h": "Garder JPG en sortie",
+          "p": "Laissez JPG quand le destinataire attend un .jpg. Passez à WebP quand il faut un fichier léger pour le web plutôt que pour un dossier : à qualité visuelle égale, WebP pèse environ un tiers de moins."
+        },
+        {
+          "h": "Saisir 100 dans la taille cible",
+          "p": "Le champ Ko fait passer le devinette à une échéance : le compresseur abaisse la qualité depuis le curseur jusqu'à ce que le fichier passe, et ne réduit les pixels que si la qualité seule n'atteint pas 100 Ko."
+        },
+        {
+          "h": "Comparer avant et après",
+          "p": "Chaque ligne indique le poids d'origine, le nouveau et la réduction. Zoomez à 100 % sur un visage, un contour et du texte : c'est là que la surcompression se voit d'abord. Si le texte forme des aplats, remontez la largeur maximale et relancez."
+        }
+      ],
+      "why": [
+        "Les limites en ligne sont presque toujours des limites de poids, pas de définition, ce qui signifie que vous choisissez comment les octets sont dépensés. Un portrait de 1200 pixels de large à 95 Ko est une meilleure photo que le même portrait à 4000 pixels pour 95 Ko, car la résolution supplémentaire est invisible à la taille où le contrôleur la voit réellement.",
+        "Téléverser vers un compresseur gratuit en ligne échange la vie privée contre la commodité : l'image est copiée sur le serveur de quelqu'un, parfois conservée pour entraîner des modèles ou être revue contre les abus, et la photo d'un document peut porter une adresse, un numéro d'identité ou le visage d'un enfant. Le traitement local supprime cet échange, et retire aussi le quota journalier et le filigrane de l'offre gratuite. S'il s'agit d'un document plutôt que d'une image, le même raisonnement vaut pour [assembler des PDF sans téléverser](guide:combine-pdf-no-upload)."
+      ],
+      "faqs": [
+        {
+          "q": "C'est vraiment gratuit et sans filigrane ?",
+          "a": "Oui. Aucun quota de traitement, aucun marquage du résultat, aucune inscription, car le navigateur fait le travail au lieu d'un serveur mesuré. Le site vit de la régie publicitaire, pas de vos fichiers."
+        },
+        {
+          "q": "Pourquoi mon JPG a-t-il grossi ?",
+          "a": "Si la source était déjà bien compressée, réencoder ajoute du poids. Le [compresseur JPG](tool) le signale au lieu de vous remettre en silence un fichier plus gros : baissez la qualité, fixez une largeur maximale, ou gardez l'original."
+        },
+        {
+          "q": "Quelle qualité de départ choisir ?",
+          "a": "Autour de 70–80 % pour une photo, le résultat reste visuellement proche de l'original. Le champ de taille cible outrepasse ce point de départ tout seul, donc on ajuste rarement le curseur à la main."
+        },
+        {
+          "q": "Puis-je compresser 30 photos d'un coup ?",
+          "a": "Oui — ajoutez-les toutes, une seule passe traite la liste dans l'ordre, et le lot se télécharge en un seul ZIP. La mémoire est la seule limite, donc pour un très grand lot, faites deux passes."
+        },
+        {
+          "q": "Les EXIF survivent-ils à la compression ?",
+          "a": "Non. Le réencodage reconstruit l'image à partir des pixels, donc la marque de l'appareil, la position GPS et l'horodatage disparaissent. C'est en général ce que l'on veut avant d'envoyer une photo à un destinataire inconnu."
+        }
+      ]
+    },
+    "reduce-photo-size-kb": {
+      "title": "Réduire le poids d'une photo en Ko pour passeport",
+      "desc": "Mettre une photo de passeport ou de visa dans les clous : limite en Ko et règles de pixels. Redimensionner, compresser à cible, vérifier — en privé.",
+      "h1": "Réduire la taille d'une photo en Ko pour un passeport ou un visa",
+      "lede": "Les portails de passeport et de visa rejettent les photos pour un rien : 5 Ko de trop, une taille de tête incorrecte, un fond pas assez uni. Lisez l'exigence comme deux nombres — un poids maximal en Ko et une spécification en pixels ou millimètres — et respectez-les dans l'ordre : redimensionner d'abord, compresser ensuite.",
+      "steps": [
+        {
+          "h": "Noter les deux limites",
+          "p": "Repérez le poids maximal (souvent 50 Ko à 240 Ko) et les dimensions exigées (par exemple 600×600 px ou 35×45 mm). Quel que soit le portail, la règle de pixels porte sur la tête imprimée : recadrez donc avant de compresser, et non après."
+        },
+        {
+          "h": "Fixer d'abord la taille en pixels",
+          "p": "Utilisez l'[outil de redimensionnement](resize-image) pour atteindre la largeur demandée, ratio bloqué. Régler la géométrie d'abord laisse au compresseur un seul problème à résoudre : les octets."
+        },
+        {
+          "h": "Ramener le fichier sous le plafond",
+          "p": "Envoyez ce recadrage dans [réduire le poids de la photo en Ko](tool) et saisissez la limite, par exemple 240. La recherche conserve autant de définition que possible tout en restant sous le nombre que le formulaire vérifie."
+        },
+        {
+          "h": "Vérifier avant d'envoyer",
+          "p": "Zoomez à 100 % : yeux, dents et bord des épaules doivent être propres, sans bandes autour du fond. Contrôlez la taille imprimée et non l'affichage écran — un refus coûte un rendez-vous, pas un simple renvoi."
+        }
+      ],
+      "why": [
+        "Les règles photo officielles changent sans prévenir, et les sites gratuits qui promettent de les respecter ajoutent discrètement un filigrane, vendent des crédits ou conservent les envois. Un flux local n'a pas ces modes de défaillance : vous voyez les chiffres, vous gardez l'original, et vous régénérez le fichier en trente secondes quand l'exigence bouge.",
+        "Réencoder supprime aussi les métadonnées photo qu'un cliché d'identité ne devrait jamais porter, dont le GPS de la pièce où il a été pris. Si vous devez remettre un document plutôt qu'une image, [assemblez d'abord les pages du PDF](guide:merge-pdf-private) pour que le nom du fichier et l'ordre correspondent à ce qu'attend le dossier."
+      ],
+      "faqs": [
+        {
+          "q": "Ko veut-il dire la même chose que définition ?",
+          "a": "Non. Les kilooctets disent combien de données contient le fichier ; la définition dit combien de pixels. Deux photos de 600×600 peuvent peser 40 Ko ou 400 Ko, raison pour laquelle les portails fixent une règle de pixels et une règle de poids."
+        },
+        {
+          "q": "Puis-je alourdir le fichier pour atteindre un minimum ?",
+          "a": "Certains portails allemands et indiens indiquent un minimum en plus d'un maximum. Montez la qualité à 90–95 % ou ajoutez de la largeur pour que l'encodeur ait des octets à dépenser ; si vous manquez encore, enregistrez en PNG, plus lourd par conception. Les deux réglages sont dans le même panneau du [module de taille de photo](tool)."
+        },
+        {
+          "q": "Et si le portail refuse quand même la photo ?",
+          "a": "Relisez la spécification sur la hauteur de tête et le fond avant d'accuser le poids. La plupart des refus sont compositionnels : visage trop petit, ombre visible, lunettes qui réfléchissent la lumière."
+        },
+        {
+          "q": "Est-il sûr de téléverser une photo de passeport sur un site de compression ?",
+          "a": "Partez du principe que tout envoi est copié et conservé. Un portrait biométrique accompagné de ses EXIF peut révéler où et quand il a été pris, ce qui explique précisément que ce flux s'exécute entièrement dans le navigateur."
+        },
+        {
+          "q": "Quel nom de fichier utiliser ?",
+          "a": "Quelque chose de sobre et reconnaissable, par exemple nom-prenom-passeport.jpg. Certains portails rejettent les noms contenant des espaces, des crochets ou des caractères non latins."
+        }
+      ]
+    },
+    "webp-to-jpg-bulk": {
+      "title": "Convertir WebP en JPG en ligne (lot et privé)",
+      "desc": "Transformer un dossier d'images WebP en JPG en une passe. Conversion par lot, qualité réglable, transparence comblée, téléchargement en un seul ZIP.",
+      "h1": "Convertir WebP en JPG par lot, sans téléverser le dossier",
+      "lede": "Un clic droit sur une image de page l'enregistre en .webp, et la moitié des outils en aval — clients mail, imprimeurs, formulaires anciens, modèles PowerPoint — refusent encore cette extension. Convertir un fichier est trivial ; convertir trente fichiers, c'est là que les convertisseurs en ligne réclament un abonnement. Un lot qui [convertit WebP en JPG](tool) dans le navigateur traite tout le dossier et n'en fait aucune copie.",
+      "steps": [
+        {
+          "h": "Ajouter tous les WebP d'un coup",
+          "p": "Déposez l'ensemble dans le convertisseur. Il accepte PNG, JPG, WebP, GIF, BMP et AVIF dans les deux sens, les dossiers mixtes passent donc, et la liste permet de retirer un fichier ou de changer l'ordre avant de lancer."
+        },
+        {
+          "h": "Choisir JPG comme cible",
+          "p": "Sélectionnez JPG dans la liste des formats. WebP compresse plus efficacement, le JPG obtenu pèse donc souvent plus lourd que la source à qualité égale : c'est le coût normal de la compatibilité demandée."
+        },
+        {
+          "h": "Décider du sort de la transparence",
+          "p": "JPG n'a pas de canal alpha, les zones transparentes deviendraient noires. Réglez le champ d'arrière-plan sur blanc pour du produit ou des captures, ou sur une couleur de marque : il est peint derrière chaque image avant conversion."
+        },
+        {
+          "h": "Régler la qualité et télécharger le ZIP",
+          "p": "90 % est un choix sûr pour archiver ; descendez à 75–80 % pour des pièces jointes mail. Une passe convertit toute la liste et propose un seul ZIP, pour que trente fichiers ne deviennent pas trente boîtes d'enregistrement. Une seconde passe dans le [convertisseur](tool) avec une qualité plus basse va plus vite que de reprendre le ZIP après."
+        }
+      ],
+      "why": [
+        "Convertir par lot est un problème de mémoire et de temps, pas de format. Chaque image est décodée et réencodée sur votre machine : pas d'envoi fichier par fichier, pas de position dans une file, pas de plafond de dix conversions par jour. Le mur est votre RAM, donc un très gros dossier avance plus vite en deux passes qu'en une.",
+        "Les captures WebP et les images téléchargées portent souvent des noms et des métadonnées hérités de leur source. Le réencodage produit des JPG propres, au même nom de base et sans rien d'attaché. Si l'ensemble doit devenir un livrable, [assemblez les JPG dans un PDF](guide:jpg-to-pdf-merge) ensuite."
+      ],
+      "faqs": [
+        {
+          "q": "Combien de fichiers WebP puis-je convertir ?",
+          "a": "Aucune limite de compte ni quota journalier. La limite pratique est la mémoire du navigateur : pour plusieurs centaines de fichiers, travaillez par groupes de cinquante."
+        },
+        {
+          "q": "Pourquoi mes JPG convertis sont-ils un peu flous ?",
+          "a": "Les WebP sortis d'un logiciel de design sont souvent enregistrés à qualité moyenne, et une seconde passe avec perte amplifie le défaut. Montez le curseur de qualité, ou revenez au PNG d'origine s'il existe et convertissez depuis lui."
+        },
+        {
+          "q": "La transparence est-elle conservée ?",
+          "a": "Pas dans un JPG — le format ne sait pas la stocker. Le champ de couleur d'arrière-plan décide ce qui la remplace. S'il vous faut de l'alpha, convertissez en PNG ou gardez du WebP avec une solution de repli."
+        },
+        {
+          "q": "Cela fonctionne-t-il sur iPhone et Android ?",
+          "a": "Oui, dans le navigateur mobile : le sélecteur ouvre Photos ou Fichiers, et le ZIP se télécharge sur l'appareil. Sur un téléphone ancien, ce sera plus lent, car le CPU remplace le serveur."
+        },
+        {
+          "q": "Et dans l'autre sens, JPG vers WebP ?",
+          "a": "Même outil, autre format : le convertisseur gère PNG, JPG et WebP dans les deux directions, ce qui est aussi le moyen le plus rapide d'alléger des images d'un site."
+        }
+      ]
+    },
+    "merge-pdf-private": {
+      "title": "Fusionner des fichiers PDF en ligne, gratuit et privé",
+      "desc": "Assembler contrats, CV et relevés dans un seul PDF, dans l'ordre choisi. Gratuit, sans inscription ni filigrane : les pages ne quittent pas l'ordinateur.",
+      "h1": "Fusionner plusieurs PDF en un seul document, en privé et gratuitement",
+      "lede": "Une demande de visa, un dossier de location ou une note de frais finissent toujours pareil : six PDF qui doivent n'en faire qu'un, dans un ordre précis, avant une échéance. C'est exactement ce téléversement de contrats et de relevés qu'il faut éviter. Ce flux [assemble plusieurs fichiers PDF](tool) en local, l'ordre reste votre décision et le contenu ne sort pas de la machine.",
+      "steps": [
+        {
+          "h": "Ajouter les PDF",
+          "p": "Déposez deux fichiers ou plus dans le panneau d'assemblage. Les documents chiffrés mais ouvrables sont lus en ignorant leurs permissions pour permettre l'assemblage, et chaque fichier conserve exactement son nombre de pages."
+        },
+        {
+          "h": "Ordonner la liste avant de lancer",
+          "p": "Le résultat suit l'ordre affiché, pas l'ordre de sélection. Mettez la page de couverture d'abord, puis les sections ; le même contrôle permet de supprimer un fichier ajouté deux fois par erreur. Si une page tombe au mauvais endroit, corrigez l'ordre et relancez le [fusionneur](tool) plutôt que d'éditer le document."
+        },
+        {
+          "h": "Lancer la fusion",
+          "p": "L'outil copie toutes les pages dans un document neuf et nomme le résultat d'après le total, par exemple merged-14-pages.pdf : une section manquante se voit sans ouvrir le fichier. Le nom du premier fichier devient le titre du document."
+        },
+        {
+          "h": "Contrôler ordre et poids",
+          "p": "Ouvrez le résultat et comparez le nombre total de pages à votre compte. Si le fichier est trop lourd pour un mail, passez-le par [compresser le PDF sous 200 Ko](guide:compress-pdf-200kb) plutôt que de refusionner des morceaux plus petits."
+        }
+      ],
+      "why": [
+        "Fusionner est une arithmétique bon marché — copier des objets de page dans un document —, il n'y a donc aucune raison qu'un serveur s'en charge. Le faire dans le navigateur évite la barre de progression tributaire du Wi-Fi de l'hôtel, la promesse « vos fichiers sont supprimés dans 1 heure » invérifiable, et la file d'attente quand le site est saturé.",
+        "Les documents qu'on n'enverrait jamais à un inconnu sont précisément ce qu'un fusionneur cloud réclame : passeports, courriers médicaux, contrats signés, relevés bancaires. Le traitement local est la seule option qui garde la confidentialité intacte tout en livrant une pièce jointe unique au destinataire."
+      ],
+      "faqs": [
+        {
+          "q": "Combien de PDF puis-je fusionner ?",
+          "a": "Pas de plafond fixe. La limite est la mémoire de l'appareil, entrées et sortie vivant dans le navigateur ; deux à trois cents petits fichiers se fusionnent bien, alors que des centaines de pages scannées gagnent à être groupées."
+        },
+        {
+          "q": "Les originaux gardent-ils leur qualité ?",
+          "a": "Oui. Les pages sont copiées en tant qu'objets et non rendues en images, le texte reste donc sélectionnable et les scans intégrés gardent leur résolution."
+        },
+        {
+          "q": "Puis-je mélanger PDF et images ?",
+          "a": "Pas dans la même passe. Convertissez d'abord les JPG en PDF avec [images vers PDF](guide:jpg-to-pdf-merge), puis fusionnez ce fichier avec le reste — l'ordre reste sous votre contrôle à chaque étape."
+        },
+        {
+          "q": "Le PDF fusionné porte-t-il un filigrane ?",
+          "a": "Non. Pas de marque d'offre gratuite, pas de pied de page ajouté, pas de limite de pages. Vous téléchargez exactement ce que vous avez assemblé."
+        },
+        {
+          "q": "Et si un fichier est protégé par mot de passe ?",
+          "a": "Un document exigeant un mot de passe pour s'ouvrir ne peut pas être lu, et l'outil le dit au lieu de produire une fusion cassée. Retirez le mot de passe dans votre lecteur PDF, puis ajoutez le fichier."
+        }
+      ]
+    },
+    "combine-pdf-no-upload": {
+      "title": "Assembler des PDF dans le navigateur, sans envoi",
+      "desc": "Réunir des PDF volumineux ou sensibles sans téléversement, sans plafond de pages, sans compte. Comment la fusion locale évite les limites, et pourquoi rien ne sort.",
+      "h1": "Assembler des PDF sans téléverser : pas de limite, pas de compte",
+      "lede": "Les fusionneurs gratuits écrivent leurs plafonds en petits caractères : 100 Mo par fichier, 20 fusions par jour, ou un abonnement au-delà de cinquante pages. Ces plafonds existent parce que le travail se fait sur le serveur d'un tiers. Le ramener dans votre navigateur fait disparaître les deux problèmes : la limite devient votre matériel, et les documents confidentiels ne sont jamais transmis. Commencez par déposer tous les fichiers dans le panneau pour [assembler des PDF sans envoi](tool).",
+      "steps": [
+        {
+          "h": "Additionner d'abord vos fichiers",
+          "p": "Calculez le poids total des documents à réunir. Un onglet gère typiquement plusieurs centaines de mégaoctets sur un ordinateur portable, un lot scanné de 300 Mo est donc réaliste ; si la fusion échoue, la cause est la mémoire et non une politique, et découper le travail est la solution."
+        },
+        {
+          "h": "Organiser l'ordre dans la liste",
+          "p": "Le tri se fait avant tout traitement. Index ou couverture d'abord, puis les pièces justificatives groupées par section, pour que le lecteur s'y retrouve dans un document unique."
+        },
+        {
+          "h": "Fusionner en local",
+          "p": "Les objets de page sont copiés dans un nouveau document à l'intérieur de l'onglet. Aucune progression n'est liée à la vitesse d'envoi : une connexion lente ne change rien, et fermer la page efface les données de travail. Comme le [fusionneur](tool) ne transmet pas un octet, une connexion lente ne peut ni freiner ni tronquer le travail."
+        },
+        {
+          "h": "Réduire seulement s'il faut envoyer",
+          "p": "Les lots scannés grossissent vite. Si le destinataire plafonne la pièce jointe, utilisez l'outil pour [diviser le PDF en pages](guide:split-pdf-pages) et envoyer un chapitre, ou comprimez le document vers une cible de 200 Ko."
+        }
+      ],
+      "why": [
+        "Un téléversement est une copie que l'on ne rappelle pas. Une fois un contrat ou un rapport médical sur un serveur de traitement tiers, il peut être journalisé, mis en cache, conservé pour une revue anti-abus ou exposé avec le reste de la machine. L'assemblage côté client supprime la classe de risque au lieu d'ajouter une promesse de confidentialité par-dessus.",
+        "Les plafonds côté serveur expliquent aussi l'arbitraire des nombres de pages. Un fusionneur sans backend ne peut pas être bridé par un niveau d'abonnement : la réponse honnête à « sans limite d'envoi » est donc — utilisez le navigateur, et laissez votre RAM décider."
+      ],
+      "faqs": [
+        {
+          "q": "Y a-t-il vraiment aucune limite de taille ?",
+          "a": "Il n'y a pas de quota de service puisqu'il n'y a pas de service. Le vrai plafond est la mémoire que le navigateur alloue à la page, très au-dessus de ce que les gens fusionnent d'habitude sur un portable normal."
+        },
+        {
+          "q": "La fusion dégrade-t-elle les scans ?",
+          "a": "Non. Les pages sont re-référencées et non re-rendues : un scan à 300 dpi reste un scan à 300 dpi et le texte reste sélectionnable."
+        },
+        {
+          "q": "Possible sur un poste d'entreprise sans droits admin ?",
+          "a": "Oui — rien ne s'installe et aucun logiciel ne demande d'autorisation. La page tourne dans n'importe quel navigateur courant, ce qui la rend adaptée aux machines de bureau verrouillées."
+        },
+        {
+          "q": "Faut-il s'inscrire pour assembler plus de quelques fichiers ?",
+          "a": "Aucun compte, aucune adresse mail, aucun paiement. Les passes répétées ne sont pas restreintes, ce qui compte quand on construit un dossier page après page."
+        },
+        {
+          "q": "Que deviennent les fichiers si je ferme l'onglet ?",
+          "a": "Rien n'est stocké nulle part. Le travail n'existe que dans la mémoire de cet onglet et disparaît avec lui : il faut donc télécharger la fusion avant de naviguer ailleurs."
+        }
+      ]
+    },
+    "split-pdf-pages": {
+      "title": "Diviser les pages d'un PDF en ligne, gratuit",
+      "desc": "Éclater un PDF en fichiers d'une page, extraire une plage ou le couper en blocs réguliers. Gratuit, sans limite, sans filigrane et sans téléversement.",
+      "h1": "Diviser un PDF en pages séparées, gratuitement et sans filigrane",
+      "lede": "On vous demande la page 12 d'un manuel de 40, ou un lot scanné doit devenir un fichier par formulaire. Le faire en imprimant quatre fois en PDF est la façon la plus sûre d'envoyer la mauvaise page. Une passe qui [divise le PDF en pages](tool) accepte une plage, l'export page à page ou une taille de bloc régulière, sans jamais envoyer le document.",
+      "steps": [
+        {
+          "h": "Charger le PDF",
+          "p": "Ajoutez un seul fichier au panneau de découpe. La numérotation interne suit l'ordre physique du document, qui n'est pas toujours le numéro imprimé : vérifiez tôt un décalage si vous partez d'un scan de livre."
+        },
+        {
+          "h": "Choisir le mode",
+          "p": "Trois options couvrent presque tout : extraire une plage, enregistrer chaque page en fichier séparé, ou découper en blocs de N pages. Prenez « chaque page » pour des formulaires autonomes et « blocs » quand le chapitre est l'unité naturelle."
+        },
+        {
+          "h": "Écrire la plage",
+          "p": "La notation est ordinaire : 3-8 pour un bloc, 1,4,9-12 pour un mélange. Écrivez-la par rapport au fichier chargé, pas aux numéros imprimés ; l'outil refuse un résultat vide au lieu de vous renvoyer un document blanc."
+        },
+        {
+          "h": "Télécharger les sorties",
+          "p": "À six fichiers ou moins, chacun est listé avec son poids et son nombre de pages. Au-delà, le travail se regroupe en un seul ZIP, pour que quarante pages ne signifient pas quarante boîtes d'enregistrement. Une page fausse ? Modifiez la plage et relancez le [découpeur](tool) : chaque passe repart de l'original intact. Quand vous savez quelles pages servent vraiment, [rassemblez seulement celles-là dans un fichier](guide:merge-pdf-private)."
+        }
+      ],
+      "why": [
+        "Diviser est une copie d'objets de page, pas un rendu : le texte reste sélectionnable, les liens survivent et les scans intégrés gardent leur résolution. C'est ce qui sépare une vraie découpe de l'astuce « imprimer en PDF », qui aplanit tout dans un document neuf et ré-image souvent vos figures.",
+        "Un contrat scanné ou un dossier médical n'a pas besoin d'une seconde copie sur le serveur de quelqu'un avant qu'on en extraie une page. Découper côté client n'a non plus ni quota de pages ni filigrane sur les fragments : l'offre gratuite est l'ensemble des fonctions."
+      ],
+      "faqs": [
+        {
+          "q": "Puis-je enregistrer chaque page en PDF séparé ?",
+          "a": "Oui — choisissez le mode page à page, et l'outil écrit un fichier par page, nommé d'après la source avec un suffixe de numéro, puis les propose dans un ZIP."
+        },
+        {
+          "q": "Y a-t-il une limite de pages ou de poids ?",
+          "a": "Aucun plafond de service, puisque rien n'est envoyé. Seule la mémoire du navigateur borne le travail ; pour des scans très lourds, faites deux passes."
+        },
+        {
+          "q": "Les pages extraites gardent-elles qualité et texte ?",
+          "a": "Oui. Elles sont copiées comme objets et non rastérisées, donc texte sélectionnable, graphismes vectoriels et résolution d'origine des images sont conservés."
+        },
+        {
+          "q": "Puis-je extraire une plage puis la faire pivoter ?",
+          "a": "Découpez d'abord, puis passez le fichier extrait dans l'outil de rotation. Deux étapes rendent la numérotation prévisible, ce qui compte sur un scan décalé."
+        },
+        {
+          "q": "Et si j'ai besoin des pages en images ?",
+          "a": "Convertissez le document avec l'outil PDF vers JPG à une résolution de 4×, ce qui rend environ 300 dpi, plutôt que de découper puis convertir page par page."
+        }
+      ]
+    },
+    "compress-pdf-200kb": {
+      "title": "Compresser un PDF sous 200 Ko ou 1 Mo",
+      "desc": "Faire passer un PDF sous 200 Ko ou 1 Mo pour un portail ou un mail. Trois niveaux, du réenregistrement au rastérisage, sans envoi ni compte.",
+      "h1": "Compresser un PDF à 200 Ko (ou 1 Mo) pour un portail ou un mail",
+      "lede": "Les systèmes de candidature et les serveurs de mail rejettent les pièces jointes bien avant la limite de pages. Un formulaire scanné de 6 Mo tient parfaitement sur papier et pas du tout dans la règle d'envoi. L'astuce consiste à choisir la réduction que vous pouvez accepter, puis à la confronter à un objectif de taille : [compresser un PDF à 200 Ko](tool) en local, en gardant l'original en secours.",
+      "steps": [
+        {
+          "h": "Reconnaître le type de PDF",
+          "p": "Un PDF de texte venu de Word ou LaTeX est déjà petit et profite rarement d'un traitement lourd. Un document scanné ou photographié est presque entièrement fait d'images : c'est là que sont les vraies économies."
+        },
+        {
+          "h": "Ajouter le fichier, choisir le niveau",
+          "p": "Commencez par le niveau recommandé : il reconstruit les objets internes, supprime les métadonnées et laisse le texte sélectionnable. Si le fichier dépasse encore le plafond, passez au niveau fichier minimal, qui rend chaque page en image. Donnez d'abord au [compresseur](tool) le niveau recommandé : ré-enregistrer seul comble souvent l'écart avant toute perte de définition."
+        },
+        {
+          "h": "Échanger résolution contre poids",
+          "p": "Le niveau minimal expose des réglages de résolution et de qualité. Baisser la résolution réduit le plus fortement ; un formulaire scanné reste lisible à dpi réduit, alors qu'une photo de ticket en demande plus."
+        },
+        {
+          "h": "Confronter à la limite réelle",
+          "p": "Vérifiez le nouveau poids et ouvrez le résultat en zoom complet. À 30 Ko au-dessus des 200 Ko, baissez un peu la qualité plutôt que de deviner deux fois ; si le texte devient illisible, remontez le niveau et envoyez deux fichiers. Si le portail demande un seul document, [assemblez d'abord les parties](guide:combine-pdf-no-upload), puis compressez le résultat une seule fois."
+        }
+      ],
+      "why": [
+        "Les deux stratégies répondent à des problèmes différents. Ré-enregistrer conserve chaque glyphe et aide les fichiers gonflés par des polices dupliquées, des vignettes intégrées et des métadonnées périmées ; rastériser remplace le texte par des pixels et peut amputer un scan de la majeure partie de son poids, au prix d'un texte non sélectionnable et non cherchable. Savoir laquelle le destinataire tolère est toute la décision.",
+        "La compression s'exécutant sur votre machine, un relevé bancaire ou une pièce juridique n'est jamais transmis à un serveur tiers, et rien ne limite les itérations vers la cible en octets du portail. Ces allers-retours sont normaux : on découvre une limite de taille en l'essayant."
+      ],
+      "faqs": [
+        {
+          "q": "N'importe quel PDF peut-il tenir en 200 Ko ?",
+          "a": "Pas sans dégât. Un scan de 40 pages en haute résolution n'y parvient qu'en tombant à un dpi si bas que les petits caractères deviennent illisibles. Découpez le document par chapitres, ou demandez une limite plus haute."
+        },
+        {
+          "q": "Le texte restera-t-il sélectionnable ?",
+          "a": "Aux niveaux recommandé et meilleure qualité, oui. Le niveau fichier minimal transforme les pages en images : on ne peut plus sélectionner ni chercher le texte — vérifiez si le portail extrait du texte automatiquement avant de l'utiliser."
+        },
+        {
+          "q": "Pourquoi le fichier a-t-il si peu réduit ?",
+          "a": "Il était probablement déjà efficace, et l'outil le dit au lieu de faire semblant. Les documents exportés de Word avec des images modestes ont peu de marge ; seul le niveau rastérisé les fait bouger."
+        },
+        {
+          "q": "La compression supprime-t-elle les métadonnées ?",
+          "a": "Le niveau recommandé vide auteur, titre, sujet, mots-clés et producteur. Cela vaut le coup avant d'envoyer un fichier hors de votre organisation, car ces champs portent souvent des noms internes et des chemins réseau."
+        },
+        {
+          "q": "200 Ko ou 1 Mo sont-ils des limites typiques ?",
+          "a": "Les envois des portails se situent souvent entre 100 Ko et 2 Mo par fichier, tandis que la messagerie gratuite plafonne la pièce jointe autour de 20–25 Mo. Placez votre cible juste sous le nombre qui s'applique, car beaucoup de contrôles comparent de façon stricte."
+        }
+      ]
+    },
+    "pdf-to-jpg-hd": {
+      "title": "Convertir un PDF en images JPG haute résolution",
+      "desc": "Transformer les pages d'un PDF en JPG ou PNG en haute définition, jusqu'à environ 300 dpi. Toutes les pages, dans le navigateur, gratuit et sans envoi.",
+      "h1": "Convertir un PDF en images JPG haute résolution",
+      "lede": "Diapositive pour une affiche, figure pour un formulaire de candidature, page à glisser dans une présentation : chaque cas a besoin d'une image plutôt que d'un PDF, et d'une image nette. Rendre au zoom par défaut donne une page molle et en damier ; la correction est la résolution, pas le poids. Réglez l'échelle, et l'export pour [PDF en JPG haute résolution](tool) suit.",
+      "steps": [
+        {
+          "h": "Charger un PDF",
+          "p": "L'outil traite un document par passe et rend toutes ses pages. Si vous n'avez besoin que de la 7, extrayez d'abord cette plage pour garder le rendu rapide et le dossier propre."
+        },
+        {
+          "h": "Monter la résolution",
+          "p": "Le réglage d'échelle va de 1× à 4×. Deux fois fait à peu près 150 dpi et convient au mail ; quatre fois frôle 300 dpi, ce qu'il faut pour l'impression, les planches d'affiche et les figures denses."
+        },
+        {
+          "h": "Choisir JPG ou PNG",
+          "p": "JPG à 92 % est le choix par défaut, bon pour les photos et les pages mixtes. Prenez PNG quand la page est un dessin au trait, une capture ou un document que vous retravaillerez : cela évite le ringing sur les bords."
+        },
+        {
+          "h": "Contrôler une page avant le lot",
+          "p": "Zoomez à 100 % sur le premier résultat et lisez le plus petit texte. Ce seul contrôle dit si l'échelle suffit avant de générer quarante images, et chaque page est prévisualisée au fil du rendu."
+        },
+        {
+          "h": "Télécharger d'un coup",
+          "p": "Une page unique se télécharge directement ; un document multipage est proposé dans un ZIP nommé d'après la source, donc les images arrivent dans l'ordre de lecture. Une page se rend en quelques secondes : repasser par le [convertisseur](tool) à une échelle supérieure coûte moins cher que de réagrandir l'image ailleurs."
+        }
+      ],
+      "why": [
+        "Le rendu passe par le moteur qui dessine aussi la page à l'écran : polices et formes vectorielles sortent telles que l'auteur les a voulues, et non comme la capture d'une fenêtre. L'échelle s'applique au système de coordonnées de la page, ce qui fait de 4× une vraie hausse de résolution et non un agrandissement d'une petite image matricielle.",
+        "Rien n'est envoyé : le document est analysé et rastérisé localement, un rapport confidentiel se convertit donc à la vitesse du CPU et non à celle d'un téléversement. Pas non plus de plafond de pages ni de filigrane sur les images, ce qui est précisément ce que restreignent les convertisseurs gratuits."
+      ],
+      "faqs": [
+        {
+          "q": "De combien de dpi ai-je vraiment besoin ?",
+          "a": "Environ 150 dpi suffisent à l'écran et dans un mail. Visez 300 dpi si l'image doit être imprimée ou si la page contient du petit texte à rester lisible au zoom — c'est le réglage 4×."
+        },
+        {
+          "q": "Pourquoi mes images converties sont-elles floues ?",
+          "a": "Soit l'échelle est trop basse, soit le PDF source intègre des photographies basse résolution qu'aucun moteur ne peut restaurer. Montez d'abord l'échelle ; si le flou persiste, les images d'origine sont la limite."
+        },
+        {
+          "q": "Toutes les pages sont-elles converties ?",
+          "a": "Oui, toutes les pages du document chargé, chacune nommée avec un suffixe de numéro pour trier dans l'ordre de lecture."
+        },
+        {
+          "q": "Puis-je remettre les images dans un PDF plus tard ?",
+          "a": "Utilisez images vers PDF pour les rassembler en un document A4, avec marges et orientation réglées par vous. L'aller-retour par JPG fait perdre un peu de netteté au texte, donc conservez le PDF d'origine."
+        },
+        {
+          "q": "Le texte de l'image sera-t-il cherchable ?",
+          "a": "Non — une image matricielle n'a pas de couche de texte. Si le destinataire doit copier ou chercher, envoyez le PDF lui-même et façonnez-le avec [assembler](guide:merge-pdf-private) ou diviser."
+        }
+      ]
+    },
+    "jpg-to-pdf-merge": {
+      "title": "Convertir des JPG en PDF (plusieurs images)",
+      "desc": "Réunir plusieurs photos JPG ou PNG dans un seul PDF, dans l'ordre choisi. Ajuster ou remplir la page, régler les marges, télécharger un fichier, sans envoi.",
+      "h1": "Convertir des images JPG en un PDF, dans l'ordre que vous choisissez",
+      "lede": "Une note de frais, un formulaire signé puis photographié, dix tickets collés dans un mail : le bureau sans papier veut une pièce jointe, pas quinze. L'appareil du téléphone fait l'inverse. Ajoutez les images dans le bon ordre, et [combiner des JPG en PDF](tool) produit un document avec une photo par page.",
+      "steps": [
+        {
+          "h": "Ajouter les photos dans l'ordre de lecture",
+          "p": "Déposez les fichiers et vérifiez la liste : une page par image, dans l'ordre affiché, donc le recto du formulaire en page 1. Trier par nom de fichier rate presque toujours avec des photos de téléphone ; rangez-les à la main plutôt que de croire l'horodatage."
+        },
+        {
+          "h": "Choisir comment l'image se pose",
+          "p": "« Ajuster à la page » garde toute la photo dans les marges, ce qu'il faut pour des documents. « Remplir la page (recadrer) » mène l'image jusqu'au bord et rogne le débord — bien pour un scan à fond perdu, dangereux pour un formulaire aux coins coupés."
+        },
+        {
+          "h": "Régler marges et orientation",
+          "p": "Le contrôle de marge va de 0 à 72 pt ; une marge courte fait lire le scan comme une vraie page, zéro ne gaspille rien sur une pièce jointe serrée. Cochez le format paysage si les photos sont couchées, pour ne pas les faire pivoter avant."
+        },
+        {
+          "h": "Créer le PDF et le relire",
+          "p": "Un clic construit un document nommé d'après la première image, avec le nombre de pages affiché près du résultat. Ouvrez-le, feuilletez, et vérifiez qu'aucune page n'est penchée ou rognée avant de joindre. Si une photo est couchée, réordonnez la liste et reconstruisez le document dans le [créateur de PDF](tool) plutôt que de retoucher l'image. Les photos de téléphone pèsent souvent plus lourd que le formulaire ne l'admet : [réduisez chaque JPG d'abord](guide:compress-jpg-to-100kb), et le PDF restera léger lui aussi."
+        }
+      ],
+      "why": [
+        "Les photos entrent comme images intégrées, le document reste donc un PDF classique que n'importe quelle visionneuse ouvre — sans extension, sans format d'archive, sans conteneur propriétaire. Une page A4 avec des marges sobres s'imprime aussi de façon prévisible, ce qui compte quand le destinataire imprime le dossier au lieu de le lire à l'écran.",
+        "Tickets, passeports et contrats signés sont les fichiers que l'on veut le moins sur un serveur de conversion. Comme l'assemblage se fait dans le navigateur, il n'y a pas d'étape d'envoi, pas de délai de conservation qu'il faudrait croire sur parole, pas de nombre de pages qui déclenche un mur payant. Si le fichier final est trop lourd à envoyer, comprimez-le vers une cible."
+      ],
+      "faqs": [
+        {
+          "q": "Combien d'images dans un seul PDF ?",
+          "a": "Pas de plafond de pages fixe. Chaque photo est une image intégrée, la limite pratique est donc la mémoire et le poids final, pas un quota."
+        },
+        {
+          "q": "Puis-je mélanger HEIC, PNG et JPG ?",
+          "a": "JPG et PNG sont fiables partout ; les autres formats dépendent de la capacité de décodage de votre navigateur. Dans le doute, convertissez le fichier atypique en JPG avec le convertisseur d'images, puis construisez le PDF."
+        },
+        {
+          "q": "Pourquoi mon PDF est-il énorme ?",
+          "a": "Les photos de téléphone font plusieurs mégapixels chacune, et dix d'entre elles produisent un document de dix mégaoctets. Compressez les images avant l'assemblage, ou passez le PDF fini dans le réducteur de taille."
+        },
+        {
+          "q": "Le PDF garde-t-il la résolution de la photo ?",
+          "a": "Oui — les images sont intégrées et non re-rendues, les pixels capturés sont ceux du fichier. Seule la disposition dans la page change."
+        },
+        {
+          "q": "Puis-je ajouter des numéros de page après ?",
+          "a": "Oui, avec l'outil de numérotation sur le document assemblé. Numéroter après l'assemblage est plus sûr que retoucher les images, car l'ordre des pages est déjà figé."
+        }
+      ]
+    }
+  }
+}

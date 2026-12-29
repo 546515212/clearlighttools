@@ -4,23 +4,27 @@
 //
 //   1. self-canonical   every page's <link rel="canonical"> is its OWN full URL on
 //                       https://clearlighttools.com/<locale>/<path> (root chooser -> /<default>/).
-//   2. hreflang set     every page carries one <link rel="alternate" hreflang> per configured locale
-//                       (zh ships "zh-Hans", the rest the bare code) PLUS x-default -> the default
-//                       locale, each href pointing at that locale's same path. These alternates live
-//                       in the HTML <head> ONLY — the sitemap carries loc + lastmod, no hreflang.
+//   2. hreflang set     every site page carries one <link rel="alternate" hreflang> per configured
+//                       locale (zh ships "zh-Hans", the rest the bare code) PLUS x-default -> the
+//                       default locale, each href pointing at that locale's same path. Guide pages
+//                       (src/data/guides.json) carry the alternates for the locales whose guide was
+//                       actually generated — nothing else — plus x-default on the default locale.
+//                       These alternates live in the HTML <head> ONLY; the sitemap carries no hreflang.
 //   3. robots meta      contact + 404 are noindex,nofollow; the root chooser is index,follow; every
 //                       other page is index,follow,max-image-preview:large.
 //   4. sitemap.xml      ONE root sitemap.xml lists every indexable URL across ALL locales (home + 6
-//                       categories + all + 80 tools + 5 legal per locale = 93 × 13 = 1209; no root
-//                       chooser, no 404, no _assets). Each <loc> is byte-identical to that page's
-//                       canonical (owner domain, HTTPS, no www, trailing slash) and carries a
-//                       build-date <lastmod> — and NOTHING else (no priority / changefreq / hreflang).
+//                       categories + all + 80 tools + 5 legal per locale = 93 × 13, plus one entry per
+//                       generated guide page; no root chooser, no 404, no _assets). Each <loc> is
+//                       byte-identical to that page's canonical (owner domain, HTTPS, no www, trailing
+//                       slash) and carries a build-date <lastmod> — and NOTHING else (no priority /
+//                       changefreq / hreflang).
 //   5. robots.txt       User-agent:* + Allow:/ + Disallow:/404.html + Disallow:/*/404.html, and a
 //                       Sitemap: line pointing at https://clearlighttools.com/sitemap.xml. The old
 //                       sitemap-index.xml and per-locale sitemap-<l>.xml must no longer exist.
 //
 //   node scripts/check-seo-tags.mjs              all locales, exit 1 on any hard finding / build gap
-//   node scripts/check-seo-tags.mjs --locale zh  one locale's pages (the sitemap is global, still 1209)
+//   node scripts/check-seo-tags.mjs --locale zh  one locale's pages (the sitemap is global, so it is
+//                                                still counted across every locale + every guide)
 //   node scripts/check-seo-tags.mjs --selftest   in-memory sabotage of every rule + counter-proofs
 //
 // Every canonical / hreflang / og:url / sitemap URL must sit on https://clearlighttools.com — a stale
@@ -70,10 +74,13 @@ export const sitemapUrls = xml => {
 export const expectedCanonical = (ctx, p) => p.kind === 'root' ? `${ctx.base}/${ctx.defaultLocale}/` : `${ctx.base}/${p.locale}/${p.path}`;
 export const expectedRobots = p => p.kind === 'root' ? 'index,follow' : p.noindex ? 'noindex,nofollow' : 'index,follow,max-image-preview:large';
 export const expectedOgUrl = (ctx, p) => p.kind === 'root' ? null : `${ctx.base}/${p.locale}/${p.path}`;
-export function expectedAlternates(ctx, path) {
-  // Every page ships one alternate per CONFIGURED locale + x-default, even when the page sweep is
+export function expectedAlternates(ctx, path, altLocales) {
+  // Site pages ship one alternate per CONFIGURED locale + x-default, even when the page sweep is
   // narrowed with --locale, so this always uses the full allLocales set (not the sweep subset).
-  const alts = ctx.allLocales.map(l => ({ hreflang: ctx.hreflangOf[l], href: `${ctx.base}/${l}/${path}` }));
+  // Guide pages pass altLocales: the languages whose guide was actually generated. An alternate that
+  // resolves to a 404 is a worse signal than a short list, so a guide must NOT advertise the rest.
+  const set = altLocales && altLocales.length ? altLocales : ctx.allLocales;
+  const alts = set.map(l => ({ hreflang: ctx.hreflangOf[l], href: `${ctx.base}/${l}/${path}` }));
   alts.push({ hreflang: 'x-default', href: `${ctx.base}/${ctx.defaultLocale}/${path}` });
   return alts;
 }
@@ -89,6 +96,10 @@ export function expectedPages(ctx) {
     pages.push({ locale: l, path: 'all/', kind: 'category', file: `${l}/all/index.html`, noindex: false });
     for (const t of ctx.tools) pages.push({ locale: l, path: `${t.cat}/${t.id}/`, kind: 'tool', file: `${l}/${t.cat}/${t.id}/index.html`, noindex: false });
     for (const s of LEGAL_SLUGS) pages.push({ locale: l, path: `${s}/`, kind: 'legal', file: `${l}/${s}/index.html`, noindex: s === 'contact' });
+    // Guides are per-locale on purpose: the registry says which languages each route shipped in.
+    for (const g of ctx.guides || []) {
+      if (g.locales.includes(l)) pages.push({ locale: l, path: g.path, kind: 'guide', file: `${l}/${g.path}index.html`, noindex: false, altLocales: g.locales });
+    }
     pages.push({ locale: l, path: '', kind: '404', file: `${l}/404.html`, noindex: true });
   }
   pages.push({ locale: ctx.defaultLocale, path: '', kind: 'root', file: 'index.html', noindex: false });
@@ -96,8 +107,9 @@ export function expectedPages(ctx) {
   return pages;
 }
 // The single global sitemap's URL set: every indexable page across ALL configured locales (no 404, no
-// root chooser). Each loc is built with the SAME formula as expectedCanonical for a non-root page, so
-// "loc is in this set" already guarantees "loc == that page's canonical, trailing slash and all".
+// root chooser), plus every generated guide. Each loc is built with the SAME formula as
+// expectedCanonical for a non-root page, so "loc is in this set" already guarantees "loc == that page's
+// canonical, trailing slash and all".
 export function expectedSitemapUrls(ctx) {
   const out = [];
   for (const l of ctx.allLocales) {
@@ -107,6 +119,7 @@ export function expectedSitemapUrls(ctx) {
     push('all/', 'category');
     for (const t of ctx.tools) push(`${t.cat}/${t.id}/`, 'tool');
     for (const s of LEGAL_SLUGS) push(`${s}/`, 'legal');
+    for (const g of ctx.guides || []) if (g.locales.includes(l)) push(g.path, 'guide');
   }
   return out;
 }
@@ -130,7 +143,7 @@ export function judge({ pages, sitemap, robots, legacy, ctx }) {
     if (wantOg !== null && p.ogUrl !== wantOg) add(label, 'OGURL', `og:url "${p.ogUrl}" != "${wantOg}"`);
     if (wantOg !== null && p.ogSiteName !== ctx.brand) add(label, 'OGBRAND', `og:site_name "${p.ogSiteName}" != "${ctx.brand}"`);
     // hreflang alternates: exact code set + exact hrefs
-    const want = expectedAlternates(ctx, p.path), got = p.alternates || [];
+    const want = expectedAlternates(ctx, p.path, p.altLocales), got = p.alternates || [];
     counts.alternates += got.length;
     const wm = altMap(want), gm = altMap(got);
     for (const k of Object.keys(wm)) if (!(k in gm)) add(label, 'ALTSET', `missing hreflang "${k}"`);
@@ -212,17 +225,19 @@ async function selftest() {
     locales: ['en', 'zh', 'fr'], allLocales: ['en', 'zh', 'fr'],
     categories: ['pdf', 'image'],
     tools: [{ id: 'compress-pdf', cat: 'pdf' }, { id: 'merge-pdf', cat: 'pdf' }],
+    // one guide in two of three locales: the missing locale must not appear in its hreflang set
+    guides: [{ path: 'guides/merge-pdf-private/', locales: ['en', 'fr'] }],
     hreflangOf: { en: 'en', zh: 'zh-Hans', fr: 'fr' }
   };
-  const SM_COUNT = expectedSitemapUrls(ctx).length; // 3 locales × 11 indexable pages = 33
+  const SM_COUNT = expectedSitemapUrls(ctx).length; // 3 locales × 11 site pages = 33, + 2 guide pages = 35
   // a fully correct built page row
-  const goodPage = (locale, path, kind, noindex = false) => ({
-    locale, path, kind, file: `${locale}/${path || ''}index.html`, noindex, exists: true,
+  const goodPage = (locale, path, kind, noindex = false, altLocales = null) => ({
+    locale, path, kind, file: `${locale}/${path || ''}index.html`, noindex, exists: true, altLocales,
     canonical: expectedCanonical(ctx, { locale, path, kind }),
     robots: expectedRobots({ kind, noindex }),
     ogUrl: expectedOgUrl(ctx, { locale, path, kind }),
     ogSiteName: kind === 'root' ? null : OWNER_BRAND,
-    alternates: expectedAlternates(ctx, path)
+    alternates: expectedAlternates(ctx, path, altLocales)
   });
   const goodSitemap = () => {
     const urls = expectedSitemapUrls(ctx).map(u => ({ loc: u.loc, lastmod: '2026-11-13' }));
@@ -230,14 +245,15 @@ async function selftest() {
   };
   const goodRobots = () => ({ exists: true, text: `User-agent: *\nAllow: /\n\nDisallow: /404.html\nDisallow: /*/404.html\n\nSitemap: ${ctx.base}/sitemap.xml\n` });
   const base = () => ({
-    pages: [goodPage('en', '', 'home'), goodPage('zh', 'pdf/compress-pdf/', 'tool'), goodPage('fr', 'contact/', 'legal', true), goodPage('en', '', '404', true), { ...goodPage('en', '', 'root'), file: 'index.html', ogUrl: null, ogSiteName: null }],
+    pages: [goodPage('en', '', 'home'), goodPage('zh', 'pdf/compress-pdf/', 'tool'), goodPage('fr', 'contact/', 'legal', true), goodPage('en', '', '404', true), { ...goodPage('en', '', 'root'), file: 'index.html', ogUrl: null, ogSiteName: null },
+      goodPage('fr', 'guides/merge-pdf-private/', 'guide', false, ['en', 'fr'])],
     sitemap: goodSitemap(), robots: goodRobots(), legacy: { index: false, perLocale: [] }, ctx
   });
   const run = mut => { const b = base(); mut(b); return judge(b); };
   const has = (r, rule) => r.findings.some(f => f.rule === rule);
 
   const cases = [
-    ['a correct build is silent', b => {}, r => r.findings.length === 0 && r.counts.pages === 5 && r.counts.sitemapUrls === SM_COUNT],
+    ['a correct build is silent', b => {}, r => r.findings.length === 0 && r.counts.pages === 6 && r.counts.sitemapUrls === SM_COUNT],
     // --- HTML head rules (unchanged) ---
     ['a canonical pointing at another locale fires CANON', b => { b.pages[1].canonical = `${ctx.base}/en/pdf/compress-pdf/`; }, r => has(r, 'CANON')],
     ['a canonical on the old ToolHive domain fires DOMAIN', b => { b.pages[0].canonical = 'https://toolhive.com/en/'; }, r => has(r, 'DOMAIN')],
@@ -247,6 +263,13 @@ async function selftest() {
     ['an hreflang pointing at the wrong path fires ALTHREF', b => { b.pages[1].alternates = b.pages[1].alternates.map(a => a.hreflang === 'fr' ? { ...a, href: `${ctx.base}/fr/` } : a); }, r => has(r, 'ALTHREF')],
     ['x-default pointing at zh fires ALTHREF', b => { b.pages[1].alternates = b.pages[1].alternates.map(a => a.hreflang === 'x-default' ? { ...a, href: `${ctx.base}/zh/pdf/compress-pdf/` } : a); }, r => has(r, 'ALTHREF')],
     ['an indexable contact page fires ROBOTS', b => { b.pages[2].robots = 'index,follow,max-image-preview:large'; }, r => has(r, 'ROBOTS')],
+    // --- guide pages: the restricted alternate set IS the contract (R-05 with no 404 alternates) ---
+    ['a guide missing one of its own alternates fires ALTSET', b => { b.pages[5].alternates = b.pages[5].alternates.filter(a => a.hreflang !== 'en'); }, r => has(r, 'ALTSET')],
+    ['a guide advertising a locale it never shipped fires ALTSET', b => { b.pages[5].alternates.push({ hreflang: 'zh-Hans', href: `${ctx.base}/zh/guides/merge-pdf-private/` }); }, r => has(r, 'ALTSET')],
+    ['a guide x-default off the default locale fires ALTHREF', b => { b.pages[5].alternates = b.pages[5].alternates.map(a => a.hreflang === 'x-default' ? { ...a, href: `${ctx.base}/fr/guides/merge-pdf-private/` } : a); }, r => has(r, 'ALTHREF')],
+    ['a guide canonical moved to a hub page fires CANON', b => { b.pages[5].canonical = `${ctx.base}/fr/guides/`; }, r => has(r, 'CANON')],
+    ['the sitemap missing a generated guide URL fires SMSET', b => { b.sitemap.urls = b.sitemap.urls.filter(u => !u.loc.endsWith('guides/merge-pdf-private/')); }, r => has(r, 'SMSET')],
+    ['a guide URL for a locale without the guide fires SMSET', b => { b.sitemap.urls.push({ loc: `${ctx.base}/zh/guides/merge-pdf-private/`, lastmod: '2026-11-13' }); }, r => has(r, 'SMSET')],
     ['a noindex home fires ROBOTS', b => { b.pages[0].robots = 'noindex,nofollow'; }, r => has(r, 'ROBOTS')],
     ['the root chooser must be index,follow (not the full directive)', b => { b.pages[4].robots = 'index,follow,max-image-preview:large'; }, r => has(r, 'ROBOTS')],
     ['an og:url on the wrong domain fires DOMAIN', b => { b.pages[0].ogUrl = 'https://routify.example/en/'; }, r => has(r, 'DOMAIN')],
@@ -294,17 +317,32 @@ async function selftest() {
   if (!domProof) bad++;
   console.log(`  ${domProof ? 'ok  ' : 'FAIL'} counter-proof: a look-alike domain (clearlighttools.com.evil.example) is rejected, the real one passes`);
   // counter-proof: the expected sitemap set is exactly the indexable pages — no root, no 404, all
-  // owner-domain + trailing slash, 11 per locale (home + 2 cat + all + 2 tools + 5 legal).
+  // owner-domain + trailing slash, 11 site pages per locale (home + 2 cat + all + 2 tools + 5 legal)
+  // plus one entry per guide that locale actually generated.
   const smProof = (() => {
     const u = expectedSitemapUrls(ctx);
-    const perLocale = ctx.allLocales.every(l => u.filter(x => x.locale === l).length === 11);
+    const perLocale = ctx.allLocales.every(l => u.filter(x => x.locale === l).length
+      === 11 + (ctx.guides || []).filter(g => g.locales.includes(l)).length);
     const noRoot = !u.some(x => x.loc === `${ctx.base}/`);
     const no404 = !u.some(x => /404\.html$/.test(x.loc));
     const shaped = u.every(x => x.loc.startsWith(`${ctx.base}/`) && x.loc.endsWith('/'));
-    return u.length === SM_COUNT && perLocale && noRoot && no404 && shaped;
+    const guideOnly = ctx.guides.every(g => g.locales.every(l => u.some(x => x.loc === `${ctx.base}/${l}/${g.path}`))
+      && ctx.allLocales.filter(l => !g.locales.includes(l)).every(l => !u.some(x => x.loc === `${ctx.base}/${l}/${g.path}`)));
+    return u.length === SM_COUNT && perLocale && noRoot && no404 && shaped && guideOnly;
   })();
   if (!smProof) bad++;
-  console.log(`  ${smProof ? 'ok  ' : 'FAIL'} counter-proof: expected sitemap set is ${SM_COUNT} indexable URLs (11/locale), no root/404, owner domain + trailing slash`);
+  console.log(`  ${smProof ? 'ok  ' : 'FAIL'} counter-proof: expected sitemap set is ${SM_COUNT} indexable URLs (11/locale + generated guides), no root/404, owner domain + trailing slash`);
+  // counter-proof for the guide rule itself: the alternate list follows the generated locales exactly,
+  // so a guide in two languages ships two alternates + x-default, not 3 + x-default.
+  const guideAltProof = (() => {
+    const g = ctx.guides[0];
+    const a = expectedAlternates(ctx, g.path, g.locales);
+    const codes = a.map(x => x.hreflang).sort().join(',');
+    const full = expectedAlternates(ctx, g.path).length;
+    return codes === 'en,fr,x-default' && a.length === 3 && full === a.length + 1;
+  })();
+  if (!guideAltProof) bad++;
+  console.log(`  ${guideAltProof ? 'ok  ' : 'FAIL'} counter-proof: a 2-locale guide ships 2 alternates + x-default while a site page ships 3 + x-default`);
   // the hreflang set must be exactly locales + x-default, no more no less
   const altProof = (() => {
     const a = expectedAlternates(ctx, 'pdf/compress-pdf/');
@@ -313,6 +351,7 @@ async function selftest() {
   })();
   if (!altProof) bad++;
   console.log(`  ${altProof ? 'ok  ' : 'FAIL'} counter-proof: alternate set is exactly the locale codes + x-default on the owner domain`);
+  // (the guide-specific counter-proof prints above, next to the sitemap one)
 
   // config judge: owner domain/brand/zh-Hans enforced, with a counter-proof
   const goodCfg = judgeConfig({ cfg: { baselineUrl: OWNER_BASE, brand: OWNER_BRAND, locales: ctx.locales }, hreflangOf: ctx.hreflangOf });
@@ -351,7 +390,7 @@ async function selftest() {
 
   if (!cases.length) { console.error('EMPTY RUN: no selftest cases'); process.exit(1); }
   if (bad) { console.error(`\nselftest: ${bad} case(s) wrong — this gate would not see a technical-SEO defect`); process.exit(1); }
-  console.log(`\nselftest: ${cases.length} cases + 3 counter-proofs + config judge + parsers + live reads all pass\n`);
+  console.log(`\nselftest: ${cases.length} cases + 4 counter-proofs + config judge + parsers + live reads all pass\n`);
 }
 
 // ---------------------------------------------------------------- main
@@ -378,7 +417,19 @@ for (const l of cfg.locales) {
   } catch (e) { hreflangOf[l] = l; dictGaps.push(`dict.${l}.js: ${String(e.message || e).split('\n')[0]}`); }
 }
 // allLocales is ALWAYS the full configured set: the sitemap is one global file, even under --locale.
-const ctx = { base, defaultLocale: cfg.defaultLocale, brand: cfg.brand, locales, allLocales: cfg.locales, categories, tools, hreflangOf };
+// The guide registry decides which locales each guide page advertises — read it from the same
+// src/data/guides.json the build used, so the gate and the generator cannot disagree.
+const gp = join(ROOT, 'src', 'data', 'guides.json');
+let guides = [];
+if (existsSync(gp)) {
+  const reg = JSON.parse(await readFile(gp, 'utf8'));
+  guides = (reg.guides || []).map(g => ({ path: g.path, locales: g.locales || [] }));
+  const bad = guides.filter(g => !/^guides\/[^/]+\/$/.test(g.path) || !g.locales.length);
+  if (bad.length) { console.error(`\nsrc/data/guides.json has ${bad.length} malformed entr(ies): ${bad.slice(0, 3).map(b => b.path).join(', ')}`); process.exit(1); }
+  const dup = guides.map(g => g.path).filter((p, i, a) => a.indexOf(p) !== i);
+  if (dup.length) { console.error(`\nsrc/data/guides.json lists the same guide path twice: ${dup.slice(0, 3).join(', ')}`); process.exit(1); }
+}
+const ctx = { base, defaultLocale: cfg.defaultLocale, brand: cfg.brand, locales, allLocales: cfg.locales, categories, tools, guides, hreflangOf };
 
 const cfgJudge = judgeConfig({ cfg: { ...cfg, locales }, hreflangOf });
 

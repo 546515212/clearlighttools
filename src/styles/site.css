@@ -225,6 +225,15 @@ textarea { min-height: 150px; resize: vertical; font-family: var(--mono); font-s
 .prose ol, .prose ul { padding-left: 22px; }
 .prose li { margin: 6px 0; }
 .prose .steps li { padding-left: 4px; }
+
+/* Guide pages (/<locale>/guides/<route>/, rendered by guidePage() in src/templates.mjs). The prose
+   wrapper keeps the reading measure; the eyebrow/meta rows are the only new chrome. */
+.guide-eyebrow { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--brand-ink); margin: 0; }
+.guide-prose h1 { font-size: clamp(24px, 3.2vw, 31px); margin: 6px 0 12px; }
+.guide-prose p.lede { color: var(--ink-2); font-size: 17px; max-width: 70ch; }
+.guide-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--ink-3); margin: 16px 0 0; }
+.guide-prose .steps strong { display: block; margin-bottom: 2px; }
+.guide-prose section { scroll-margin-top: 80px; }
 .skeleton { color: var(--ink-3); }
 .related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
 
