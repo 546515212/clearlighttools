@@ -18,8 +18,8 @@
       "cat": "image",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "compress-png-to-50kb|en": {
       "tool_slug": "compress-image",
@@ -38,8 +38,8 @@
       "cat": "image",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:32:15.127Z"
+      "publishedAt": "2026-12-29T08:32:15Z",
+      "updatedAt": "2026-12-29T08:32:15Z"
     },
     "compress-png-to-50kb|es": {
       "tool_slug": "compress-image",
@@ -58,8 +58,8 @@
       "cat": "image",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "compress-png-to-50kb|fr": {
       "tool_slug": "compress-image",
@@ -78,8 +78,8 @@
       "cat": "image",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "compress-jpg-to-100kb|de": {
       "tool_slug": "compress-jpg",
@@ -96,8 +96,10 @@
       "anchorEn": "compress jpg to 100kb",
       "workbookTitleEn": "Compress JPG to 100KB Free (No Upload Required)",
       "cat": "image",
-      "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "status": "live",
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": "2026-12-29T09:08:43Z",
+      "updatedAt": "2026-12-29T09:08:43Z"
     },
     "compress-jpg-to-100kb|en": {
       "tool_slug": "compress-jpg",
@@ -116,8 +118,8 @@
       "cat": "image",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "compress-jpg-to-100kb|es": {
       "tool_slug": "compress-jpg",
@@ -135,7 +137,9 @@
       "workbookTitleEn": "Compress JPG to 100KB Free (No Upload Required)",
       "cat": "image",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "compress-jpg-to-100kb|fr": {
       "tool_slug": "compress-jpg",
@@ -153,7 +157,9 @@
       "workbookTitleEn": "Compress JPG to 100KB Free (No Upload Required)",
       "cat": "image",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "reduce-photo-size-kb|de": {
       "tool_slug": "reduce-image-kb",
@@ -171,7 +177,9 @@
       "workbookTitleEn": "Reduce Photo Size in KB for Passport & Visa Forms",
       "cat": "image",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "reduce-photo-size-kb|en": {
       "tool_slug": "reduce-image-kb",
@@ -190,8 +198,8 @@
       "cat": "image",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "reduce-photo-size-kb|es": {
       "tool_slug": "reduce-image-kb",
@@ -209,7 +217,9 @@
       "workbookTitleEn": "Reduce Photo Size in KB for Passport & Visa Forms",
       "cat": "image",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "reduce-photo-size-kb|fr": {
       "tool_slug": "reduce-image-kb",
@@ -227,7 +237,9 @@
       "workbookTitleEn": "Reduce Photo Size in KB for Passport & Visa Forms",
       "cat": "image",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "webp-to-jpg-bulk|de": {
       "tool_slug": "webp-to-jpg",
@@ -245,7 +257,9 @@
       "workbookTitleEn": "Convert WebP to JPG Online (Batch & Private)",
       "cat": "image",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "webp-to-jpg-bulk|en": {
       "tool_slug": "webp-to-jpg",
@@ -264,8 +278,8 @@
       "cat": "image",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "webp-to-jpg-bulk|es": {
       "tool_slug": "webp-to-jpg",
@@ -283,7 +297,9 @@
       "workbookTitleEn": "Convert WebP to JPG Online (Batch & Private)",
       "cat": "image",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "webp-to-jpg-bulk|fr": {
       "tool_slug": "webp-to-jpg",
@@ -301,7 +317,9 @@
       "workbookTitleEn": "Convert WebP to JPG Online (Batch & Private)",
       "cat": "image",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "merge-pdf-private|de": {
       "tool_slug": "merge-pdf",
@@ -319,7 +337,9 @@
       "workbookTitleEn": "Merge PDF Files Online Free (100% Private)",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "merge-pdf-private|en": {
       "tool_slug": "merge-pdf",
@@ -338,8 +358,8 @@
       "cat": "pdf",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "merge-pdf-private|es": {
       "tool_slug": "merge-pdf",
@@ -357,7 +377,9 @@
       "workbookTitleEn": "Merge PDF Files Online Free (100% Private)",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "merge-pdf-private|fr": {
       "tool_slug": "merge-pdf",
@@ -375,7 +397,9 @@
       "workbookTitleEn": "Merge PDF Files Online Free (100% Private)",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "combine-pdf-no-upload|de": {
       "tool_slug": "combine-pdf-no-limit",
@@ -393,7 +417,9 @@
       "workbookTitleEn": "Combine PDFs in Browser Without Uploading",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "combine-pdf-no-upload|en": {
       "tool_slug": "combine-pdf-no-limit",
@@ -412,8 +438,8 @@
       "cat": "pdf",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "combine-pdf-no-upload|es": {
       "tool_slug": "combine-pdf-no-limit",
@@ -431,7 +457,9 @@
       "workbookTitleEn": "Combine PDFs in Browser Without Uploading",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "combine-pdf-no-upload|fr": {
       "tool_slug": "combine-pdf-no-limit",
@@ -449,7 +477,9 @@
       "workbookTitleEn": "Combine PDFs in Browser Without Uploading",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "split-pdf-pages|de": {
       "tool_slug": "split-pdf",
@@ -467,7 +497,9 @@
       "workbookTitleEn": "Split PDF Pages Online Free (No Watermark)",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "split-pdf-pages|en": {
       "tool_slug": "split-pdf",
@@ -486,8 +518,8 @@
       "cat": "pdf",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "split-pdf-pages|es": {
       "tool_slug": "split-pdf",
@@ -505,7 +537,9 @@
       "workbookTitleEn": "Split PDF Pages Online Free (No Watermark)",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "split-pdf-pages|fr": {
       "tool_slug": "split-pdf",
@@ -523,7 +557,9 @@
       "workbookTitleEn": "Split PDF Pages Online Free (No Watermark)",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "compress-pdf-200kb|de": {
       "tool_slug": "compress-pdf-kb",
@@ -541,7 +577,9 @@
       "workbookTitleEn": "Compress PDF Below 200KB / 1MB Online",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "compress-pdf-200kb|en": {
       "tool_slug": "compress-pdf-kb",
@@ -560,8 +598,8 @@
       "cat": "pdf",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "compress-pdf-200kb|es": {
       "tool_slug": "compress-pdf-kb",
@@ -579,7 +617,9 @@
       "workbookTitleEn": "Compress PDF Below 200KB / 1MB Online",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "compress-pdf-200kb|fr": {
       "tool_slug": "compress-pdf-kb",
@@ -597,7 +637,9 @@
       "workbookTitleEn": "Compress PDF Below 200KB / 1MB Online",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "pdf-to-jpg-hd|de": {
       "tool_slug": "pdf-to-jpg",
@@ -615,7 +657,9 @@
       "workbookTitleEn": "Convert PDF to High-Res JPG Images",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "pdf-to-jpg-hd|en": {
       "tool_slug": "pdf-to-jpg",
@@ -634,8 +678,8 @@
       "cat": "pdf",
       "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "released": "2026-12-29",
-      "releasedAt": "2026-12-29T08:33:44.686Z"
+      "publishedAt": "2026-12-29T08:33:44Z",
+      "updatedAt": "2026-12-29T08:33:44Z"
     },
     "pdf-to-jpg-hd|es": {
       "tool_slug": "pdf-to-jpg",
@@ -653,7 +697,9 @@
       "workbookTitleEn": "Convert PDF to High-Res JPG Images",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "pdf-to-jpg-hd|fr": {
       "tool_slug": "pdf-to-jpg",
@@ -671,7 +717,9 @@
       "workbookTitleEn": "Convert PDF to High-Res JPG Images",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "jpg-to-pdf-merge|de": {
       "tool_slug": "jpg-to-pdf",
@@ -689,7 +737,9 @@
       "workbookTitleEn": "Convert JPG to PDF Online (Multiple Images)",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "jpg-to-pdf-merge|en": {
       "tool_slug": "jpg-to-pdf",
@@ -707,7 +757,9 @@
       "workbookTitleEn": "Convert JPG to PDF Online (Multiple Images)",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "jpg-to-pdf-merge|es": {
       "tool_slug": "jpg-to-pdf",
@@ -725,7 +777,9 @@
       "workbookTitleEn": "Convert JPG to PDF Online (Multiple Images)",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     },
     "jpg-to-pdf-merge|fr": {
       "tool_slug": "jpg-to-pdf",
@@ -743,7 +797,9 @@
       "workbookTitleEn": "Convert JPG to PDF Online (Multiple Images)",
       "cat": "pdf",
       "status": "queued",
-      "bookedAt": "2026-12-29T09:00:00.000Z"
+      "bookedAt": "2026-12-29T09:00:00.000Z",
+      "publishedAt": null,
+      "updatedAt": null
     }
   },
   "updated": "2026-12-29",

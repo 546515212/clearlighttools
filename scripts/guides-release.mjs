@@ -36,8 +36,8 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { ROOT } from './lib-node.mjs';
 import {
-  GAP, LEDGER, LOCK, QUEUE, REGISTRY, SITE_LOCALES, TOOL_IDS, DEFAULT_LOCALE, GuideError,
-  buildRegistry, dueItems, failExit, loadCopy, loadLedger, loadMap, loadQueue, randGap, saveLedger,
+  GAP, LEDGER, LOCK, QUEUE, REGISTRY, SITE_LOCALES, SITE_BASE, TOOL_IDS, DEFAULT_LOCALE, GuideError,
+  buildRegistry, dueItems, failExit, isoSec, loadCopy, loadLedger, loadMap, loadQueue, randGap, saveLedger,
   saveQueue, saveRegistry, today
 } from './build-guides.mjs';
 
@@ -91,26 +91,64 @@ function blocked(item, { ledger, map, copy, isLive }) {
   }
   return null;
 }
-function ordered(q) { return [...q.items].sort((a, b) => Date.parse(a.publishAt) - Date.parse(b.publishAt)); }
+// data/publish-queue.json keeps a released page as a status:"live" record (its slot, publishedAt and
+// updatedAt), so the file is both the waiting list and the release log. Every scheduling decision below
+// is about what is still waiting, which is why ordered() is queued-only.
+const isQueued = i => (i.status || 'queued') === 'queued';
+function ordered(q) { return q.items.filter(isQueued).sort((a, b) => Date.parse(a.publishAt) - Date.parse(b.publishAt)); }
+const liveLog = q => q.items.filter(i => i.status === 'live');
+
+// --------------------------------------------------------------------------- sitemap time signals
+// "<loc>" -> "<lastmod>" (null when the entry carries no date). The release run diffs this map before and
+// after the build: a drip must move exactly the dates of the page(s) it published, and nothing else on the
+// site may acquire or change a date because a build happened to run today.
+const SM = () => join(ROOT, 'dist', 'sitemap.xml');
+function sitemapDates(p = SM()) {
+  if (!existsSync(p)) return null;
+  const out = new Map();
+  for (const blk of String(readFileSync(p, 'utf8')).matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+    const loc = (blk[1].match(/<loc>([^<]+)<\/loc>/) || [])[1];
+    if (!loc) continue;
+    out.set(loc, (blk[1].match(/<lastmod>([^<]*)<\/lastmod>/) || [])[1] || null);
+  }
+  return out;
+}
+function dateDelta(before, after) {
+  const r = { changed: [], gained: [], lost: [], newLoc: [], goneLoc: [] };
+  if (!before || !after) return r;
+  for (const [loc, lm] of after) {
+    if (!before.has(loc)) { r.newLoc.push(loc); continue; }
+    const b = before.get(loc);
+    if (b === lm) continue;
+    if (b === null) r.gained.push(loc); else if (lm === null) r.lost.push(loc); else r.changed.push(loc);
+  }
+  for (const loc of before.keys()) if (!after.has(loc)) r.goneLoc.push(loc);
+  return r;
+}
 
 // --------------------------------------------------------------------------- the release
 function promote(item, { ledger, q }) {
   const e = ledger.entries[item.key];
+  const at = isoSec(Date.now());
   e.status = 'live';
-  e.released = today;
-  e.releasedAt = new Date().toISOString();
-  q.items = q.items.filter(i => i.key !== item.key);
+  // publishedAt is written once, ever. updatedAt starts as the same instant and only moves when the copy
+  // hash moves — so a release run cannot re-date a page it did not change.
+  e.publishedAt = e.publishedAt || at;
+  e.updatedAt = at;
+  item.publishedAt = e.publishedAt;
+  item.updatedAt = e.updatedAt;
+  item.status = 'live';   // the slot stays in the file as the release log for that page (see _note)
   // The next booked page keeps its distance from THIS release, not from the slot written days ago: if a
   // scheduler ran late and two items are due, the follower is pushed a fresh 20-60 min from now instead of
   // publishing five minutes after its sibling.
-  const next = ordered(q).find(i => (i.status || 'queued') === 'queued');
+  const next = ordered(q)[0];          // this item is already flipped to "live", so it cannot book itself out
   let pushed = null;
   if (next) {
     const floor = Date.now() + GAP.min * 60000;
     if (Date.parse(next.publishAt) < floor) {
       const before = next.publishAt;
       next.intervalMin = randGap();
-      next.publishAt = new Date(Date.now() + next.intervalMin * 60000).toISOString();
+      next.publishAt = isoSec(Date.now() + next.intervalMin * 60000);
       pushed = { key: next.key, before, after: next.publishAt, gap: next.intervalMin };
     }
   }
@@ -184,7 +222,7 @@ function selftest() {
     const why2 = blocked({ key: 'r|xx', route: 'r', lang: 'xx', status: 'queued', publishAt: new Date(now).toISOString() }, xx);
     need(why2 && /not a locale config\/site\.json builds/.test(why2), `an unbuilt locale slipped through: ${why2}`);
   });
-  t('promote publishes one page and keeps the next one at a real distance', () => {
+  t('promote publishes one page, stamps both dates and keeps the next one at a real distance', () => {
     const c = ctx();
     const q = { items: [
       item('en', { publishAt: new Date(now).toISOString() }),
@@ -192,13 +230,39 @@ function selftest() {
       { key: 'other|en', route: 'other', lang: 'en', status: 'queued', publishAt: new Date(now + 10 * 3600000).toISOString(), intervalMin: 40 }
     ] };
     const pushed = promote(q.items[0], { ledger: c.ledger, q });
-    need(c.ledger.entries['r|en'].status === 'live', 'the ledger row did not become live');
-    need(c.ledger.entries['r|en'].released === today, 'the visible Updated date is not the release day');
-    need(!q.items.some(i => i.key === 'r|en'), 'the released slot is still in the queue (it would publish twice)');
+    const row = c.ledger.entries['r|en'];
+    need(row.status === 'live', 'the ledger row did not become live');
+    need(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(row.publishedAt || ''), `publishedAt "${row.publishedAt}" is not a second-precision ISO stamp`);
+    need(row.publishedAt === row.updatedAt, 'a first release must record updatedAt = publishedAt, not two different times');
+    const log = q.items.find(i => i.key === 'r|en');
+    need(log && log.status === 'live', 'the released slot is not kept as the release-log record');
+    need(log && log.publishedAt === row.publishedAt && log.updatedAt === row.updatedAt, 'the queue record and the ledger disagree about the dates');
+    need(dueItems(q, now + 99 * 86400000).every(i => i.key !== 'r|en'), 'a released page is still counted as due — it would publish twice');
+    need(ordered(q)[0] && ordered(q)[0].key === 'r|de', 'ordered() still lists the released page as the next slot');
     need(pushed && pushed.key === 'r|de', 'the 5-minute follower was not re-anchored — two pages five minutes apart is exactly what the drip forbids');
     need(pushed.gap >= GAP.min && pushed.gap <= GAP.max, `the new gap ${pushed.gap} is outside ${GAP.min}-${GAP.max}`);
     const far = Date.parse(q.items.find(i => i.key === 'other|en').publishAt);
     need(far === now + 10 * 3600000, 'an item far in the future was moved by a release it does not follow');
+    // a second promote of the same row (a re-release after re-translation) never rewrites publishedAt
+    const first = row.publishedAt;
+    c.ledger.entries['r|en'].status = 'queued';
+    promote(q.items.find(i => i.key === 'r|en'), { ledger: c.ledger, q });
+    need(c.ledger.entries['r|en'].publishedAt === first, 'publishedAt moved on a re-release — the original publication date is a fact');
+    need(Date.parse(c.ledger.entries['r|en'].updatedAt) >= Date.parse(first), 'updatedAt went backwards past publishedAt');
+  });
+  t('dateDelta credits the released page only and catches a stray site-wide stamp', () => {
+    const before = new Map([['/a/', '2026-01-01T00:00:00Z'], ['/g/', '2026-01-02T00:00:00Z'], ['/t/', null]]);
+    const after = new Map([['/a/', '2026-01-01T00:00:00Z'], ['/g/', '2026-01-05T00:00:00Z'],
+      ['/t/', '2026-12-29T00:00:00Z'], ['/new/', '2026-12-29T00:00:00Z']]);
+    const d = dateDelta(before, after);
+    need(d.changed.length === 1 && d.changed[0] === '/g/', `a moved date was not reported as changed: ${JSON.stringify(d.changed)}`);
+    need(d.gained.length === 1 && d.gained[0] === '/t/', `a page that suddenly carries a date was not reported: ${JSON.stringify(d.gained)}`);
+    need(d.newLoc.length === 1 && d.newLoc[0] === '/new/', `a sitemap entry added by this build was not reported: ${JSON.stringify(d.newLoc)}`);
+    need(!d.lost.length && !d.goneLoc.length, `a plain release lost nothing: ${JSON.stringify(d)}`);
+    const back = dateDelta(after, before);
+    need(back.changed.length === 1 && back.lost.length === 1 && back.goneLoc.length === 1 && !back.gained.length,
+      `a date removal / URL removal was not classified: ${JSON.stringify(back)}`);
+    need(dateDelta(null, after).changed.length === 0, 'a first build (no sitemap yet) must not report changes');
   });
   t('a fresh lock blocks a second release, a crashed one is taken over', () => {
     const dir = join(ROOT, 'tmp-release-selftest');
@@ -253,20 +317,21 @@ function doRelease({ dry, group, limit }) {
   const ledger = loadLedger();
   const map = loadMap();
   const copy = loadCopy();
-  if (!q.items.length) {
+  const waiting = ordered(q);
+  if (!waiting.length) {
     const live = Object.values(ledger.entries).filter(e => (e.status || 'live') === 'live').length;
-    console.log(`\n  queue empty — ${live} guide page(s) live, ${Object.values(ledger.entries).filter(e => e.status === 'held').length} held, nothing waiting.`);
+    console.log(`\n  nothing waiting — ${live} guide page(s) live, ${Object.values(ledger.entries).filter(e => e.status === 'held').length} held, ${liveLog(q).length} record(s) in the release log.`);
     console.log('  next batch: npm run guides:batch\n');
     return;
   }
   const isLive = key => (ledger.entries[key]?.status || 'live') === 'live';
   const now = Date.now();
-  const all = ordered(q);
-  const due = flag('next') ? all.filter(i => (i.status || 'queued') === 'queued') : dueItems(q, now);
+  const all = waiting;
+  const due = flag('next') ? all : dueItems(q, now);
   if (!due.length) {
     const n = all[0];
     const wait = Date.parse(n.publishAt) - now;
-    console.log(`\n  nothing due: ${q.items.length} page(s) scheduled, next is ${n.key} at ${stamp(n.publishAt)} (in ${hhmm(wait)}).`);
+    console.log(`\n  nothing due: ${all.length} page(s) scheduled, next is ${n.key} at ${stamp(n.publishAt)} (in ${hhmm(wait)}).`);
     console.log('  exiting without building. Re-run after that time, or force it with --next.\n');
     return;
   }
@@ -287,18 +352,31 @@ function doRelease({ dry, group, limit }) {
     return;
   }
   const snapshot = { [REGISTRY]: existsSync(REGISTRY) ? readFileSync(REGISTRY) : null, [LEDGER]: readFileSync(LEDGER), [QUEUE]: readFileSync(QUEUE) };
+  const smBefore = sitemapDates();
+  const restore = (why, detail) => {
+    console.error(`\n  ${why} — rolling the release back so dist/ matches the ledger:`);
+    console.error('    ' + String(detail).split('\n').join('\n    '));
+    for (const [p, buf] of Object.entries(snapshot)) { if (buf === null) rmSync(p, { force: true }); else writeFileSync(p, buf); }
+    const rebuild = runBuild('build', ['build.mjs']);
+    console.log(`  rollback ${rebuild.ok ? 'rebuilt the previous site' : 'REBUILT FAILED — run npm run build by hand'}; the released row is queued again.`);
+    process.exitCode = 1;
+  };
   const pushed = [];
   for (const item of picks) {
     const p = promote(item, { ledger, q });
     if (p) pushed.push(p);
   }
   const registry = buildRegistry({ ledger, map, copy, day: today });   // no rowBySlug: a release never needs the workbook
-  console.log(`\nClearLight guide release — ${new Date().toISOString()}`);
+  const waitingLeft = ordered(q).length;
+  console.log(`\nClearLight guide release — ${isoSec(Date.now())}`);
   console.log(`  releasing ${picks.length} page(s)${group ? ` (group ${group})` : ''}${limit > 1 ? ` (--limit ${limit})` : ''}`);
-  for (const it of picks) console.log(`    ${it.key.padEnd(34)} was due ${stamp(it.publishAt)}  ->  ${it.guide_url}`);
+  for (const it of picks) {
+    console.log(`    ${it.key.padEnd(34)} was due ${stamp(it.publishAt)}  ->  ${it.guide_url}`);
+    console.log(`    ${''.padEnd(34)} publishedAt ${it.publishedAt}${it.updatedAt === it.publishedAt ? ' (= first release)' : `, updatedAt ${it.updatedAt}`}`);
+  }
   for (const s of skips) console.log(`    skipped ${s.item.key}: ${s.why}`);
   for (const p of pushed) console.log(`    re-anchored ${p.key} -> ${stamp(p.after)} (+${p.gap}min after this release)`);
-  console.log(`  src/data/guides.json would hold ${registry.guides.length} route(s); queue left ${q.items.length}`);
+  console.log(`  ${rel(REGISTRY)} would hold ${registry.guides.length} route(s); ${waitingLeft} page(s) still scheduled; ${liveLog(q).length} record(s) in the release log`);
   if (dry) {
     console.log('\n  --dry-run: nothing written, no build, no commit.\n');
     return;
@@ -307,21 +385,28 @@ function doRelease({ dry, group, limit }) {
   const steps = [['build', ['build.mjs']], ['guides gate', ['scripts/check-guides-delivery.mjs', '--csv=0']], ['link gate', ['scripts/check-internal-links.mjs']]];
   for (const [label, args] of steps) {
     const r = runBuild(label, args);
-    if (!r.ok) {
-      console.error(`\n  ${label} FAILED (exit ${r.code}) — rolling the release back so dist/ matches the ledger:`);
-      console.error('    ' + tail(r.out, 14));
-      for (const [p, buf] of Object.entries(snapshot)) { if (buf === null) rmSync(p, { force: true }); else writeFileSync(p, buf); }
-      const rebuild = runBuild('build', ['build.mjs']);
-      console.log(`  rollback ${rebuild.ok ? 'rebuilt the previous site' : 'REBUILT FAILED — run npm run build by hand'}; the released row is queued again.`);
-      process.exitCode = 1;
-      return;
-    }
+    if (!r.ok) { restore(`${label} FAILED (exit ${r.code})`, tail(r.out, 14)); return; }
     console.log(`  ${label.padEnd(12)} ok  ${tail(r.out, 1).slice(0, 160)}`);
   }
-  const urls = picks.map(i => `https://clearlighttools.com${i.guide_url}`).join('\n    ');
+  // ---- the drip's time-signal promise, checked rather than assumed: only the page(s) this run released
+  // move a <lastmod>, no other URL gains one, and no guide URL loses one.
+  const d = dateDelta(smBefore, sitemapDates());
+  const expected = new Set(picks.map(i => `${SITE_BASE}${i.guide_url}`));
+  const strays = [...d.changed, ...d.gained, ...d.newLoc, ...d.goneLoc].filter(loc => !expected.has(loc));
+  const guideLost = d.lost.filter(loc => /\/guides\//.test(loc));
+  const otherLost = d.lost.length - guideLost.length;
+  if (strays.length || guideLost.length) {
+    restore('sitemap time signals moved outside the released page(s)', [
+      strays.length ? `date/URL movement on ${strays.length} other entry(ies): ${strays.slice(0, 6).join(', ')}${strays.length > 6 ? ` … (+${strays.length - 6})` : ''}` : '',
+      guideLost.length ? `guide <lastmod> removed on: ${guideLost.join(', ')}` : ''
+    ].filter(Boolean).join('\n'));
+    return;
+  }
+  console.log(`  ${'time signal'.padEnd(12)} ok  ${expected.size} released URL(s) carry the only dates that moved (${d.changed.length} updated, ${d.newLoc.length + d.gained.length} newly listed); ${otherLost} other date(s) removed${otherLost ? ' — the build-date stamp is gone for good' : ''}`);
+  const urls = picks.map(i => `${SITE_BASE}${i.guide_url}`).join('\n    ');
   console.log(`\n  pages in this release:`);
   console.log(`    ${urls}`);
-  console.log(`  state: ${rel(LEDGER)} + ${rel(QUEUE)} + ${rel(REGISTRY)} updated; ${q.items.length} page(s) still scheduled${q.items.length ? `, next ${stamp(ordered(q)[0].publishAt)}` : ''}.`);
+  console.log(`  state: ${rel(LEDGER)} + ${rel(QUEUE)} + ${rel(REGISTRY)} updated; ${waitingLeft} page(s) still scheduled${waitingLeft ? `, next ${stamp(ordered(q)[0].publishAt)}` : ''}; release log holds ${liveLog(q).length} page(s).`);
   const files = ['src/data/guides.json', 'data/guides-manifest.json', 'data/publish-queue.json',
     ...new Set(picks.map(i => `dist/**${i.route}/**`))];   // one route in 4 locales is one dist folder
   console.log(`  changed: ${files.join(', ')}`);
@@ -335,7 +420,8 @@ function doRelease({ dry, group, limit }) {
     const commit = git(['-c', 'user.name=546515212', '-c', 'user.email=546515212@qq.com', 'commit', '-m', msg]);
     if (!commit.ok && !/nothing to commit/.test(commit.out)) { console.error('  git commit failed: ' + tail(commit.out, 6)); process.exitCode = 1; return; }
     const url = `https://x-access-token:${tok}@github.com/${REPO}.git`;
-    const push = git(['push', url, 'HEAD:main'], tok);
+    // -c credential.helper= keeps the inline token out of any credential store, not just out of .git/config
+    const push = git(['-c', 'credential.helper=', 'push', url, 'HEAD:main'], tok);
     console.log(`  ${push.ok ? 'pushed' : 'PUSH FAILED'} to ${REPO} main — Cloudflare Pages deploys from that push.`);
     if (!push.ok) console.log('    ' + tail(push.out, 8));
     const rem = git(['remote']);

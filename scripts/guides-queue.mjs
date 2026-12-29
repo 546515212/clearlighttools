@@ -2,10 +2,12 @@
 // ---------------------------------------------------------------------------
 // The release schedule for the Guides pipeline: which page goes live next, and how far apart.
 //
-// data/publish-queue.json is the schedule; data/guides-manifest.json stays the dedup truth. A claimed page
-// is status "queued" until its publishAt has passed AND guides-release.mjs promotes it, so nothing is built
-// ahead of its slot — src/data/guides.json (and therefore dist/ and sitemap.xml) is derived from status
-// "live" rows only. That is what makes the queue real rather than decorative.
+// data/publish-queue.json is the schedule and the release log; data/guides-manifest.json stays the dedup
+// truth. A claimed page is status "queued" until its publishAt has passed AND guides-release.mjs promotes it,
+// so nothing is built ahead of its slot — src/data/guides.json (and therefore dist/ and sitemap.xml) is
+// derived from status "live" rows only. That is what makes the queue real rather than decorative. A promoted
+// page stays in the list as a status "live" record carrying publishedAt (first release) and updatedAt (the
+// last time its copy changed); those two stamps are the only dates the site publishes.
 //
 //   node scripts/guides-queue.mjs                          print the 排期表, change nothing
 //   node scripts/guides-queue.mjs --json                   the same data, machine-readable
@@ -13,6 +15,7 @@
 //   node scripts/guides-queue.mjs --retime [--first <iso>]  fresh 20-60 min gaps, re-anchored
 //   node scripts/guides-queue.mjs --cancel <route>|<lang>   take one page off the schedule (status -> held)
 //   node scripts/guides-queue.mjs --resume <route>|<lang>   put a held page back at the tail
+//   node scripts/guides-queue.mjs --touch [<route>|<lang>]  re-hash released copy; move updatedAt only where it changed
 //   node scripts/guides-queue.mjs --backfill-metadata       copy the workbook columns into the ledger
 //   node scripts/guides-queue.mjs --selftest                prove the scheduling maths with sabotage cases
 //
@@ -24,9 +27,9 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './lib-node.mjs';
 import {
-  GAP, GuideError, LEDGER, QUEUE, REGISTRY, TOOL_IDS, buildRegistry, chainSchedule, dueItems, enqueueItems,
-  failExit, loadCopy, loadLedger, loadMap, loadQueue, loadWorkbook, randGap, saveLedger, saveQueue,
-  saveRegistry, slugOf, today, toolCat, workbookCandidates
+  GAP, GuideError, LEDGER, QUEUE, REGISTRY, TOOL_IDS, buildRegistry, chainSchedule, docFingerprint, dueItems,
+  enqueueItems, failExit, isoSec, loadCopy, loadLedger, loadMap, loadQueue, loadWorkbook, normalizeTimes,
+  randGap, saveLedger, saveQueue, saveRegistry, slugOf, today, toolCat, workbookCandidates
 } from './build-guides.mjs';
 
 const argv = process.argv.slice(2);
@@ -107,11 +110,19 @@ function auditQueued(ledger, map, copy) {
 // --------------------------------------------------------------------------- the table
 function printTable(q, ledger, map, copy) {
   const now = Date.now();
-  const items = [...q.items].sort((a, b) => Date.parse(a.publishAt) - Date.parse(b.publishAt));
+  const log = q.items.filter(i => i.status === 'live').sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+  const items = q.items.filter(i => (i.status || 'queued') === 'queued').sort((a, b) => Date.parse(a.publishAt) - Date.parse(b.publishAt));
   const status = Object.values(ledger.entries).reduce((m, e) => { const s = e.status || 'live'; m[s] = (m[s] || 0) + 1; return m; }, {});
   console.log(`\nClearLight release queue — ${rel(QUEUE)}`);
   console.log(`  ledger ${rel(LEDGER)}: ${Object.keys(ledger.entries).length} row(s) keyed <route>|<lang>`);
   console.log(`    live ${status.live || 0} · queued ${status.queued || 0} · held ${status.held || 0}   interval ${GAP.min}-${GAP.max} min, one page per release`);
+  if (log.length) {
+    console.log(`  released ${log.length} page(s) — publishedAt / updatedAt as the pages and sitemap publish them`);
+    for (const it of log.slice(0, 12)) {
+      console.log(`    ${pad(it.key, 34)}published ${it.publishedAt}${it.updatedAt !== it.publishedAt ? `  updated ${it.updatedAt}` : '  updated (same)  '}`);
+    }
+    if (log.length > 12) console.log(`    … ${log.length - 12} more in ${rel(QUEUE)}`);
+  }
   if (!items.length) { console.log('\n  queue empty — nothing to release. Claim rows with: npm run guides:batch\n'); return { items, blocked: [] }; }
   const first = when(items[0].publishAt, now);
   const last = when(items[items.length - 1].publishAt, now);
@@ -147,11 +158,12 @@ function adopt(ledger, map, copy, wb) {
   const q = loadQueue();
   const scheduled = new Set(q.items.filter(i => (i.status || 'queued') === 'queued').map(i => i.key));
   // Only rows that were never released: un-listing a page production already serves would 404 it, and that
-  // is a manual decision (delete the ledger row + rebuild), not a queue command.
-  const candidates = Object.entries(ledger.entries).filter(([key, e]) => (e.status || 'live') === 'live' && !e.released && !scheduled.has(key));
+  // is a manual decision (delete the ledger row + rebuild), not a queue command. publishedAt is the marker —
+  // guides-release stamps it the first time a row goes live, so a live row without one was never released.
+  const candidates = Object.entries(ledger.entries).filter(([key, e]) => (e.status || 'live') === 'live' && !e.publishedAt && !scheduled.has(key));
   if (!candidates.length) {
     console.log(`\n  --adopt: nothing to book. ${scheduled.size} row(s) are already scheduled and every other live row`);
-    console.log('           carries a "released" date, i.e. it is on production. Refusing to un-publish anything.\n');
+    console.log('           carries a publishedAt, i.e. it is on production. Refusing to un-publish anything.\n');
     return;
   }
   if (!wb) failExit(`--adopt has to copy the keyword columns into the ledger for ${candidates.length} row(s) and the owner workbook was not found.\n  searched: ${workbookCandidates().join('\n            ')}\n  pass --xlsx <path>, or run --backfill-metadata when the roadmap is available.`);
@@ -159,7 +171,7 @@ function adopt(ledger, map, copy, wb) {
   const short = gapsIn(Object.fromEntries(candidates));
   if (short.length) failExit(`still missing metadata after the workbook pass: ${short.slice(0, 5).map(s => `${s.key} (${s.no.join(',')})`).join('; ')} — the Keywords_Master row for that route needs those columns filled.`);
   const anchor = anchorMs(opt('first'));
-  for (const [key, e] of candidates) { e.status = 'queued'; delete e.released; e.bookedAt = new Date(anchor).toISOString(); }
+  for (const [key, e] of candidates) { e.status = 'queued'; e.publishedAt = null; e.updatedAt = null; e.bookedAt = new Date(anchor).toISOString(); }
   const added = enqueueItems(q, candidates.map(([key, e]) => ({ key, ...e })), { now: anchor, anchorFirst: !!opt('first') });
   const registry = buildRegistry({ ledger, map, rowBySlug: wb.bySlug, copy, day: today });
   saveLedger(ledger); saveQueue(q); saveRegistry(registry);
@@ -209,6 +221,56 @@ function resume(ledger, q, key) {
   console.log(`\n  --resume ${key}: re-booked for ${tail[0].publishAt} (+${tail[0].intervalMin} min after the current tail).\n`);
 }
 
+// --------------------------------------------------------------------------- updatedAt bookkeeping
+// dateModified / <lastmod> may only move when the copy actually moved. The ledger already stores the hash
+// of every released document (fingerprint, written at claim and re-checked at release), so --touch compares
+// the shipped copy against it and stamps ONLY the rows whose hash differs. An unchanged row keeps its old
+// updatedAt, which is what stops one command from refreshing 1200 dates.
+// Returns [{key, changed, stored, current, prev, next}] — pure, so the selftest can sabotage it.
+function judgeTouch(rows, copy, at = Date.now()) {
+  const next = isoSec(at);
+  return rows.map(([key, e]) => {
+    const doc = copy[e.lang]?.docs?.[e.route];
+    const current = doc ? docFingerprint(doc) : null;
+    const stored = e.fingerprint || null;
+    const changed = !!current && current !== stored;
+    const prev = e.updatedAt || null;
+    return {
+      key, route: e.route, lang: e.lang, changed, stored, current, prev,
+      next: changed ? (prev && Date.parse(prev) > Date.parse(next) ? prev : next) : prev,
+      reason: !doc ? 'no-copy' : !stored ? 'no-stored-hash' : changed ? 'hash-moved' : 'copy-identical'
+    };
+  });
+}
+function touch(ledger, map, copy, q) {
+  const want = opt('touch');
+  const live = Object.entries(ledger.entries).filter(([, e]) => (e.status || 'live') === 'live');
+  const rows = live.filter(([key, e]) => !want || key === want || e.route === want);
+  if (!rows.length) failExit(`--touch ${want || ''}: no LIVE ledger row matches. ${live.length} live row(s) are bookable; a queued/held page has no publication date to update yet.`);
+  const plan = judgeTouch(rows, copy);
+  const missing = plan.filter(p => p.reason === 'no-copy');
+  if (missing.length) failExit(`--touch refused: ${missing.map(m => `${m.key} has no document in src/data/guides/${m.lang}.json`).join(', ')} — a hash cannot be recomputed against an absent copy, and stamping it anyway would be a fabricated update.`);
+  const moved = plan.filter(p => p.changed);
+  console.log(`\n  --touch ${want || `all ${live.length} live row(s)`}: ${moved.length} of ${plan.length} row(s) have copy that differs from the stored hash`);
+  for (const p of plan) console.log(`    ${pad(p.key, 34)}${p.changed ? `updatedAt ${p.prev} -> ${p.next}  (copy hash ${p.stored || 'unset'} -> ${p.current})` : `unchanged — updatedAt stays ${p.prev}  (byte-identical copy)`}`);
+  if (!moved.length) { console.log('  nothing written: dateModified and <lastmod> stay exactly where they are.\n'); return; }
+  const at = Date.now();
+  for (const p of moved) {
+    const e = ledger.entries[p.key];
+    e.publishedAt = e.publishedAt || p.next;                     // a row that shipped before stamps existed
+    e.updatedAt = p.next;
+    e.fingerprint = p.current;
+    e.touchedAt = p.next;
+    const item = q.items.find(i => i.key === p.key);
+    if (item) { item.publishedAt = e.publishedAt; item.updatedAt = e.updatedAt; item.fingerprint = e.fingerprint; }
+  }
+  const registry = buildRegistry({ ledger, map, copy, day: today });
+  saveLedger(ledger); saveQueue(q); saveRegistry(registry);
+  console.log(`\n    wrote ${rel(LEDGER)}, ${rel(QUEUE)} and ${rel(REGISTRY)} — ${moved.length} page(s) now publish the new dateModified.`);
+  console.log('    next: npm run guides:verify   then npm run build to refresh dist/ and sitemap.xml\n');
+}
+
+
 // --------------------------------------------------------------------------- selftest
 // A guard that has never been shown to fire is a comment, not a check: every case below pairs the
 // behaviour with the sabotage that must trip it.
@@ -250,7 +312,7 @@ function selftest() {
   });
   t('--first anchors the first slot exactly, a fresh batch waits its own gap', () => {
     const anchored = chainSchedule([{ key: 'a|en' }, { key: 'b|en' }], { from: now, anchorFirst: true });
-    need(anchored[0].publishAt === new Date(now).toISOString(), `--first put page one at ${anchored[0].publishAt}, not at the requested time`);
+    need(anchored[0].publishAt === isoSec(now), `--first put page one at ${anchored[0].publishAt}, not at the requested time (and not in the second-precision form the pages publish)`);
     need(Date.parse(anchored[1].publishAt) === now + anchored[1].intervalMin * 60000, 'the second slot did not chain off the anchor');
     const fresh = enqueueItems({ items: [] }, [mkEntry('c', 'en')], { now });
     need(Date.parse(fresh[0].publishAt) > now, 'a newly claimed batch was scheduled at claim time — it would publish before anyone could read the report');
@@ -290,6 +352,8 @@ function selftest() {
       const cases = [
         [{ items: [{ key: 'a|en' }] }, /missing key\/publishAt/, 'an item with no publishAt'],
         [{ items: [{ key: 'a|en', publishAt: 'not-a-date' }] }, /is not a timestamp/, 'a non-date publishAt'],
+        [{ items: [{ key: 'a|en', publishAt: '2027-01-01T00:00:00Z', status: 'queued', publishedAt: '2026-12-29T00:00:00Z' }] }, /still queued but already carries publishedAt/, 'a waiting item that already claims a publication date'],
+        [{ items: [{ key: 'a|en', publishAt: '2026-12-29T00:00:00Z', status: 'live' }] }, /marked live in the schedule with no publishedAt/, 'a release-log record with no dates'],
         [{ entries: {} }, /no "items" array/, 'a ledger-shaped object'],
       ];
       for (const [body, re, what] of cases) {
@@ -300,24 +364,63 @@ function selftest() {
       need(loadQueue(join(dir, 'absent.json')).items.length === 0, 'a missing queue did not read as empty');
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
-  t('buildRegistry publishes exactly the live rows', () => {
+  t('normalizeTimes migrates released rows and leaves waiting rows dateless', () => {
+    const ok = normalizeTimes({
+      'a|en': { status: 'live', released: '2026-12-28', releasedAt: '2026-12-28T10:20:30.400Z', generated: '2026-12-20' },
+      'a|de': { status: 'queued', generated: '2026-12-20' },
+      'b|en': { status: 'live', publishedAt: '2026-12-29T08:00:00Z', updatedAt: '2026-12-29T08:00:00Z' }
+    });
+    need(ok['a|en'].publishedAt === '2026-12-28T10:20:30Z', `legacy releasedAt did not become a second-precision publishedAt (${ok['a|en'].publishedAt})`);
+    need(ok['a|en'].updatedAt === ok['a|en'].publishedAt, 'a migrated row that was never edited got a different dateModified');
+    need(!('released' in ok['a|en']) && !('releasedAt' in ok['a|en']), 'the legacy fields survived the migration');
+    need(ok['a|de'].publishedAt === null && ok['a|de'].updatedAt === null, `a queued row inherited "${ok['a|de'].publishedAt}" from its draft date — an unreleased page would publish a publication date`);
+    need(ok['b|en'].publishedAt === '2026-12-29T08:00:00Z', 'an existing stamp was rewritten by the migration');
+    const back = throws(() => normalizeTimes({ 'c|en': { status: 'live', publishedAt: '2026-12-29T00:00:00Z', updatedAt: '2026-12-28T00:00:00Z' } }));
+    need(back && /earlier than publishedAt/.test(back), `updatedAt before publishedAt loaded anyway: ${back}`);
+    const junk = throws(() => normalizeTimes({ 'd|en': { status: 'live', publishedAt: 'yesterday' } }));
+    need(junk && /is not a timestamp/.test(junk), 'a non-date publishedAt loaded anyway');
+  });
+  t('buildRegistry publishes exactly the live rows, and only with their real stamps', () => {
     const map = { routes: { a: { status: 'ready', tool: 'merge-pdf', cat: 'pdf' }, b: { status: 'ready', tool: 'merge-pdf', cat: 'pdf' } } };
     const meta = { headKeyword: 'k', longTail: 'l', intent: 'i', anchorEn: 'an', workbookTitleEn: 't', priority: 'P0', cat: 'pdf', tool: 'merge-pdf' };
     const ledger = { entries: {
-      'a|en': { ...meta, route: 'a', lang: 'en', status: 'live', released: '2026-12-28', generated: '2026-12-20' },
-      'a|de': { ...meta, route: 'a', lang: 'de', status: 'queued', generated: '2026-12-20' },
-      'b|en': { ...meta, route: 'b', lang: 'en', status: 'held', generated: '2026-12-20' }
+      'a|en': { ...meta, route: 'a', lang: 'en', status: 'live', publishedAt: '2026-12-28T09:15:00Z', updatedAt: '2026-12-28T09:15:00Z', generated: '2026-12-20' },
+      'a|de': { ...meta, route: 'a', lang: 'de', status: 'queued', publishedAt: null, updatedAt: null, generated: '2026-12-20' },
+      'b|en': { ...meta, route: 'b', lang: 'en', status: 'held', publishedAt: null, updatedAt: null, generated: '2026-12-20' }
     } };
     const reg = buildRegistry({ ledger, map, day: '2026-12-29' });
     need(reg.guides.length === 1, `registry listed ${reg.guides.length} route(s), expected only a`);
     need(reg.guides[0].locales.join(',') === 'en', 'a queued locale leaked into the live registry (it would be built and sitemapped)');
-    need(reg.guides[0].updated.en === '2026-12-28', 'the visible Updated date is not the release date');
-    ledger.entries['b|en'].status = 'live';
-    need(buildRegistry({ ledger, map }).guides.length === 2, 'promoting a row did not publish it');
+    need(reg.guides[0].published.en === '2026-12-28T09:15:00Z', 'the page datePublished is not the release stamp the ledger recorded');
+    need(reg.guides[0].updated.en === '2026-12-28T09:15:00Z', 'the visible Updated date is not the release stamp the ledger recorded');
+    const err = throws(() => { ledger.entries['b|en'].status = 'live'; buildRegistry({ ledger, map }); });
+    need(err && /is live with no "publishedAt"/.test(err), `a live row with no release date was published anyway (the page would invent one): ${err}`);
+    ledger.entries['b|en'].publishedAt = '2026-12-29T10:00:00Z';
+    ledger.entries['b|en'].updatedAt = '2026-12-29T10:00:00Z';
+    need(buildRegistry({ ledger, map }).guides.length === 2, 'promoting a stamped row did not publish it');
+  });
+  t('--touch moves updatedAt only where the copy hash moved', () => {
+    const at = '2027-01-05T12:00:00.000Z';
+    const doc = { title: 'T', desc: 'D', h1: 'H', lede: 'L', steps: [{ h: 's', p: 'p' }], why: ['w'], faqs: [{ q: 'q', a: 'a' }] };
+    const copy = { en: { docs: { a: doc } }, de: { docs: { a: doc } } };
+    const hash = docFingerprint(doc);
+    const rows = [
+      ['a|en', { route: 'a', lang: 'en', status: 'live', fingerprint: hash, publishedAt: '2026-12-28T09:15:00Z', updatedAt: '2026-12-28T09:15:00Z' }],
+      ['a|de', { route: 'a', lang: 'de', status: 'live', fingerprint: 'deadbeefdead', publishedAt: '2026-12-28T09:16:00Z', updatedAt: '2026-12-28T09:16:00Z' }]
+    ];
+    const plan = judgeTouch(rows, copy, Date.parse(at));
+    const en = plan.find(p => p.key === 'a|en'); const de = plan.find(p => p.key === 'a|de');
+    need(!en.changed && en.next === '2026-12-28T09:15:00Z', 'an untouched translation had its dateModified moved — that is the whole site looking freshly edited');
+    need(de.changed && de.next === '2027-01-05T12:00:00Z', `a retranslated row did not move: ${JSON.stringify(de)}`);
+    need(de.reason === 'hash-moved' && en.reason === 'copy-identical', `reasons came out ${en.reason}/${de.reason}`);
+    const dropped = judgeTouch([['a|fr', { route: 'a', lang: 'fr', status: 'live', fingerprint: hash, publishedAt: '2026-12-28T09:17:00Z', updatedAt: '2026-12-28T09:17:00Z' }]], copy, Date.parse(at));
+    need(dropped[0].reason === 'no-copy' && !dropped[0].changed, 'a row whose copy file is missing was treated as updated');
+    const stale = judgeTouch([['a|es', { route: 'a', lang: 'es', status: 'live', fingerprint: 'aaaa1111bbbb', publishedAt: '2027-02-01T00:00:00Z', updatedAt: '2027-02-01T00:00:00Z' }]], { es: { docs: { a: doc } } }, Date.parse(at));
+    need(!stale[0].changed || Date.parse(stale[0].next) >= Date.parse(stale[0].prev), 'touch moved updatedAt backwards, under its own publishedAt');
   });
   t('buildRegistry fails loudly instead of inventing metadata or links', () => {
     const map = { routes: { a: { status: 'ready', tool: 'merge-pdf', cat: 'pdf' } } };
-    const base = { route: 'a', lang: 'en', status: 'live', generated: '2026-12-29', tool: 'merge-pdf', cat: 'pdf', priority: 'P0' };
+    const base = { route: 'a', lang: 'en', status: 'live', generated: '2026-12-29', publishedAt: '2026-12-29T09:00:00Z', updatedAt: '2026-12-29T09:00:00Z', tool: 'merge-pdf', cat: 'pdf', priority: 'P0' };
     const err = throws(() => buildRegistry({ ledger: { entries: { 'a|en': base } }, map }));
     need(err && /--backfill-metadata/.test(err), `empty keyword columns did not produce the fix hint: ${err}`);
     const full = { ...base, headKeyword: 'k', longTail: 'l', intent: 'i', anchorEn: 'an', workbookTitleEn: 't' };
@@ -331,7 +434,7 @@ function selftest() {
     const err5 = throws(() => buildRegistry({ ledger: { entries: { 'a|en': { ...full, status: 'live' } } }, map: { routes: { a: { status: 'blocked', why: 'x' } } } }));
     need(err5 && /blocked/.test(err5), 'a route the audit blocked was published anyway');
   });
-  console.log(`\n  selftest ${fails.length ? 'FAIL' : 'ok'} — ${pass}/${pass + fails.length} case(s): ${GAP.min}-${GAP.max} min chain, double booking, due-only selection, registry/ledger agreement, load-time refusal`);
+  console.log(`\n  selftest ${fails.length ? 'FAIL' : 'ok'} — ${pass}/${pass + fails.length} case(s): ${GAP.min}-${GAP.max} min chain, double booking, due-only selection, registry/ledger agreement, release stamps, load-time refusal`);
   for (const f of fails) console.log('    FAIL ' + f);
   console.log('');
   process.exitCode = fails.length ? 1 : 0;
@@ -357,6 +460,7 @@ function main() {
   }
   if (flag('adopt')) return adopt(ledger, map, copy, wb);
   const q = loadQueue();
+  if (flag('touch')) return touch(ledger, map, copy, q);
   if (flag('cancel')) return cancel(ledger, q, needKey('cancel'));
   if (flag('resume')) return resume(ledger, q, needKey('resume'));
   if (flag('retime')) return retime(q, ledger, map, copy);

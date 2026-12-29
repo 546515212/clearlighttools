@@ -14,10 +14,12 @@
 //                       other page is index,follow,max-image-preview:large.
 //   4. sitemap.xml      ONE root sitemap.xml lists every indexable URL across ALL locales (home + 6
 //                       categories + all + 80 tools + 5 legal per locale = 93 × 13, plus one entry per
-//                       generated guide page; no root chooser, no 404, no _assets). Each <loc> is
+//                       released guide page; no root chooser, no 404, no _assets). Each <loc> is
 //                       byte-identical to that page's canonical (owner domain, HTTPS, no www, trailing
-//                       slash) and carries a build-date <lastmod> — and NOTHING else (no priority /
-//                       changefreq / hreflang).
+//                       slash). Only a released guide carries a <lastmod>, and it is exactly that row's
+//                       ledger updatedAt (second-precision UTC) — the same string the page publishes as
+//                       dateModified. Nothing may date a tool/legal/category URL, and NO entry carries
+//                       priority / changefreq / hreflang.
 //   5. robots.txt       User-agent:* + Allow:/ + Disallow:/404.html + Disallow:/*/404.html, and a
 //                       Sitemap: line pointing at https://clearlighttools.com/sitemap.xml. The old
 //                       sitemap-index.xml and per-locale sitemap-<l>.xml must no longer exist.
@@ -42,6 +44,9 @@ const flag = n => argv.includes(n);
 const OWNER_BASE = 'https://clearlighttools.com';
 const OWNER_BRAND = 'ClearLight Tools';
 const LEGAL_SLUGS = ['about', 'privacy', 'terms', 'dmca', 'contact'];
+// The one date shape the site publishes: second precision, UTC, no milliseconds — identical in the page's
+// JSON-LD, its visible <time> and the sitemap <lastmod>, so the three can be compared as strings.
+const ISO_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const unescape = s => String(s)
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
   .replace(/&#39;/g, "'").replace(/&apos;/g, "'").replace(/&amp;/g, '&');
@@ -58,7 +63,8 @@ export const alternatesOf = head => {
   while ((m = re.exec(head))) out.push({ hreflang: unescape(m[1]), href: unescape(m[2]) });
   return out;
 };
-// sitemap.xml emits <url><loc>..</loc><lastmod>..</lastmod></url> — loc + lastmod only, no alternates.
+// sitemap.xml emits <url><loc>..</loc>[<lastmod>..</lastmod>]</url> — loc always, lastmod on released
+// guides only, no alternates. The empty capture group keeps a <lastmod></lastmod> visible as "" not null.
 export const sitemapUrls = xml => {
   const out = []; const re = /<url>([\s\S]*?)<\/url>/g; let m;
   while ((m = re.exec(xml))) {
@@ -164,6 +170,10 @@ export function judge({ pages, sitemap, robots, legacy, ctx }) {
     counts.sitemapUrls = got.length;
     const byLoc = new Map(got.map(u => [u.loc, u]));
     const wantLocs = new Set(want.map(u => u.loc));
+    const wantByLoc = new Map(want.map(u => [u.loc, u.kind]));
+    // <loc> -> the date that locale's ledger row recorded, straight from the registry the build rendered.
+    const guideUpdated = new Map();
+    for (const g of ctx.guides || []) for (const l of g.locales) guideUpdated.set(`${ctx.base}/${l}/${g.path}`, g.updated && g.updated[l]);
     for (const w of want) if (!byLoc.has(w.loc)) add(SM, 'SMSET', `missing URL "${w.loc}"`);
     for (const g of got) if (!wantLocs.has(g.loc)) add(SM, 'SMSET', `unexpected URL "${g.loc}" (root/404/assets must not be indexed)`);
     if (got.length !== want.length) add(SM, 'SMCOUNT', `${got.length} URLs, expected ${want.length}`);
@@ -171,7 +181,18 @@ export function judge({ pages, sitemap, robots, legacy, ctx }) {
     for (const g of got) {
       if (!g.loc || !g.loc.startsWith(`${ctx.base}/`)) add(SM, 'DOMAIN', `sitemap URL off the owner domain: "${g.loc}"`);
       if (!g.loc || !g.loc.endsWith('/')) add(SM, 'SMSLASH', `sitemap URL missing trailing slash (canonical mismatch): "${g.loc}"`);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(g.lastmod || '')) add(SM, 'SMLASTMOD', `missing/invalid <lastmod> for "${g.loc}"`);
+      // Only a released guide has a publication event to report, so only a guide may carry a date — and
+      // that date is the ledger's updatedAt, second precision, identical to the page's dateModified. A tool
+      // page with <lastmod> means the build stamped the whole site with the day it ran: a dead signal.
+      const kind = wantByLoc.get(g.loc);
+      if (kind !== 'guide') {
+        if (g.lastmod) add(SM, 'SMLASTMOD', `"${g.loc}" carries <lastmod>${g.lastmod}</lastmod> — only released guides may be dated (a build-date stamp is not a change)`);
+        continue;
+      }
+      const wantLm = guideUpdated.get(`${g.loc}`);
+      if (!g.lastmod) { add(SM, 'SMLASTMOD', `guide URL "${g.loc}" has no <lastmod> — a released page must publish its updatedAt`); continue; }
+      if (!ISO_STAMP.test(g.lastmod)) add(SM, 'SMLASTMOD', `guide "${g.loc}" <lastmod> "${g.lastmod}" is not a second-precision UTC stamp (YYYY-MM-DDTHH:MM:SSZ)`);
+      else if (g.lastmod !== wantLm) add(SM, 'SMLASTMOD', `guide "${g.loc}" <lastmod>${g.lastmod} != the registry/ledger updatedAt ${wantLm}`);
     }
     // owner wants loc + lastmod ONLY — flag any richer field that crept back into the markup
     const raw = sitemap.raw || '';
@@ -225,8 +246,9 @@ async function selftest() {
     locales: ['en', 'zh', 'fr'], allLocales: ['en', 'zh', 'fr'],
     categories: ['pdf', 'image'],
     tools: [{ id: 'compress-pdf', cat: 'pdf' }, { id: 'merge-pdf', cat: 'pdf' }],
-    // one guide in two of three locales: the missing locale must not appear in its hreflang set
-    guides: [{ path: 'guides/merge-pdf-private/', locales: ['en', 'fr'] }],
+    // one guide in two of three locales: the missing locale must not appear in its hreflang set, and the
+    // two stamps below are the only dates the sitemap of this fixture may carry
+    guides: [{ path: 'guides/merge-pdf-private/', locales: ['en', 'fr'], updated: { en: '2026-11-12T09:30:00Z', fr: '2026-11-12T10:15:00Z' } }],
     hreflangOf: { en: 'en', zh: 'zh-Hans', fr: 'fr' }
   };
   const SM_COUNT = expectedSitemapUrls(ctx).length; // 3 locales × 11 site pages = 33, + 2 guide pages = 35
@@ -240,8 +262,13 @@ async function selftest() {
     alternates: expectedAlternates(ctx, path, altLocales)
   });
   const goodSitemap = () => {
-    const urls = expectedSitemapUrls(ctx).map(u => ({ loc: u.loc, lastmod: '2026-11-13' }));
-    return { exists: true, urls, raw: `<urlset>${urls.map(u => `<url><loc>${u.loc}</loc><lastmod>${u.lastmod}</lastmod></url>`).join('')}</urlset>` };
+    // mirrors what build.mjs writes now: every URL, and a <lastmod> on the released guides and nothing else
+    const urls = expectedSitemapUrls(ctx).map(u => {
+      const g = (ctx.guides || []).find(x => u.kind === 'guide' && u.loc.endsWith(x.path));
+      const lm = g && g.updated[g.locales.find(l => u.loc === `${ctx.base}/${l}/${g.path}`)];
+      return { loc: u.loc, lastmod: lm || null };
+    });
+    return { exists: true, urls, raw: `<urlset>${urls.map(u => `<url><loc>${u.loc}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}</url>`).join('')}</urlset>` };
   };
   const goodRobots = () => ({ exists: true, text: `User-agent: *\nAllow: /\n\nDisallow: /404.html\nDisallow: /*/404.html\n\nSitemap: ${ctx.base}/sitemap.xml\n` });
   const base = () => ({
@@ -270,6 +297,13 @@ async function selftest() {
     ['a guide canonical moved to a hub page fires CANON', b => { b.pages[5].canonical = `${ctx.base}/fr/guides/`; }, r => has(r, 'CANON')],
     ['the sitemap missing a generated guide URL fires SMSET', b => { b.sitemap.urls = b.sitemap.urls.filter(u => !u.loc.endsWith('guides/merge-pdf-private/')); }, r => has(r, 'SMSET')],
     ['a guide URL for a locale without the guide fires SMSET', b => { b.sitemap.urls.push({ loc: `${ctx.base}/zh/guides/merge-pdf-private/`, lastmod: '2026-11-13' }); }, r => has(r, 'SMSET')],
+    // --- sitemap dates: guide-only, ledger-exact (rule D above; the build has no code path that stamps today) ---
+    ['the correct sitemap is dateless except on the released guides', b => {}, r => r.findings.filter(f => f.rule === 'SMLASTMOD').length === 0],
+    ['a dated tool URL fires SMLASTMOD', b => { const u = b.sitemap.urls.find(x => x.loc.endsWith('/pdf/compress-pdf/')); u.lastmod = '2026-11-13T00:00:00Z'; }, r => r.findings.some(f => f.rule === 'SMLASTMOD' && /only released guides may be dated/.test(f.why))],
+    ['a guide URL with no <lastmod> fires SMLASTMOD', b => { b.sitemap.urls = b.sitemap.urls.map(u => u.loc.endsWith('guides/merge-pdf-private/') ? { ...u, lastmod: null } : u); }, r => r.findings.filter(f => f.rule === 'SMLASTMOD').length === 2],
+    ['a bare-date guide <lastmod> fires SMLASTMOD', b => { b.sitemap.urls = b.sitemap.urls.map(u => u.loc === `${ctx.base}/en/guides/merge-pdf-private/` ? { ...u, lastmod: '2026-11-12' } : u); }, r => r.findings.some(f => f.rule === 'SMLASTMOD' && /not a second-precision UTC stamp/.test(f.why))],
+    ['a guide <lastmod> that is not the ledger updatedAt fires SMLASTMOD', b => { b.sitemap.urls = b.sitemap.urls.map(u => u.loc === `${ctx.base}/en/guides/merge-pdf-private/` ? { ...u, lastmod: '2026-11-13T09:30:00Z' } : u); }, r => r.findings.some(f => f.rule === 'SMLASTMOD' && /!= the registry\/ledger updatedAt/.test(f.why))],
+    ['a millisecond guide <lastmod> fires SMLASTMOD', b => { b.sitemap.urls = b.sitemap.urls.map(u => u.loc === `${ctx.base}/fr/guides/merge-pdf-private/` ? { ...u, lastmod: '2026-11-12T10:15:00.000Z' } : u); }, r => r.findings.some(f => f.rule === 'SMLASTMOD' && /not a second-precision UTC stamp/.test(f.why))],
     ['a noindex home fires ROBOTS', b => { b.pages[0].robots = 'noindex,nofollow'; }, r => has(r, 'ROBOTS')],
     ['the root chooser must be index,follow (not the full directive)', b => { b.pages[4].robots = 'index,follow,max-image-preview:large'; }, r => has(r, 'ROBOTS')],
     ['an og:url on the wrong domain fires DOMAIN', b => { b.pages[0].ogUrl = 'https://routify.example/en/'; }, r => has(r, 'DOMAIN')],
@@ -281,8 +315,7 @@ async function selftest() {
     ['the root chooser leaked into the sitemap fires SMSET', b => { b.sitemap.urls.push({ loc: `${ctx.base}/`, lastmod: '2026-11-13' }); }, r => has(r, 'SMSET')],
     ['an off-domain sitemap URL fires DOMAIN', b => { b.sitemap.urls[0].loc = 'https://toolhive.com/en/'; }, r => has(r, 'DOMAIN')],
     ['a sitemap URL without a trailing slash fires SMSLASH', b => { b.sitemap.urls[0].loc = b.sitemap.urls[0].loc.replace(/\/$/, ''); }, r => has(r, 'SMSLASH')],
-    ['a missing lastmod fires SMLASTMOD', b => { b.sitemap.urls[0].lastmod = null; }, r => has(r, 'SMLASTMOD')],
-    ['a malformed lastmod fires SMLASTMOD', b => { b.sitemap.urls[0].lastmod = '13/11/2026'; }, r => has(r, 'SMLASTMOD')],
+    ['a date on any non-guide URL fires SMLASTMOD', b => { b.sitemap.urls[0].lastmod = '13/11/2026'; }, r => has(r, 'SMLASTMOD')],
     ['a duplicate loc fires SMDUP', b => { b.sitemap.urls.push({ ...b.sitemap.urls[0] }); }, r => has(r, 'SMDUP')],
     ['a wrong URL count fires SMCOUNT', b => { b.sitemap.urls.pop(); }, r => has(r, 'SMCOUNT')],
     ['a <priority> in the sitemap fires SMFIELD', b => { b.sitemap.raw += '<priority>1.0</priority>'; }, r => has(r, 'SMFIELD')],
@@ -365,11 +398,12 @@ async function selftest() {
   const pOk = canonicalOf(layoutHead) === `${OWNER_BASE}/zh/pdf/compress-pdf/` && alternatesOf(layoutHead).length === 2 && robotsOf(layoutHead) === 'index,follow,max-image-preview:large';
   if (!pOk) bad++;
   console.log(`  ${pOk ? 'ok  ' : 'FAIL'} parsers read the layout head (canonical, 2 alternates, robots)`);
-  const smXml = '<url><loc>https://clearlighttools.com/en/</loc><lastmod>2026-11-13</lastmod></url>';
+  const smXml = '<url><loc>https://clearlighttools.com/en/</loc></url><url><loc>https://clearlighttools.com/en/guides/merge-pdf-private/</loc><lastmod>2026-11-12T09:30:00Z</lastmod></url>';
   const smParsed = sitemapUrls(smXml);
-  const smOk = smParsed.length === 1 && smParsed[0].loc === `${OWNER_BASE}/en/` && smParsed[0].lastmod === '2026-11-13';
+  const smOk = smParsed.length === 2 && smParsed[0].loc === `${OWNER_BASE}/en/` && !smParsed[0].lastmod
+    && smParsed[1].lastmod === '2026-11-12T09:30:00Z';
   if (!smOk) bad++;
-  console.log(`  ${smOk ? 'ok  ' : 'FAIL'} parsers read a sitemap <url> (loc + lastmod, no alternates)`);
+  console.log(`  ${smOk ? 'ok  ' : 'FAIL'} parsers read a sitemap <url> (loc always, lastmod only where the build wrote one, no alternates)`);
 
   // live read: a real built page head must parse, or the template moved underneath this gate
   let live = null;
@@ -379,13 +413,16 @@ async function selftest() {
   }
   if (!live || !live.canon) { console.log('  FAIL no built page head could be read — dist/ missing or markup moved (run `node build.mjs`)'); bad++; }
   else console.log(`  ok   live head parses: ${live.f} canonical=${live.canon} alternates=${live.alts}`);
-  // live read: the real sitemap.xml must parse into loc + lastmod, or the build moved underneath us
+  // live read: the real sitemap.xml must parse, and its date pattern must be the guide-only one
   const smPath = join(ROOT, 'dist', 'sitemap.xml');
   if (!existsSync(smPath)) { console.log('  FAIL dist/sitemap.xml missing — run `node build.mjs`'); bad++; }
   else {
     const u = sitemapUrls(await readFile(smPath, 'utf8'));
-    if (!u.length || !u[0].loc || !u[0].lastmod) { console.log('  FAIL live sitemap.xml did not parse into loc + lastmod'); bad++; }
-    else console.log(`  ok   live sitemap.xml parses: ${u.length} URLs, first=${u[0].loc} lastmod=${u[0].lastmod}`);
+    const dated = u.filter(x => x.lastmod);
+    const guides = u.filter(x => /\/guides\//.test(x.loc || ''));
+    if (!u.length || !u[0].loc) { console.log('  FAIL live sitemap.xml did not parse into <loc> entries'); bad++; }
+    else if (u.length < 100 || guides.length !== dated.length) { console.log(`  FAIL live sitemap.xml dates ${dated.length} URL(s) but holds ${guides.length} guide URL(s) — every guide needs its updatedAt and nothing else may be dated`); bad++; }
+    else console.log(`  ok   live sitemap.xml parses: ${u.length} URLs, ${dated.length} dated (all guides), first=${u[0].loc}${dated[0] ? ` e.g. ${dated[0].lastmod}` : ''}`);
   }
 
   if (!cases.length) { console.error('EMPTY RUN: no selftest cases'); process.exit(1); }
@@ -423,11 +460,16 @@ const gp = join(ROOT, 'src', 'data', 'guides.json');
 let guides = [];
 if (existsSync(gp)) {
   const reg = JSON.parse(await readFile(gp, 'utf8'));
-  guides = (reg.guides || []).map(g => ({ path: g.path, locales: g.locales || [] }));
+  guides = (reg.guides || []).map(g => ({ path: g.path, locales: g.locales || [], updated: g.updated || null }));
   const bad = guides.filter(g => !/^guides\/[^/]+\/$/.test(g.path) || !g.locales.length);
   if (bad.length) { console.error(`\nsrc/data/guides.json has ${bad.length} malformed entr(ies): ${bad.slice(0, 3).map(b => b.path).join(', ')}`); process.exit(1); }
   const dup = guides.map(g => g.path).filter((p, i, a) => a.indexOf(p) !== i);
   if (dup.length) { console.error(`\nsrc/data/guides.json lists the same guide path twice: ${dup.slice(0, 3).join(', ')}`); process.exit(1); }
+  // A released guide with no updatedAt cannot be dated in the sitemap, and dating it with the build day is
+  // the fabrication this whole check exists to stop — so fail here, with the command that records the real one.
+  const undated = [];
+  for (const g of guides) for (const l of g.locales) if (!g.updated || !ISO_STAMP.test(g.updated[l] || '')) undated.push(`${g.path}${l} (${g.updated ? g.updated[l] : 'no updated map'})`);
+  if (undated.length) { console.error(`\nsrc/data/guides.json has ${undated.length} released guide(s) with no second-precision updatedAt: ${undated.slice(0, 4).join(', ')}`); console.error('release through scripts/guides-release.mjs (or stamp an edited copy with scripts/guides-queue.mjs --touch), never by hand'); process.exit(1); }
 }
 const ctx = { base, defaultLocale: cfg.defaultLocale, brand: cfg.brand, locales, allLocales: cfg.locales, categories, tools, guides, hreflangOf };
 

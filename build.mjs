@@ -119,6 +119,15 @@ async function loadGuides() {
     for (const l of g.locales) {
       if (!cfg.locales.includes(l)) throw new Error(`guide ${g.route} lists ${l}, which config/site.json does not build`);
       if (!copy[l] || !copy[l].docs[g.route]) throw new Error(`guide ${g.route} lists ${l} but src/data/guides/${l}.json has no doc for it`);
+      // Time signals are ledger data, never build output: the visible date, datePublished/dateModified and
+      // the sitemap <lastmod> all quote these two stamps, so a live row without one stops the build.
+      for (const f of ['published', 'updated']) {
+        const v = g[f] && g[f][l];
+        if (!v || Number.isNaN(Date.parse(v))) throw new Error(`guide ${g.route} (${l}) has no ${f} stamp — release it through scripts/guides-release.mjs or run scripts/guides-queue.mjs --touch`);
+        if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(v)) throw new Error(`guide ${g.route} (${l}) ${f} "${v}" is not a second-precision UTC stamp`);
+      }
+      if (Date.parse(g.updated[l]) < Date.parse(g.published[l])) throw new Error(`guide ${g.route} (${l}) was updated before it was published`);
+      if (Date.parse(g.published[l]) > Date.now()) throw new Error(`guide ${g.route} (${l}) claims publishedAt ${g.published[l]}, which is in the future`);
       (index[g.tool] = index[g.tool] || {})[l] = (index[g.tool][l] || []).concat(g);
     }
     if (!g.locales.includes(cfg.defaultLocale)) throw new Error(`guide ${g.route} skips ${cfg.defaultLocale}, so its x-default hreflang would 404`);
@@ -370,8 +379,9 @@ const today = new Date().toISOString().slice(0, 10);
 //     listed directly; 404.html is never named index.html so it is naturally excluded; _assets/ holds
 //     static slices, not pages, so it is not walked;
 //   • each <loc> is written exactly like that page's own <link rel="canonical">: owner domain, HTTPS,
-//     no www, trailing slash — and carries a build-date <lastmod>. Nothing else (no hreflang /
-//     changefreq / priority): the hreflang alternates live in each page's <head>, unchanged.
+//     no www, trailing slash. <lastmod> appears on released guide pages only, and there it is the ledger's
+//     own updatedAt — never this build's date. Nothing else (no hreflang / changefreq / priority): the
+//     hreflang alternates live in each page's <head>, unchanged.
 const walkPages = async dir => {
   const out = [];
   for (const ent of await readdir(dir, { withFileTypes: true })) {
@@ -383,14 +393,27 @@ const walkPages = async dir => {
 };
 // dist/<locale>/<path>/index.html -> "<locale>/<path>" (POSIX slashes); root index.html -> "" (dropped).
 const relDirOf = abs => abs.slice(DIST.length + 1).split(/[\\/]/).slice(0, -1).join('/');
+// Only a released guide carries a date, and it carries the stamp its ledger row recorded (updatedAt), not
+// the day this build happened to run. A tool page that never changes would otherwise be re-dated on every
+// deploy, which tells the crawler nothing and trains it to ignore <lastmod>.
+const guideDates = new Map();
+for (const g of (guides.registry ? guides.registry.guides : [])) {
+  for (const l of g.locales) guideDates.set(`${l}/${g.path}`, g.updated[l]);
+}
 const sitemapLocs = (await walkPages(DIST))
   .map(relDirOf)
   .filter(rel => rel !== '')
   .map(rel => `${base}/${rel}/`)
   .sort();
-const sitemapBody = sitemapLocs.map(loc => `  <url><loc>${escXml(loc)}</loc><lastmod>${today}</lastmod></url>`).join('\n');
+const lastmodOf = loc => guideDates.get(loc.slice(base.length + 1));   // "<locale>/<path>/" or undefined
+const dated = sitemapLocs.filter(loc => lastmodOf(loc));
+const undatedGuide = [...guideDates.keys()].filter(k => !sitemapLocs.some(loc => loc === `${base}/${k}`));
+if (undatedGuide.length) throw new Error(`registry claims ${undatedGuide.length} guide page(s) that dist/ does not have in the sitemap: ${undatedGuide.slice(0, 5).join(', ')}`);
+const sitemapBody = sitemapLocs
+  .map(loc => `  <url><loc>${escXml(loc)}</loc>${lastmodOf(loc) ? `<lastmod>${lastmodOf(loc)}</lastmod>` : ''}</url>`)
+  .join('\n');
 await write(P('dist', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapBody}\n</urlset>\n`);
-console.log(`  sitemap         dist/sitemap.xml — ${sitemapLocs.length} URLs scanned from dist/ (root + 404 + _assets excluded)`);
+console.log(`  sitemap         dist/sitemap.xml — ${sitemapLocs.length} URLs scanned from dist/ (root + 404 + _assets excluded), ${dated.length} with <lastmod> (released guides only, taken from the ledger)`);
 
 // tool changelog feed (new tools added to the registry)
 await write(P('dist', 'tools-rss.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n  <title>${cfg.brand} — new tools</title>\n  <link>${base}/en/</link>\n  <description>${cfg.productName}</description>\n${tools.slice(0, 20).map(t => `  <item><title>${escXml(dicts.en.t[t.id].title)}</title><link>${base}/en/${T.toolPath(t)}</link><description>${escXml(dicts.en.t[t.id].desc)}</description></item>`).join('\n')}\n</channel></rss>\n`);

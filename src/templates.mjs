@@ -498,12 +498,26 @@ function linkify(escaped, ctx) {
 // markers -> plain text for JSON-LD (structured data carries no HTML)
 const plain = s => String(s).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
 
+// The guide dates are rendered at BUILD time from the ledger stamp, in the page's own locale. Nothing on
+// the client computes them (no new Date() in the page), so the crawler's datePublished/dateModified and the
+// sentence a visitor reads come from the same string. The machine value also ships in <time datetime=..>.
+const DATE_FMT = {};
+const fmtDate = (iso, locale) => {
+  const f = DATE_FMT[locale] || (DATE_FMT[locale] = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }));
+  return f.format(new Date(iso));
+};
+
 export function guidePage({ cfg, dict, locale, guide }) {
   const copy = cfg.__guideCopy && cfg.__guideCopy[locale];
   if (!copy) throw new Error(`guidePage: no copy loaded for ${locale}`);
   const doc = copy.docs[guide.route];
   if (!doc) throw new Error(`guidePage: registry lists ${guide.route} for ${locale} but src/data/guides/${locale}.json has no such doc`);
   const ui = copy.ui;
+  // Both stamps are visible on the page, so both need a translated label in this locale. A missing label
+  // would print "undefined" or an English fallback — the whole point of the line is that it is not fake.
+  for (const k of ['published', 'updated']) {
+    if (!ui[k] || !String(ui[k]).trim()) throw new Error(`guidePage: src/data/guides/${locale}.json has no ui.${k} label — the date line cannot be rendered honestly`);
+  }
   const tool = cfg.__tools.find(t => t.id === guide.tool);
   if (!tool) throw new Error(`guidePage: ${guide.route} maps to tool "${guide.tool}", which is not in tools.json`);
   const toolName = (dict.t[guide.tool] && dict.t[guide.tool].title) || guide.tool;
@@ -527,18 +541,40 @@ export function guidePage({ cfg, dict, locale, guide }) {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
     itemListElement: crumb.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: `${base}/${locale}/${item.path}` }))
   };
+  // Both stamps come from the registry, which copies them from data/guides-manifest.json. A live guide
+  // without them is a broken record, and inventing "today" here would date every page on every deploy.
+  const published = guide.published && guide.published[locale];
+  const updated = guide.updated && guide.updated[locale];
+  for (const [field, v] of [['published', published], ['updated', updated]]) {
+    if (!v || Number.isNaN(Date.parse(v))) throw new Error(`guidePage: ${guide.route}|${locale} has no "${field}" stamp in src/data/guides.json — refusing to publish a page with an invented date`);
+  }
+  if (Date.parse(updated) < Date.parse(published)) throw new Error(`guidePage: ${guide.route}|${locale} was updated before it was published`);
   const howToLd = {
     '@context': 'https://schema.org', '@type': 'HowTo', name: plain(doc.h1), description: plain(doc.desc),
+    // HowTo is a CreativeWork, so it carries the publication stamps too — identical values to the article
+    // node below, because they describe the same page.
+    datePublished: published, dateModified: updated,
     step: doc.steps.map((s, i) => ({
       '@type': 'HowToStep', position: i + 1, name: plain(s.h).slice(0, 70),
       itemListElement: [{ '@type': 'HowToDirection', text: plain(s.p) }]
     }))
   };
+  // TechArticle is the page-level entity: the guide is a written explainer about the tool, and this is the
+  // node a date-aware rich result reads. headline/description are the visible <h1> and lede, verbatim.
+  const articleLd = {
+    '@context': 'https://schema.org', '@type': 'TechArticle',
+    headline: plain(doc.h1), description: plain(doc.desc), inLanguage: locale,
+    datePublished: published, dateModified: updated,
+    author: { '@type': 'Organization', name: cfg.brand, url: `${base}/${locale}/` },
+    publisher: { '@type': 'Organization', name: cfg.brand },
+    mainEntityOfPage: { '@type': 'WebPage', '@id': `${base}/${locale}/${guide.path}` },
+    url: `${base}/${locale}/${guide.path}`
+  };
   const faqLd = {
     '@context': 'https://schema.org', '@type': 'FAQPage',
     mainEntity: doc.faqs.map(f => ({ '@type': 'Question', name: plain(f.q), acceptedAnswer: { '@type': 'Answer', text: plain(f.a) } }))
   };
-  const jsonLd = [breadcrumbLd, howToLd, faqLd];
+  const jsonLd = [breadcrumbLd, articleLd, howToLd, faqLd];
 
   // Sibling guides to cross-link at the bottom: this tool's other guides first, then the same
   // category's, then the rest — 3 cards, always existing locales only (no dead cards).
@@ -555,7 +591,8 @@ export function guidePage({ cfg, dict, locale, guide }) {
   <span><b>${esc(plain(d.title))}</b><small>${esc(plain(d.desc).slice(0, 96))}</small></span>
 </a>`;
   };
-  const updatedAt = (guide.updated && guide.updated[locale]) || cfg.__guides.generated;
+  // the two visible stamps, mirroring datePublished / dateModified in the JSON-LD above
+  const stampEl = (label, iso) => `<span class="guide-stamp">${esc(label)} <time datetime="${esc(iso)}">${esc(fmtDate(iso, locale))}</time></span>`;
 
   const body = `<div class="wrap tool-layout">
   <div class="tool-main">
@@ -567,7 +604,7 @@ export function guidePage({ cfg, dict, locale, guide }) {
       <p class="guide-eyebrow">📘 ${esc(ui.guides)}</p>
       <h1>${esc(plain(doc.h1))}</h1>
       <p class="lede">${rich(doc.lede)}</p>
-      <p class="guide-meta"><span>${esc(ui.updated)} ${esc(updatedAt)}</span><span class="badge">🔒 ${esc(ui.privBadge)}</span><span class="badge">🆓 ${esc(ui.freeBadge)}</span></p>
+      <p class="guide-meta">${stampEl(ui.published, published)}${stampEl(ui.updated, updated)}<span class="badge">🔒 ${esc(ui.privBadge)}</span><span class="badge">🆓 ${esc(ui.freeBadge)}</span></p>
       <p class="hero-cta"><a class="btn big" href="${pageHref(locale, toolPath(tool))}">${esc(ui.ctaTool)} · ${esc(toolName)}</a></p>
 
       <section id="how-to">

@@ -68,8 +68,12 @@ export const TOOL_IDS = new Set(tools.map(t => t.id));
 export const toolCat = Object.fromEntries(tools.map(t => [t.id, t.cat]));
 export const SITE_LOCALES = cfg.locales;                       // what the build actually renders
 export const DEFAULT_LOCALE = cfg.defaultLocale;
+// A release stamps its time signals once, and the page, the JSON-LD and the sitemap <lastmod> all quote
+// that same string. Second precision (no milliseconds) keeps them byte-identical and W3C-parseable.
+export const isoSec = d => new Date(d).toISOString().replace(/\.\d{3}Z$/, 'Z');
 export const today = new Date().toISOString().slice(0, 10);
 export const GUIDE_BASE = 'guides';                             // /<locale>/guides/<route>/
+export const SITE_BASE = (cfg.baselineUrl || '').replace(/\/$/, '');   // owner domain, no trailing slash
 
 // --------------------------------------------------------------------------- inputs
 export function loadWorkbook(path, cands) {
@@ -115,10 +119,41 @@ export function loadMap() {
   return m;
 }
 
+// Every <route>|<lang> row carries the two time signals the pages and the sitemap publish:
+//   publishedAt  the instant that locale's row was first released (never rewritten afterwards)
+//   updatedAt    the instant its COPY last changed — equal to publishedAt until the fingerprint moves
+// Older ledgers only had "released" (a bare date) plus "releasedAt"; they are folded into the pair here so
+// every consumer (build, release, queue, gates) reads one field and no code path has to invent a date.
+// That fallback runs on LIVE rows only: "generated" is the day the copy was drafted, and a row that has not
+// shipped yet must carry null stamps, or a queued page would get a publication date it never had.
+export function normalizeTimes(entries) {
+  for (const [key, e] of Object.entries(entries)) {
+    if (typeof e !== 'object' || e === null) qfail(`ledger entry "${key}" is not an object`);
+    const live = (e.status || 'live') === 'live';
+    if (!e.publishedAt && live) {
+      e.publishedAt = e.releasedAt || (e.released ? `${e.released}T00:00:00Z` : (e.generated ? `${e.generated}T00:00:00Z` : null));
+    }
+    if (!e.publishedAt) e.publishedAt = null;
+    if (!e.updatedAt) e.updatedAt = live ? e.publishedAt : null;
+    if (e.publishedAt && Number.isNaN(Date.parse(e.publishedAt))) qfail(`ledger ${key}: publishedAt "${e.publishedAt}" is not a timestamp`);
+    if (e.updatedAt && Number.isNaN(Date.parse(e.updatedAt))) qfail(`ledger ${key}: updatedAt "${e.updatedAt}" is not a timestamp`);
+    // one format for every consumer: the page, the JSON-LD and the sitemap must be able to agree byte for byte
+    if (e.publishedAt) e.publishedAt = isoSec(e.publishedAt);
+    if (e.updatedAt) e.updatedAt = isoSec(e.updatedAt);
+    if (e.updatedAt && e.publishedAt && Date.parse(e.updatedAt) < Date.parse(e.publishedAt)) {
+      qfail(`ledger ${key}: updatedAt ${e.updatedAt} is earlier than publishedAt ${e.publishedAt}`);
+    }
+    delete e.released;
+    delete e.releasedAt;
+  }
+  return entries;
+}
+
 export function loadLedger() {
   if (!existsSync(LEDGER)) return { _note: 'Dedup ledger for the daily Guides batches. Key = "<route>|<lang>".', entries: {} };
   const j = JSON.parse(readFileSync(LEDGER, 'utf8'));
   if (!j.entries) failExit(`${LEDGER} exists but has no "entries" object — refusing to overwrite a ledger it does not understand`);
+  normalizeTimes(j.entries);
   return j;
 }
 
@@ -145,12 +180,18 @@ export function loadQueue(path = QUEUE) {
   for (const it of j.items) {
     if (!it.key || !it.publishAt) qfail(`${path}: an item is missing key/publishAt (${JSON.stringify(it).slice(0, 80)})`);
     if (Number.isNaN(Date.parse(it.publishAt))) qfail(`${path}: ${it.key} publishAt "${it.publishAt}" is not a timestamp`);
+    // a status:"live" record is the release log for a page that shipped: it must carry both stamps
+    if (it.status === 'live' && !(it.publishedAt && it.updatedAt)) qfail(`${path}: ${it.key} is marked live in the schedule with no publishedAt/updatedAt`);
+    if ((it.status || 'queued') === 'queued' && it.publishedAt) qfail(`${path}: ${it.key} is still queued but already carries publishedAt ${it.publishedAt}`);
   }
   return j;
 }
-const QNOTE = 'Release schedule for the Guides pipeline. Written by scripts/build-guides.mjs (claim), '
-  + 'scripts/guides-queue.mjs (edit) and scripts/guides-release.mjs (promote). Do not hand-edit publishAt '
-  + 'without running `npm run guides:queue` afterwards: the list is chained, one change moves the rest.';
+const QNOTE = 'Release schedule + release log for the Guides pipeline. status "queued" items are the waiting '
+  + 'list (one random 20-60 min slot each); a page guides-release.mjs promoted stays in the list as a '
+  + 'status "live" record with its slot, publishedAt and updatedAt, so this file alone answers "when did each '
+  + 'guide actually go out". Written by scripts/build-guides.mjs (claim), scripts/guides-queue.mjs (edit) and '
+  + 'scripts/guides-release.mjs (promote). Do not hand-edit publishAt without running `npm run guides:queue` '
+  + 'afterwards: the list is chained, one change moves the rest.';
 export function saveQueue(q) {
   q._note = q._note || QNOTE;
   q.updated = today;
@@ -171,8 +212,8 @@ export function chainSchedule(items, { from = Date.now(), retime = false, anchor
   items.forEach((it, i) => {
     if (!Number.isInteger(it.intervalMin) || it.intervalMin < GAP.min || it.intervalMin > GAP.max) it.intervalMin = randGap();
     if (retime || !it.publishAt) {
-      if (anchorFirst && i === 0) it.publishAt = new Date(from).toISOString();
-      else { t += it.intervalMin * 60000; it.publishAt = new Date(t).toISOString(); }
+      if (anchorFirst && i === 0) it.publishAt = isoSec(from);
+      else { t += it.intervalMin * 60000; it.publishAt = isoSec(t); }
     } else t = Math.max(t, Date.parse(it.publishAt));
   });
   return items;
@@ -183,7 +224,7 @@ export const dueItems = (q, now = Date.now()) => q.items
 // Append fresh claims after the last scheduled item, so two batches in one day do not overlap.
 export function enqueueItems(q, entries, { now = Date.now(), anchorFirst = false } = {}) {
   const queued = q.items.filter(i => (i.status || 'queued') === 'queued');
-  const base = queued.length ? Math.max(now, Date.parse(queued[queued.length - 1].publishAt)) : now;
+  const base = queued.length ? Math.max(now, ...queued.map(i => Date.parse(i.publishAt))) : now;
   // Within one route the default locale is booked first: x-default points at /en/, so a guide whose en row
   // is still queued may not ship in de/es/fr (src/templates.mjs layout() throws on exactly that). Ordering
   // here means the schedule rarely needs a release-time skip. sort() is stable, so routes keep their order.
@@ -191,13 +232,16 @@ export function enqueueItems(q, entries, { now = Date.now(), anchorFirst = false
   const ordered = [...entries].sort((a, b) => (a.route === b.route ? firstOf(a) - firstOf(b) : 0));
   const tail = [];
   for (const e of ordered) {
-    if (q.items.some(i => i.key === e.key && (i.status || 'queued') === 'queued')) {
+    if (q.items.some(i => i.key === e.key && i.status === 'live')) {
+      qfail(`${e.key} is already in the release log — a re-translation updates updatedAt (node scripts/guides-queue.mjs --touch), it does not put a live page back on the schedule`);
+    }
+    if (queued.some(i => i.key === e.key)) {
       qfail(`queue already holds ${e.key} — a claim cannot be scheduled twice (delete it with: node scripts/guides-queue.mjs --cancel ${e.key})`);
     }
     tail.push({
       key: e.key, route: e.route, lang: e.lang, tool: e.tool, cat: e.cat, priority: e.priority,
-      guide_url: e.guide_url, fingerprint: e.fingerprint, status: 'queued',
-      queuedAt: new Date(now).toISOString(), intervalMin: randGap(), publishAt: null
+      guide_url: e.guide_url, fingerprint: e.fingerprint, status: 'queued', publishedAt: null, updatedAt: null,
+      queuedAt: isoSec(now), intervalMin: randGap(), publishAt: null
     });
   }
   chainSchedule(tail, { from: base, anchorFirst });
@@ -217,6 +261,12 @@ export function buildRegistry({ ledger, map, rowBySlug = null, copy = null, day 
     const route = key.split('|')[0];
     (byRoute[route] = byRoute[route] || []).push(e);
   }
+  // a live row without its release stamp is a broken record, not a licence to print today's date
+  const stampOf = (e, field, route, lang) => {
+    const v = e && e[field];
+    if (!v) qfail(`ledger ${route}|${lang} is live with no "${field}" — the page would publish an invented date. Record the real one: node scripts/guides-queue.mjs --touch`);
+    return isoSec(v);
+  };
   const guides = Object.keys(byRoute).sort().map(route => {
     const m = map.routes[route];
     if (!m || m.status !== 'ready') qfail(`ledger has ${route} but _map.json says "${m ? m.status : 'absent'}" — a live guide may not point at a blocked route`);
@@ -241,9 +291,11 @@ export function buildRegistry({ ledger, map, rowBySlug = null, copy = null, day 
       priority,
       ...meta,
       locales: langs,
-      // "Updated {date}" on the page: the day that locale's row went live, straight from the ledger, so
-      // the visible date and the dedup record cannot disagree.
-      updated: Object.fromEntries(langs.map(l => [l, byRoute[route].find(e => e.lang === l).released || byRoute[route].find(e => e.lang === l).generated]))
+      // The page's visible "Updated …" line, the TechArticle/HowTo datePublished + dateModified and the
+      // sitemap <lastmod> all read these two maps, so a released page can only publish a date its ledger
+      // row really recorded. A live row without one fails here instead of shipping the build date.
+      published: Object.fromEntries(langs.map(l => [l, stampOf(byRoute[route].find(e => e.lang === l), 'publishedAt', route, l)])),
+      updated: Object.fromEntries(langs.map(l => [l, stampOf(byRoute[route].find(e => e.lang === l), 'updatedAt', route, l)]))
     };
   });
   for (const g of guides) {
@@ -501,7 +553,16 @@ function main() {
         fingerprint: sum,
         guide_url: `/${l}/${GUIDE_BASE}/${x.slug}/`
       };
-      if (entry.status === 'live') entry.released = prev.released || today;
+      if (entry.status === 'live') {
+        // A row that was already live keeps its original publication instant; only a COPY change (the
+        // fingerprint moved) bumps updatedAt. A batch run must never re-date a page it did not change.
+        entry.publishedAt = prev.publishedAt || isoSec(now);
+        const moved = !!prev.fingerprint && prev.fingerprint !== sum;
+        entry.updatedAt = moved ? isoSec(now) : (prev.updatedAt || entry.publishedAt);
+      } else {
+        entry.publishedAt = prev.publishedAt || null;
+        entry.updatedAt = prev.updatedAt || null;
+      }
       ledger.entries[key] = entry;
       claimed.push({ key, ...entry });
     }

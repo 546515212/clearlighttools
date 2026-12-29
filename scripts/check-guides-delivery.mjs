@@ -9,24 +9,37 @@
 // Proves, on the BUILT dist/ artifacts: every internal href/src/LD URL on a guide page resolves to a
 // built file (no dead link anywhere, not only in the card grids), no guide <title>/<h1> collides with
 // any other built page, no guide anchor text is a button label lifted off the tool page (R-02), every
-// JSON-LD block parses with its typed fields filled and in sync with the visible page, the sitemap
-// carries exactly the claimed guide URLs with <lastmod>, registry == ledger, and the tool pages mount
-// the guides block for exactly the tool×locale pairs the registry claims.
+// JSON-LD block parses with its typed fields filled and in sync with the visible page, the four guide
+// schema blocks (BreadcrumbList/TechArticle/HowTo/FAQPage) all carry the SAME published + modified stamps
+// as the ledger row and as the visible <time> line, the sitemap carries exactly the released guide URLs
+// and dates only those, registry == ledger, and the tool pages mount the guides block for exactly the
+// tool×locale pairs the registry claims.
+//
+// The date rules exist because a date is a ranking signal AND a promise to the reader: build.mjs has no
+// code path that stamps a page with the build date, so anything here that smells of "today" is a bug —
+// a publishedAt in the future, a lastmod that is not the ledger's updatedAt, or a non-guide URL that
+// picked up a date.
 //
 // And it proves the schedule is real, not decorative (Q1-Q6 in judgeQueue below): a row whose status is
-// "queued" or "held" must have NO page on disk and NO sitemap entry, a "live" row must have both, the
-// ledger and data/publish-queue.json must agree one-to-one, and every booked gap must be inside 20-60.
+// "queued" or "held" must have NO page on disk and NO sitemap entry, a "live" row must have both plus its
+// two stamps, the ledger and data/publish-queue.json must agree one-to-one, and every booked gap must be
+// inside 20-60.
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './lib-node.mjs';
-import { GAP } from './build-guides.mjs';
+import { GAP, normalizeTimes } from './build-guides.mjs';
 
 process.chdir(ROOT);   // every path below is repo-relative on purpose
 
 const cfg = JSON.parse(await readFile('config/site.json', 'utf8'));
 const tools = JSON.parse(await readFile('src/data/tools.json', 'utf8'));
 const rel = p => String(p).replace(/\\/g, '/').replace(/^.*\/(?=data\/|src\/)/, '');
+// Every date the site publishes — page, JSON-LD, sitemap, ledger — uses this one shape, so the four can be
+// compared as strings instead of re-parsed and re-serialised (which is how a build date sneaks back in).
+// Declared above the --selftest exit below: the queue rules read it, and a `const` lower down is still in
+// its temporal dead zone when the selftest runs.
+const ISO_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 // The queue rules are pure, so they can be proved without a build. `--selftest` must therefore run before
 // the dist/ guards below: demanding a finished build to test arithmetic would be backwards.
 if (process.argv.includes('--selftest')) process.exit(selftestQueue() ? 0 : 1);
@@ -38,6 +51,9 @@ const reg = JSON.parse(await readFile('src/data/guides.json', 'utf8'));
 const ledger = existsSync('data/guides-manifest.json')
   ? JSON.parse(await readFile('data/guides-manifest.json', 'utf8'))
   : { entries: {}, _missing: true };
+// normalizeTimes is the ledger's own migration: an older file with "released"/"releasedAt" reads as the
+// publishedAt/updatedAt pair every check below expects, instead of the gate inventing a date to compare.
+if (!ledger._missing) normalizeTimes(ledger.entries || {});
 const BASE = String(cfg.baselineUrl).replace(/\/$/, '');
 const toolById = new Map(tools.map(t => [t.id, t]));
 const distFiles = new Set();
@@ -109,9 +125,11 @@ for (const g of reg.guides) {
     // ---- JSON-LD ----
     const blocks = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     const types = [];
+    const ldBy = {};
     for (const b of blocks) {
       let o; try { o = JSON.parse(b[1]); } catch (e) { ldFail.push(`${where}: LD parse error ${e.message}`); continue; }
       types.push(o['@type']);
+      ldBy[o['@type']] = o;
       if (o['@type'] === 'HowTo') {
         if (!String(o.name || '').trim()) ldFail.push(`${where}: HowTo name empty`);
         if (o.description !== undefined && !String(o.description).trim()) ldFail.push(`${where}: HowTo description empty`);
@@ -144,14 +162,43 @@ for (const g of reg.guides) {
       }
       for (const u of JSON.stringify(o).match(/"https?:\/\/[^"]+"/g) || []) checkHref(loc, `${where} ${o['@type']}`, u.slice(1, -1));
     }
-    for (const t of ['BreadcrumbList', 'HowTo', 'FAQPage']) if (!types.includes(t)) ldFail.push(`${where}: no ${t} block (found ${types.join(',')})`);
+    for (const t of ['BreadcrumbList', 'TechArticle', 'HowTo', 'FAQPage']) if (!types.includes(t)) ldFail.push(`${where}: no ${t} block (found ${types.join(',')})`);
+    // ---- time signals: one truth (the ledger row), four places that must show it identically ----
+    const led = ledger.entries[`${g.route}|${loc}`];
+    const want = { datePublished: led && led.publishedAt, dateModified: led && led.updatedAt };
+    const regPub = g.published && g.published[loc];
+    const regUpd = g.updated && g.updated[loc];
+    if (!regPub || !regUpd) ldFail.push(`${where}: registry has no published/updated stamp for ${loc} — the page can only ship an invented date`);
+    if (!led || !led.publishedAt || !led.updatedAt) ldFail.push(`${where}: ledger row ${g.route}|${loc} has no publishedAt/updatedAt to compare against`);
+    else if (led.publishedAt !== regPub || led.updatedAt !== regUpd) ldFail.push(`${where}: registry ${regPub}/${regUpd} does not match ledger ${led.publishedAt}/${led.updatedAt}`);
+    for (const [t, o] of Object.entries(ldBy)) {
+      if (!o.datePublished && !o.dateModified) continue;                 // BreadcrumbList/FAQPage carry none
+      for (const [field, v] of [['datePublished', o.datePublished], ['dateModified', o.dateModified]]) {
+        if (!v) { ldFail.push(`${where}: ${t} has no ${field}`); continue; }
+        if (!ISO_STAMP.test(String(v))) ldFail.push(`${where}: ${t} ${field} "${v}" is not a second-precision UTC stamp`);
+        if (Date.parse(v) > Date.now()) ldFail.push(`${where}: ${t} ${field} ${v} is in the future — nothing has been published then`);
+      }
+      if (o.datePublished && o.dateModified && Date.parse(o.dateModified) < Date.parse(o.datePublished)) ldFail.push(`${where}: ${t} dateModified precedes datePublished`);
+      if (o.datePublished && regPub && o.datePublished !== regPub) ldFail.push(`${where}: ${t} datePublished ${o.datePublished} != registry ${regPub}`);
+      if (o.dateModified && regUpd && o.dateModified !== regUpd) ldFail.push(`${where}: ${t} dateModified ${o.dateModified} != registry ${regUpd}`);
+    }
+    // The reader must see the same two instants the crawler does, in the page's own language, server-rendered.
+    const stamps = [...h.matchAll(/<span class="guide-stamp">([^<]*?)\s*<time datetime="([^"]+)">([^<]*)<\/time><\/span>/g)].map(m => ({ label: m[1].trim(), iso: m[2], text: m[3].trim() }));
+    if (stamps.length !== 2) ldFail.push(`${where}: ${stamps.length} visible date stamp(s) in .guide-meta, expected 2 (published + updated)`);
+    const seenIso = stamps.map(s => s.iso);
+    for (const [field, v] of [['published', regPub], ['updated', regUpd]]) if (v && !seenIso.includes(v)) ldFail.push(`${where}: no visible <time datetime="${v}"> for the ${field} stamp (JSON-LD says ${v}, the page shows ${seenIso.join(' / ') || 'nothing'})`);
+    for (const s of stamps) {
+      if (!s.label || !/[A-Za-zÀ-ÿ]/.test(s.label)) ldFail.push(`${where}: a date stamp has no translated label ("${s.label}")`);
+      if (!/\d/.test(s.text) || s.text === s.iso) ldFail.push(`${where}: <time> shows "${s.text}" instead of a human date for ${s.iso}`);
+      if (!ISO_STAMP.test(s.iso)) ldFail.push(`${where}: visible <time datetime="${s.iso}"> is not the second-precision UTC form the sitemap uses`);
+    }
     // ---- visible content / copy quality ----
     const body = text(h.match(/<article class="prose guide-prose">[\s\S]*?<\/article>/)[0]);
     const w = body.split(' ').length; words += w;
     const steps = (h.match(/<section id="how-to">[\s\S]*?<\/section>/)[0].match(/<li>/g) || []).length;
     const faqs = (h.match(/<details class="faq-item"/g) || []).length;
     const toolLinks = (h.match(/<article[\s\S]*?<\/article>/)[0].match(new RegExp('href="/' + loc + '/' + g.cat + '/' + g.tool + '/"', 'g')) || []).length;
-    rows.push({ route: g.route, loc, url: `/${loc}/guides/${g.route}/`, tool: g.tool, cat: g.cat, priority: g.priority, words: w, steps, faqs, toolLinks, titleCp: [...title].length, bytes: h.length, ld: types.join('+') });
+    rows.push({ route: g.route, loc, url: `/${loc}/guides/${g.route}/`, tool: g.tool, cat: g.cat, priority: g.priority, words: w, steps, faqs, toolLinks, titleCp: [...title].length, bytes: h.length, ld: types.join('+'), published: regPub, updated: regUpd });
   }
 }
 
@@ -185,22 +232,33 @@ for (const r of rows) {
 
 // ---- sitemap ----
 const sm = await readFile('dist/sitemap.xml', 'utf8');
-const smUrls = [...sm.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m => ({ loc: (m[1].match(/<loc>([^<]+)<\/loc>/) || [])[1], lastmod: (m[1].match(/<lastmod>([^<]+)<\/lastmod>/) || [])[1] }));
+const smUrls = [...sm.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m => ({ loc: (m[1].match(/<loc>([^<]+)<\/loc>/) || [])[1], lastmod: (m[1].match(/<lastmod>([^<]*)<\/lastmod>/) || [])[1] }));
 const smSet = new Set(smUrls.map(u => u.loc));
+// A released guide is the ONLY thing in this file with a date, and its date is that row's updatedAt.
+// Everything else must be dateless: a <lastmod> on a tool page means the build stamped the whole site with
+// the day it ran, which is exactly the signal a crawler learns to ignore.
 for (const r of rows) {
   const want = `${BASE}/${r.url.slice(1)}`;
-  if (!smSet.has(want)) smFail.push(`sitemap lacks ${want}`);
-  else if (!smUrls.find(u => u.loc === want).lastmod) smFail.push(`sitemap entry ${want} has no <lastmod>`);
+  const hit = smUrls.find(u => u.loc === want);
+  if (!hit) { smFail.push(`sitemap lacks ${want}`); continue; }
+  if (!hit.lastmod) { smFail.push(`sitemap entry ${want} has no <lastmod>`); continue; }
+  if (!ISO_STAMP.test(hit.lastmod)) smFail.push(`sitemap ${want} <lastmod> "${hit.lastmod}" is not the second-precision UTC stamp the ledger holds`);
+  if (hit.lastmod !== r.updated) smFail.push(`sitemap ${want} <lastmod> ${hit.lastmod} != updatedAt ${r.updated} (the page and its sitemap date must be the same instant)`);
+  const led = ledger.entries[`${r.route}|${r.loc}`];
+  if (led && hit.lastmod !== led.updatedAt) smFail.push(`sitemap ${want} <lastmod> ${hit.lastmod} != ledger updatedAt ${led.updatedAt}`);
 }
+const datedNonGuide = smUrls.filter(u => u.lastmod && !/\/guides\//.test(u.loc));
+if (datedNonGuide.length) smFail.push(`${datedNonGuide.length} non-guide URL(s) carry a <lastmod> (first: ${datedNonGuide[0].loc}) — only released guides may be dated`);
 const guideInSm = smUrls.filter(u => /\/guides\//.test(u.loc));
 if (guideInSm.length !== rows.length) smFail.push(`sitemap has ${guideInSm.length} guide URLs, registry claims ${rows.length}`);
 for (const u of guideInSm) { const m = /^https?:\/\/[^/]+\/([a-z]+)\/guides\/([^/]+)\/$/.exec(u.loc); if (!m) { smFail.push(`sitemap guide URL shape: ${u.loc}`); continue; } const g = reg.guides.find(x => x.route === m[2]); if (!g || !g.locales.includes(m[1])) smFail.push(`sitemap advertises ${u.loc}, which no registry locale claims`); }
 
-// --------------------------------------------------------------------------- queue rules Q1-Q6
+// --------------------------------------------------------------------------- queue rules Q1-Q7
 // Pure on purpose: it takes the ledger, the schedule and two lookups, so --selftest can hand it a broken
 // state and watch each rule fire. distHas takes "/<lang>/guides/<route>/" (page form), smSet holds the
-// absolute sitemap URLs. `tools` is a Set of real tool ids.
-export function judgeQueue({ ledger, queue, tools, distHas, smSet, BASE }) {
+// absolute sitemap URLs. `tools` is a Set of real tool ids. `now` only exists so a case can prove the
+// no-future-date rule without waiting for the clock.
+export function judgeQueue({ ledger, queue, tools, distHas, smSet, BASE, now = Date.now() }) {
   const bad = []; const blocked = [];
   const items = (queue && queue.items) || [];
   const byKey = new Map();
@@ -208,23 +266,48 @@ export function judgeQueue({ ledger, queue, tools, distHas, smSet, BASE }) {
   for (const it of items) {
     if (!it.key || byKey.has(it.key)) bad.push(`queue: ${it.key ? 'duplicate key' : 'blank key'} "${it.key || ''}" — one slot per <route>|<lang>`);
     byKey.set(it.key, it);
-    if (!Number.isInteger(it.intervalMin) || it.intervalMin < GAP.min || it.intervalMin > GAP.max) {
+    // The 20-60 window is a property of the waiting schedule. A release-log record keeps whatever gap it
+    // was booked with, and a migrated one may not carry one at all — inventing a number here would be
+    // fabricating history, which is the exact thing this whole change is about not doing.
+    if ((it.status || 'queued') === 'queued' && (!Number.isInteger(it.intervalMin) || it.intervalMin < GAP.min || it.intervalMin > GAP.max)) {
       bad.push(`queue ${it.key}: intervalMin ${it.intervalMin} is outside ${GAP.min}-${GAP.max} min`);
     }
     if (Number.isNaN(Date.parse(it.publishAt))) bad.push(`queue ${it.key}: publishAt "${it.publishAt}" is not a timestamp`);
     if (!ledger.entries[it.key]) bad.push(`queue ${it.key}: the ledger has no such row (an orphan slot would release a page nothing booked)`);
-    else if (statusOf(ledger.entries[it.key]) !== 'queued') bad.push(`queue ${it.key}: ledger status is "${statusOf(ledger.entries[it.key])}" but the schedule still books it`);
+    else if ((it.status || 'queued') === 'live') {
+      // The release-log half of the file must mirror the ledger, which is where the page's own dates come
+      // from; two copies of one fact that disagree is how a stale <lastmod> survives a re-translation.
+      const e = ledger.entries[it.key];
+      if (statusOf(e) !== 'live') bad.push(`queue ${it.key}: the schedule keeps a release-log record but the ledger says "${statusOf(e)}"`);
+      for (const f of ['publishedAt', 'updatedAt']) if (!it[f]) bad.push(`queue ${it.key}: marked live with no ${f} — the log does not say when the page went out`);
+      for (const f of ['publishedAt', 'updatedAt']) if (it[f] && e[f] && it[f] !== e[f]) bad.push(`queue ${it.key}: ${f} ${it[f]} disagrees with the ledger ${e[f]} (the page and the log would report different dates)`);
+    } else {
+      if (statusOf(ledger.entries[it.key]) !== 'queued') bad.push(`queue ${it.key}: ledger status is "${statusOf(ledger.entries[it.key])}" but the schedule still books it`);
+      if (it.publishedAt || it.updatedAt) bad.push(`queue ${it.key}: still queued but stamped ${it.publishedAt ? 'publishedAt ' + it.publishedAt : ''}${it.updatedAt ? ' updatedAt ' + it.updatedAt : ''} — a page that has not shipped has no publication date`);
+    }
   }
-  const sorted = [...items].sort((a, b) => Date.parse(a.publishAt) - Date.parse(b.publishAt));
+  // "no two pages in one deploy" is a rule about the waiting schedule. Release-log records are history:
+  // the forced first batch did ship 11 pages in the same second, and rewriting those stamps to look spaced
+  // out would be exactly the fabrication the other checks exist to catch.
+  const sorted = items.filter(i => (i.status || 'queued') === 'queued').sort((a, b) => Date.parse(a.publishAt) - Date.parse(b.publishAt));
   for (let i = 1; i < sorted.length; i++) {
     if (Date.parse(sorted[i].publishAt) <= Date.parse(sorted[i - 1].publishAt)) bad.push(`queue: ${sorted[i - 1].key} -> ${sorted[i].key} is not a later slot (two pages would publish together)`);
   }
   for (const [k, e] of Object.entries(ledger.entries)) {
     const st = statusOf(e);
     if (!['live', 'queued', 'held'].includes(st)) { bad.push(`ledger ${k}: unknown status "${st}"`); continue; }
-    // A row that carries no status field at all is pre-queue ledger data; demanding a release date from it
-    // would be a lie, so only an explicit "live" is held to one.
-    if (e.status === 'live' && !e.released) bad.push(`ledger ${k}: status live with no released date`);
+    // A live row is a page the world can read, so it has to say when. build.mjs refuses to substitute the
+    // build date, and this gate refuses to accept a row without the pair, so neither can a stale file.
+    if (st === 'live') {
+      if (!e.publishedAt) bad.push(`ledger ${k}: live with no publishedAt — the page would publish an invented date (record the release instant with scripts/guides-queue.mjs --touch)`);
+      if (!e.updatedAt) bad.push(`ledger ${k}: live with no updatedAt — dateModified and <lastmod> would have nothing to publish`);
+      for (const f of ['publishedAt', 'updatedAt']) {
+        if (e[f] && !ISO_STAMP.test(e[f])) bad.push(`ledger ${k}: ${f} "${e[f]}" is not a second-precision UTC stamp (the page, the JSON-LD and the sitemap all copy this string)`);
+      }
+      if (e.publishedAt && Date.parse(e.publishedAt) > now) bad.push(`ledger ${k}: publishedAt ${e.publishedAt} is in the future — nothing was published then`);
+      if (e.publishedAt && e.updatedAt && Date.parse(e.updatedAt) < Date.parse(e.publishedAt)) bad.push(`ledger ${k}: updatedAt ${e.updatedAt} precedes publishedAt ${e.publishedAt}`);
+    }
+    if (st !== 'live' && (e.publishedAt || e.updatedAt)) bad.push(`ledger ${k}: status "${st}" but carries ${e.publishedAt ? 'publishedAt ' + e.publishedAt : ''}${e.updatedAt ? ' updatedAt ' + e.updatedAt : ''} — an unreleased row must be dateless`);
     const page = `/${e.lang}/guides/${e.route}/`;
     const built = distHas(page);
     const samed = smSet.has(`${BASE}${page}`);
@@ -255,18 +338,20 @@ const qJudge = judgeQueue({
 // state produced findings, the rules would be noise rather than a gate.
 function selftestQueue() {
   const B = 'https://clearlighttools.com';
-  const live = { status: 'live', released: '2026-12-28', lang: 'en', route: 'a', tool: 'merge-pdf', fingerprint: 'a'.repeat(12) };
-  const queued = { status: 'queued', lang: 'de', route: 'a', tool: 'merge-pdf', fingerprint: 'b'.repeat(12) };
-  const held = { status: 'held', lang: 'en', route: 'b', tool: 'merge-pdf', fingerprint: 'c'.repeat(12) };
-  const legacy = { lang: 'en', route: 'c', tool: 'merge-pdf', fingerprint: 'd'.repeat(12) };       // pre-queue row
+  const NOW = Date.parse('2026-12-29T12:00:00Z');
+  const live = { status: 'live', lang: 'en', route: 'a', tool: 'merge-pdf', fingerprint: 'a'.repeat(12), publishedAt: '2026-12-28T09:15:00Z', updatedAt: '2026-12-28T09:15:00Z' };
+  const queued = { status: 'queued', lang: 'de', route: 'a', tool: 'merge-pdf', fingerprint: 'b'.repeat(12), publishedAt: null, updatedAt: null };
+  const held = { status: 'held', lang: 'en', route: 'b', tool: 'merge-pdf', fingerprint: 'c'.repeat(12), publishedAt: null, updatedAt: null };
+  const legacy = { lang: 'en', route: 'c', tool: 'merge-pdf', fingerprint: 'd'.repeat(12), publishedAt: '2026-12-27T08:00:00Z', updatedAt: '2026-12-27T08:00:00Z' };   // pre-queue row, post-migration
   const ledger = () => ({ entries: { 'a|en': { ...live }, 'a|de': { ...queued }, 'b|en': { ...held } } });
   const queue = () => ({ items: [{ key: 'a|de', intervalMin: 40, publishAt: '2026-12-29T03:00:00.000Z' }] });
   const builtPages = () => new Set(['/en/guides/a/']);
   const smUrls = () => new Set([B + '/en/guides/a/']);
   const run = (o = {}) => judgeQueue({
     ledger: o.ledger || ledger(), queue: o.queue || queue(), tools: o.tools || new Set(['merge-pdf']),
-    distHas: o.distHas || (p => (o.pages || builtPages()).has(p)), smSet: o.smSet || (o.sm || smUrls()), BASE: B
+    distHas: o.distHas || (p => (o.pages || builtPages()).has(p)), smSet: o.smSet || (o.sm || smUrls()), BASE: B, now: o.now || NOW
   });
+  const count = (r, re) => r.bad.filter(s => re.test(s)).length;
   const cases = [
     ['clean ledger + clean schedule reports nothing', () => run().bad.length === 0 && run().blocked.length === 0, 'a correct state must pass'],
     ['a queued page must not be built', () => run({ pages: new Set(['/en/guides/a/', '/de/guides/a/']) }).bad.some(s => /status "queued".*built/.test(s)), 'Q6'],
@@ -289,16 +374,42 @@ function selftestQueue() {
       queue: { items: [...queue().items, { key: 'b|en', intervalMin: 30, publishAt: '2026-12-29T04:00:00.000Z' }] }
     }).bad.some(s => /status "live"|still books it|queued with no slot/.test(s)) === false, 'the valid re-book must not be flagged'],
     ['an unknown status is refused', () => run({ ledger: { entries: { 'a|en': { ...live, status: 'published' } } } }).bad.some(s => /unknown status/.test(s)), 'Q1'],
-    ['an explicit live row needs its released date, a legacy row does not', () => {
-      const noDate = run({ ledger: { entries: { 'a|en': { ...live, released: undefined } } }, queue: { items: [] } }).bad.filter(s => /no released date/.test(s)).length;
-      const legacyOk = run({ ledger: { entries: { 'c|en': legacy } }, queue: { items: [] }, pages: new Set(['/en/guides/c/']), sm: new Set([B + '/en/guides/c/']) });
-      return noDate === 1 && legacyOk.bad.length === 0;
+    ['a live row needs both stamps, in the shape the pages publish', () => {
+      const noPub = run({ ledger: { entries: { 'a|en': { ...live, publishedAt: undefined, updatedAt: undefined } } } });
+      const noUpd = run({ ledger: { entries: { 'a|en': { ...live, updatedAt: undefined } } } });
+      const dayOnly = run({ ledger: { entries: { 'a|en': { ...live, publishedAt: '2026-12-28', updatedAt: '2026-12-28' } } } });
+      return count(noPub, /live with no publishedAt/) === 1 && count(noPub, /live with no updatedAt/) === 1
+        && count(noUpd, /live with no updatedAt/) === 1 && count(noUpd, /no publishedAt/) === 0
+        && count(dayOnly, /not a second-precision UTC stamp/) === 2;
+    }, 'D1/D2'],
+    ['a date cannot be in the future or run backwards', () => {
+      const future = run({ ledger: { entries: { 'a|en': { ...live, publishedAt: '2027-06-01T00:00:00Z', updatedAt: '2027-06-01T00:00:00Z' } } } });
+      const back = run({ ledger: { entries: { 'a|en': { ...live, publishedAt: '2026-12-28T09:15:00Z', updatedAt: '2026-12-27T09:15:00Z' } } } });
+      return count(future, /is in the future/) === 1 && count(back, /precedes publishedAt/) === 1;
+    }, 'D3/D4'],
+    ['an unreleased row must be dateless, in the ledger and in the schedule', () => {
+      const led = run({ ledger: { entries: { 'a|en': { ...live }, 'a|de': { ...queued, publishedAt: '2026-12-29T09:00:00Z', updatedAt: '2026-12-29T09:00:00Z' } } } });
+      const q = run({ queue: { items: [{ key: 'a|de', intervalMin: 40, publishAt: '2026-12-29T03:00:00.000Z', publishedAt: '2026-12-29T09:00:00Z' }] } });
+      return count(led, /unreleased row must be dateless/) === 1 && count(q, /still queued but stamped/) === 1;
+    }, 'D5'],
+    ['the release log must mirror the ledger exactly', () => {
+      const ok = { key: 'a|en', status: 'live', intervalMin: 30, publishAt: '2026-12-28T09:00:00Z', publishedAt: live.publishedAt, updatedAt: live.updatedAt };
+      const clean = run({ queue: { items: [queue().items[0], ok] } });
+      const drift = run({ queue: { items: [queue().items[0], { ...ok, updatedAt: '2026-12-29T07:30:00Z' }] } });
+      const unlive = run({ queue: { items: [queue().items[0], { ...ok, publishedAt: undefined, updatedAt: undefined }] } });
+      return count(clean, /disagrees with the ledger|marked live with no/) === 0
+        && count(drift, /updatedAt .* disagrees with the ledger/) === 1
+        && count(unlive, /marked live with no publishedAt/) === 1 && count(unlive, /marked live with no updatedAt/) === 1;
+    }, 'D6'],
+    ['a migrated pre-queue row is judged on its stamps, not on the old field', () => {
+      const r = run({ ledger: { entries: { 'c|en': legacy } }, queue: { items: [] }, pages: new Set(['/en/guides/c/']), sm: new Set([B + '/en/guides/c/']) });
+      return r.bad.length === 0;
     }, 'Q1 exemption'],
     ['a dead tool id on a scheduled page is reported as unreleasable', () => run({ tools: new Set(['other-tool']) }).blocked.some(s => /not in src\/data\/tools\.json/.test(s)), 'Q7'],
     ['a locale the site does not build is reported', () => run({ ledger: { entries: { 'a|th': { ...queued, lang: 'th' } } }, queue: { items: [{ key: 'a|th', intervalMin: 30, publishAt: '2026-12-29T03:00:00.000Z' }] }, pages: new Set(['/en/guides/a/']), sm: new Set([B + '/en/guides/a/']) }).blocked.some(s => /not built by config\/site\.json/.test(s)), 'Q7'],
   ];
   const fails = cases.filter(([name, fn]) => { try { return !fn(); } catch (e) { console.log(`  FAIL ${name}: ${e.message}`); return true; } });
-  console.log(`  queue selftest ${fails.length ? 'FAIL' : 'ok'} — ${cases.length - fails.length}/${cases.length} cases (built-vs-scheduled agreement, ${GAP.min}-${GAP.max} min window, orphan slots, unreleasable rows)`);
+  console.log(`  queue selftest ${fails.length ? 'FAIL' : 'ok'} — ${cases.length - fails.length}/${cases.length} cases (built-vs-scheduled agreement, ${GAP.min}-${GAP.max} min window, orphan slots, unreleasable rows, release stamps)`);
   for (const [name] of fails) console.log('  FAIL ' + name);
   return fails.length === 0;
 }
@@ -361,13 +472,15 @@ console.log(bad ? `\n${bad} delivery finding(s)` : '\nDELIVERY CHECKS PASS — n
 // workbook backfill: one row per LEDGER entry, ready to paste into Keywords_Master. Publish_Status tells
 // the owner what the pipeline actually did — Queued is booked and copy-validated but not public yet, Live
 // is built and sitemapped (and carries its word count), Held was taken off the schedule on purpose.
+// Published_At / Updated_At are copied verbatim from the ledger, i.e. they are the exact strings the page's
+// JSON-LD and the sitemap <lastmod> publish, so the workbook can never drift from what shipped.
 if (!process.argv.includes('--csv=0')) {
   const wordsBy = new Map(rows.map(r => [`${r.route}|${r.loc}`, r.words]));
   const stateOf = e => e.status === 'queued' ? 'Queued' : e.status === 'held' ? 'Held' : 'Live';
-  const csv = ['Lang,Guide_Route_EN_url,Guide_URL,Tool_Slug,Priority,Fingerprint,Generated,ContentWords,Publish_Status']
+  const csv = ['Lang,Guide_Route_EN_url,Guide_URL,Tool_Slug,Priority,Fingerprint,Generated,Published_At,Updated_At,ContentWords,Publish_Status']
     .concat(Object.entries(ledger.entries).map(([k, e]) => {
       const w = wordsBy.get(k);
-      return `${e.lang},${e.route}/,${e.guide_url},${e.tool_slug || e.tool},${e.priority || ''},${e.fingerprint},${e.generated},${w === undefined ? '' : w},${stateOf(e)}`;
+      return `${e.lang},${e.route}/,${e.guide_url},${e.tool_slug || e.tool},${e.priority || ''},${e.fingerprint},${e.generated},${e.publishedAt || ''},${e.updatedAt || ''},${w === undefined ? '' : w},${stateOf(e)}`;
     })).join('\n') + '\n';
   await writeFile('data/guides-backfill.csv', csv, 'utf8');
   const cnt = Object.values(ledger.entries).reduce((m, e) => { const s = stateOf(e); m[s] = (m[s] || 0) + 1; return m; }, {});
