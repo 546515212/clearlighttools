@@ -1,4 +1,4 @@
-# ClearLight Tools — a 78-tool browser toolbox in 13 languages
+# ClearLight Tools — an 80-tool browser toolbox in 13 languages
 
 Static site: PDF, image/audio, text/code and calculator tools that all run **in the visitor's
 browser**. No uploads, no backend, no user data. Ads (Google AdSense) hold their slots in the
@@ -14,7 +14,7 @@ npm run dev        # build + serve on http://localhost:5173
 Then open <http://localhost:5173/en/pdf/compress-pdf/> and try something. `npm test` equivalent is
 `npm run check` — build, translation gaps, six static checks (imports, label collisions, fullwidth
 punctuation, cross-locale title leaks, widget-label survival, the routing table), byte-checked
-fixtures and a headless smoke of all 78 tools. Each check carries a `--selftest` that proves it can
+fixtures and a headless smoke of all 80 tools. Each check carries a `--selftest` that proves it can
 still fail. The real browser sweep that feeds files through each tool is `npm run report`; both are
 described in [docs/TESTING.md](docs/TESTING.md).
 
@@ -22,7 +22,7 @@ described in [docs/TESTING.md](docs/TESTING.md).
 
 ```
 config/site.json          brand, locales, country table (consent only), ad slots, consent
-src/data/tools.json       the 78 tools: id, category, hot flag, vendor libs needed, keywords
+src/data/tools.json       the 80 tools: id, category, hot flag, vendor libs needed, keywords
 src/data/categories.json  the six categories and their copy
 src/scripts/lib.js        shared widget helpers (fields, drop zone, run(), download, loadLib…)
 src/scripts/runtime.js    what runs on every page: manual language menu, dictionary, mount the tool
@@ -31,10 +31,12 @@ src/templates.mjs         home, category, tool, legal and 404 page templates
 src/locales/              <lang>.json chrome, <lang>.tools.json tool copy, titles.json headlines
 src/styles/site.css       the whole stylesheet
 vendor/                   pdf-lib, pdf.js, jszip, qrcode-generator, gifenc, marked
-build.mjs                 generator → dist/ (1198 pages + sitemap.xml + robots + llms.txt; ads.txt only
-                          once config/site.json has a real ads.clientId)
+build.mjs                 generator → dist/ (1223 pages: tool, category, legal, guide — plus
+                          sitemap.xml + robots + llms.txt; ads.txt only once config/site.json has
+                          a real ads.clientId)
 dev-server.mjs            local static server + /api/geo stand-in + test-only routes
-scripts/                  fixtures, smoke test, translation report, browser sweep
+scripts/                  fixtures, smoke test, translation report, browser sweep, guides pipeline
+                          (build-guides / guides-queue / guides-release / check-guides-delivery)
 docs/                     DEPLOY.md · TESTING.md
 api/geo.js                Vercel function: visitor country from the platform header
 functions/api/geo.js      the same contract for Cloudflare Pages
@@ -62,15 +64,106 @@ Locales: en (default), zh, es, fr, de, pt, ja, ko, ru, vi, ms, id, hi.
 
 | category | count | examples |
 |---|---|---|
-| PDF | 11 | compress, merge, split, rotate, watermark, pdf→jpg, pdf→text, images→pdf, html→pdf, page numbers, invoice |
+| PDF | 12 | compress (pdf + word), merge, split, rotate, watermark, pdf→jpg, pdf→text, images→pdf, html→pdf, page numbers, invoice |
 | Image | 14 | compress, convert, resize, base64 both ways, QR, favicon, colour picker, gif, contrast, signature, ID photo, mosaic, grid split |
 | Audio | 10 | trim, join, convert, volume, reverse, speed, pitch, equalizer, voice recorder, sound level meter |
 | Video | 5 | compress, screen recorder, webcam recorder, camera/mic test, teleprompter |
 | Text / code | 22 | word count, case, json, csv→json, markdown, hash, uuid, regex, diff, speech, encrypt, css |
-| Calculators | 16 | percentage, BMI, age, dates, loan, discount, units, colour, calories, timestamp, world clock, pomodoro |
+| Calculators | 17 | percentage, BMI, age, dates, loan, discount, units, colour, currency, calories, timestamp, shoe size, world clock, pomodoro, random pick |
 
 Every one of them reads files with the local vendor library and hands back a blob. Nothing is
 posted anywhere except to `/_sources/` in your own browser.
+
+## Guide pages
+
+Long-form "how to do X with Y" pages that point at a tool. They are the only part of the site that
+arrives over time instead of all at once, and the schedule is data, not a cron memory: 13 pages live
+across 9 routes × 4 built locales (`en de es fr`), 27 waiting for their slot.
+
+```
+src/data/guides/_map.json        audited workbook route -> tool id, status per route (25 routes)
+src/data/guides/<locale>.json    the copy: title, intro, steps, faqs, notes (4 locales)
+src/data/guides.json             the registry build.mjs turns into pages  ← status "live" rows only
+data/guides-manifest.json        the ledger: one <route>|<lang> row, dedup truth + publishedAt/updatedAt
+data/publish-queue.json          the schedule and the release log
+scripts/build-guides.mjs         claim rows from the keyword pool → ledger + queue + registry
+scripts/guides-queue.mjs         the schedule table: --retime, --adopt, --cancel/--resume, --touch
+scripts/guides-release.mjs       promote ONE due page, build, verify, optionally commit + push
+scripts/check-guides-delivery.mjs the gate: dead links, dup title/h1, JSON-LD, sitemap, ledger == registry
+```
+
+### Daily cadence
+
+| when | command | what it does |
+|---|---|---|
+| once a day | `npm run guides:daily-refill` | claims the next 10 Pending keywords (P0 → P1 → P2) and books their slots 20–60 min apart; skips when the queue already holds ≥ 10 waiting pages or when today's batch is claimed |
+| every 15–20 min | `npm run guides:release` | releases one page whose `publishAt` has passed; if none is due it prints a line and exits |
+| after either | `npm run guides:verify` | rebuilds and runs the delivery gate |
+| before a push | `npm run guides:selftest` | the four selftest bundles (6 + 12 + 5 + 20 sabotage cases) |
+
+The refill is a normal scan with two extra rules, so reading it takes one command: `--threshold 10`
+is the queue buffer (raise it to keep more pages staged, `--always` ignores it), `--count 10` is the
+batch size, `--force-day` re-claims on a day that already has a batch. Only a pass that actually
+claimed something consumes the day — fill copy at noon and the next run picks it up.
+
+Two ways to run it. Look at the diff first, then release by hand:
+
+```
+npm run guides:daily-refill          # claims, or prints why it skipped + the last review list
+node scripts/guides-queue.mjs        # the 排期表: what is queued, when, how far apart
+node scripts/build-guides.mjs --refill --always --dry-run   # rebuild the to-do list on demand
+```
+
+A full queue is the usual state, and a skipped scan still prints the to-do list from
+`data/guides-review.json`, so the daily glance never depends on whether the gate fired.
+
+Or let the OS drive both ends. `guides-release` is idempotent and lock-guarded, so a scheduler that
+fires while the laptop was asleep just catches up:
+
+```
+# cron / launchd — one release every 20 minutes, one refill a day
+*/20 * * * *  cd /path/to/repo && npm run guides:release
+15 9 * * *   cd /path/to/repo && npm run guides:daily-refill
+
+# Windows Task Scheduler (an admin shell, one time each)
+schtasks /Create /SC DAILY /ST 09:15 /TN guides-refill /TR "cmd /c cd /d E:\repo && npm run guides:daily-refill"
+schtasks /Create /SC MINUTE /MO 20   /TN guides-release /TR "cmd /c cd /d E:\repo && npm run guides:release"
+```
+
+`--push` on the release command commits exactly three files — `src/data/guides.json`,
+`data/guides-manifest.json`, `data/publish-queue.json` — and pushes `HEAD:main`. Copy files
+(`src/data/guides/<locale>.json`) are never swept in, so authored text stays a deliberate commit. The
+token comes from `GUIDES_PUSH_TOKEN` for that one invocation, is masked in every line, and is never
+written to `.git/config` or committed. The repo has no `origin` by design — pushing is always an
+explicit, single-use URL.
+
+### Two guards worth knowing
+
+**A row is claimed per locale, and an untranslated placeholder is refused.** If the French doc is
+byte-identical to the English one it is not queued and not labelled "missing": it is reported as an
+untranslated placeholder, because publishing English under `hreflang="fr"` and a `/fr/` URL is worse
+than not shipping it. A route whose weak locale is `en` cannot ship its translations either — the
+default-locale row goes live first, since `x-default` points at `/en/`.
+
+**Published timestamps are write-once.** `publishedAt` never moves; `updatedAt` moves only where the
+copy hash actually changed (`guides-queue --touch`). Rebooking the queue touches waiting slots only,
+so a `--retime` cannot quietly refresh 13 live pages and hand Google a site-wide date bump.
+
+### Local files that stay out of git
+
+`data/guides-roadmap.json`, `data/guides-review.json` and `data/guides-refill.json` are gitignored.
+The first is a snapshot of the owner's keyword workbook (`--export-roadmap` writes it once, so the
+daily loop still runs while the `.xlsx` is away — every run prints which pool it read and how old the
+snapshot is); the second is the authoring to-do list; the third is today's marker. The workbook and
+the machine path it sits on have no business in a public repo, so no path to it is ever stored — each
+run resolves it from `--xlsx`, `$GUIDES_XLSX`, then the repo and the home-directory candidates.
+
+`data/guides-review.json` is the output that matters when the pool has nothing claimable — which is
+the normal state between authoring passes. Right now it says: 11 routes need copy written into
+`src/data/guides/<locale>.json` under `docs["<slug>"]` (the exact file and key per missing locale),
+74 `Tool_Slug` values still need auditing into `_map.json`, and 4 routes stay off the site (3 with no
+matching tool, 1 whose browser behaviour is unverified). Refill prints the same list rather than
+reporting "0 claimed" and nothing else.
 
 ## Before you go live
 
@@ -92,18 +185,27 @@ consent requirement. Verify with [docs/TESTING.md](docs/TESTING.md) before publi
 
 ## Status
 
-Working and tested locally: all 78 tools implemented, 1198 pages building across 13 locales, the
+Working and tested locally: all 80 tools implemented, 1223 pages building across 13 locales, the
 root / fixed to the English home /en/ (manual language switching only — no IP / browser / cookie
 guess), ads off by default behind ENABLE_ADS (no placeholder boxes), and all 13 locales fully
 translated (chrome, tool copy, widget labels and SEO). The full `npm run check` chain — build,
 translation parity, the SEO gates (`check:tkd`, `check:toolseo`, `check:seotags`, `check:serp`),
 fixtures, and the headless smoke + per-locale mounts — exits 0.
 
+The guides pipeline is live on the site and drips on its own: 13 pages released, 27 booked, one
+claimable batch a day (`npm run guides:daily-refill`) and one release per 20 minutes
+(`npm run guides:release`).
+
 Still open, deliberately:
 
 - **AdSense ids** — ads ship off (`ads.enabled: false`, the ENABLE_ADS switch). `ads.clientId` and the
   per-unit `ads.slotIds` stay empty until AdSense approves the site; until then no ad DOM renders at all.
-- **No git repository yet** — this tree has never been committed or pushed.
+- **No `origin` remote, on purpose** — the tree is committed and published to Cloudflare Pages
+  (`https://clearlighttools.com`), but a push is always an explicit one-time
+  `https://<token>@github.com/…` URL, so the credential never reaches `.git/config` or a commit.
+- **Guides authoring backlog** — the pool only yields what has copy. `data/guides-review.json`
+  currently names 11 routes needing locale copy and 74 `Tool_Slug` values to audit into `_map.json`;
+  the daily refill runs clean either way and prints that list instead of "0 claimed".
 - **compress-video** is implemented but untested: there is no video fixture.
 - **html-to-pdf** works, but its final step is the browser print dialog, which no script can
   press. The automated sweep checks the preview render only.

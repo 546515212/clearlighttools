@@ -16,8 +16,10 @@
 //   4. the locale is one the site actually builds (config/site.json -> locales).
 //
 // Anything that fails 2-4 is printed in the mapping-diff list ("映射差异清单") as blocked /
-// browser-uncertain / copy-pending / not-a-built-locale and never half-built. Machine-filled English
-// placeholders for a missing translation are the failure mode this script is designed to refuse.
+// browser-uncertain / copy-pending / copy-partial / not-a-built-locale and never half-built. Machine-filled
+// English placeholders for a missing translation are the failure mode this script is designed to refuse, and
+// two guards back that promise: a locale only enters a batch if src/data/guides/<locale>.json carries its
+// own doc, and a non-default doc whose fingerprint equals the default locale's is deferred as untranslated.
 //
 //   node scripts/build-guides.mjs --dry-run                 what would be claimed today, no writes
 //   node scripts/build-guides.mjs                           claim the batch, write registry + ledger
@@ -27,29 +29,66 @@
 //   node scripts/build-guides.mjs --map-only                just print the workbook <-> repo diff
 //   node scripts/build-guides.mjs --force                   re-claim rows already in the ledger
 //
+// The daily closed loop (npm run guides:daily-refill) is the same scan with two extra rules and one output:
+//
+//   node scripts/build-guides.mjs --refill [--threshold 10] [--count 10] [--always] [--force-day]
+//
+//   * it skips unless data/publish-queue.json holds fewer than --threshold status "queued" pages, and unless
+//     today's batch has not been claimed already (data/guides-refill.json); a pass that claimed nothing does
+//     not consume the day, so a human filling copy at noon is picked up by the next run;
+//   * it orders the pool P0 -> P1 -> P2 instead of filtering to one priority, and queues per locale: a route
+//     whose French copy is thin still ships en/de/es and lands in the partial list;
+//   * it writes data/guides-review.json (gitignored, local): per route, either "claimed + slots", or the
+//     exact file and doc key the authoring pass must fill, or the Tool_Slug to audit into _map.json.
+//
+//   node scripts/build-guides.mjs --export-roadmap          snapshot Keywords_Master to data/guides-roadmap.json
+//   node scripts/build-guides.mjs --selftest                refill gate / placeholder guard / export / argv tests
+//
 // The workbook itself is deliberately NOT in the repo: it is the owner's keyword roadmap (and a public
-// repo is a bad place for it, or for the machine path it lives on). It is found per run as: --xlsx,
-// then $GUIDES_XLSX, then <repo>/clearlighttools-seo-keywords-master.xlsx, ~/Downloads/, ~/Desktop/, ~/.
-// With none of those present the script lists what it searched and stops — it never invents rows.
+// repo is a bad place for it, or for the machine path it lives on). It is found per run as: --xlsx <path>
+// (also accepted as --xlsx=<path>), then $GUIDES_XLSX, then <repo>/clearlighttools-seo-keywords-master.xlsx,
+// ~/Downloads/, ~/Desktop/, ~/.
+// With none of those present a run reads the local snapshot instead (and prints how old it is); with
+// neither, it lists what it searched and stops — it never invents rows.
 // ---------------------------------------------------------------------------
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, realpathSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { createHash, randomInt } from 'node:crypto';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from './lib-node.mjs';
 import { readWorkbook, toObjects } from './lib-xlsx.mjs';
 
 const argv = process.argv.slice(2);
-const opt = (n, d = null) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
+// "--count 10" and "--count=10" both read. The "=" form is a correctness fix, not sugar: with positional-only
+// parsing, "--xlsx=C:\pool\file.xlsx" matched no option and was not rejected either, so an explicit pool path
+// was silently ignored and the run claimed from whichever workbook it happened to auto-find.
+export function argOpt(list, n, d = null) {
+  const i = list.indexOf('--' + n);
+  if (i >= 0) { const v = list[i + 1]; if (v && !v.startsWith('--')) return v; }
+  const j = list.findIndex(a => a.startsWith(`--${n}=`));
+  return j >= 0 ? (list[j].slice(n.length + 3) || d) : d;
+}
+const opt = (n, d = null) => argOpt(argv, n, d);
 const flag = n => argv.includes('--' + n);
 
 const P = (...a) => join(ROOT, ...a);
+export const rel = p => String(p).replace(ROOT + sep, '').replace(ROOT + '/', '');
+// Which pool the running process actually read, so saveLedger() can write a source string that is true
+// instead of always naming the workbook (a refill off the snapshot would otherwise claim otherwise).
+export const POOL = { source: 'clearlighttools-seo-keywords-master.xlsx / Keywords_Master' };
 export const COPY_DIR = P('src', 'data', 'guides');
 export const REGISTRY = P('src', 'data', 'guides.json');
 export const LEDGER = P('data', 'guides-manifest.json');
 export const QUEUE = P('data', 'publish-queue.json');
 export const LOCK = P('data', 'guides-release.lock');
+// Three local working files for the daily loop. They are gitignored on purpose: a snapshot of the owner's
+// keyword sheet and a to-do list of routes derived from it have no business in a public repo, and the
+// release commit stages three named files only, so none of these can be swept in by accident.
+export const ROADMAP = P('data', 'guides-roadmap.json');       // export of Keywords_Master + locale/rule sheets
+export const REVIEW = P('data', 'guides-review.json');         // what the authoring pass still owes, per route
+export const REFILL_MARK = P('data', 'guides-refill.json');    // "has today's batch been claimed already"
+export const REFILL = { threshold: 10, count: 10 };            // waiting pages that keep the queue full
 // The release drip the owner asked for: one page every 20-60 minutes, never a fixed cadence.
 export const GAP = { min: 20, max: 60 };
 // The workbook is the owner's keyword roadmap; it is deliberately NOT committed (public repo, and a
@@ -95,6 +134,99 @@ export function loadWorkbook(path, cands) {
 // undefined, so check them before anything else uses them.
 const COLS = ['Category', 'Tool_Slug', 'Head_Keyword', 'Long_Tail_Keyword', 'Search_Intent',
   'Recommended_Guide_Title', 'Priority', 'Anchor_Text_EN', 'Guide_Route_EN', 'Publish_Status'];
+
+// --------------------------------------------------------------------------- the pool without the workbook
+// A daily loop may not depend on a spreadsheet that lives in ~/Downloads: the owner moves it and the cron
+// then silently stops claiming. --export-roadmap snapshots the three sheets this script reads into a local,
+// gitignored JSON; a run uses the workbook when it is reachable and the snapshot otherwise, and always
+// prints which source it read and how old that snapshot is — so a stale pool is visible, never guessed at.
+const RNOTE = 'Local snapshot of Keywords_Master / Locales_13_Langs / Qoder_Batch_Rules so the daily refill '
+  + 'can claim rows without the owner workbook. NOT committed (public repo, and this is the keyword roadmap). '
+  + 'Refresh with: node scripts/build-guides.mjs --export-roadmap';
+export function writeRoadmap(wb, path = ROADMAP, day = today, sourceName = 'workbook') {
+  const first = (wb.rows || [])[0];
+  const missing = COLS.filter(c => !(c in (first || {})));
+  // qfail, not failExit: the selftest has to be able to prove a truncated sheet is refused, and runCli()
+  // already prints a thrown GuideError as the same FATAL line the CLI path would have exited with.
+  if (missing.length) qfail(`refusing to export a sheet that is missing column(s): ${missing.join(', ')}`);
+  mkdirSync(join(path, '..'), { recursive: true });
+  writeFileSync(path, JSON.stringify({ _note: RNOTE, day, source: sourceName, rows: wb.rows, langs: wb.langs, rules: wb.rules || [] }, null, 2) + '\n', 'utf8');
+  return { path, day, rows: wb.rows.length };
+}
+export function loadRoadmap(path = ROADMAP) {
+  if (!existsSync(path)) qfail(`${path} is missing — make it while the workbook is reachable: node scripts/build-guides.mjs --export-roadmap`);
+  let j; try { j = JSON.parse(readFileSync(path, 'utf8')); } catch (e) { qfail(`${path} is not readable JSON (${e.message}) — re-export it`); }
+  if (!Array.isArray(j.rows) || !j.rows.length) qfail(`${path} has no rows — an empty pool would claim nothing and report success; re-export it`);
+  const missing = COLS.filter(c => !(c in j.rows[0]));
+  if (missing.length) qfail(`${path} export is missing column(s) ${missing.join(', ')} — the workbook header moved; re-export with --export-roadmap`);
+  if (!Array.isArray(j.langs) || !j.langs.length) qfail(`${path} export has no langs block — locale tiers would be guessed`);
+  return { rows: j.rows, langs: j.langs, rules: Array.isArray(j.rules) ? j.rules : [], day: j.day || null };
+}
+export function exportRoadmapCli(path = ROADMAP) {
+  const cands = workbookCandidates();
+  const told = opt('xlsx') || process.env.GUIDES_XLSX;
+  const x = told || cands.find(existsSync);
+  if (!x || !existsSync(x)) failExit(`--export-roadmap reads the owner workbook and none was found.\n  searched:\n    ${cands.join('\n    ')}\n  pass --xlsx <path> or set GUIDES_XLSX.`);
+  const wb = loadWorkbook(x, cands);
+  const out = writeRoadmap(wb, path, today, String(x).split(/[\\/]/).pop());
+  const pend = wb.rows.filter(r => norm(r.Publish_Status).toLowerCase() === 'pending').length;
+  console.log(`\n  wrote ${rel(out.path)}  ${out.rows} keyword row(s) (${pend} Pending), ${wb.langs.length} locale(s), ${wb.rules.length} rule(s)`);
+  console.log('  it stays out of git (.gitignore: data/guides-roadmap.json) so the public repo never sees the roadmap;');
+  console.log('  refresh it whenever the sheet changes, and the daily refill works with the workbook closed.\n');
+}
+
+// --------------------------------------------------------------------------- the daily refill gate
+// Pure, so the cron logic is testable without touching data/: at most one CLAIMING pass per day, a pass that
+// only found the queue full does not consume that day's slot, and the waiting count is what decides.
+export function judgeRefill({ mark = null, day = today, waiting, threshold = REFILL.threshold, forceDay = false, always = false } = {}) {
+  if (!Number.isInteger(threshold) || threshold < 0) return { run: false, why: `--threshold "${threshold}" is not a non-negative integer` };
+  if (!Number.isInteger(waiting) || waiting < 0) return { run: false, why: `waiting count "${waiting}" is not a non-negative integer` };
+  if (!forceDay && mark && mark.day === day && Array.isArray(mark.claimed) && mark.claimed.length) {
+    return { run: false, why: `today's batch is already claimed (${mark.claimed.length} route(s) at ${mark.at}) — --force-day claims another` };
+  }
+  if (!always && waiting >= threshold) return { run: false, why: `${waiting} page(s) are already waiting (>= threshold ${threshold}) — nothing to add` };
+  return {
+    run: true,
+    why: always && waiting >= threshold ? `--always: claiming despite ${waiting} waiting page(s)` : `${waiting} waiting page(s) is under the ${threshold}-page buffer`,
+    freshDay: !mark || mark.day !== day
+  };
+}
+// The one failure mode validateDoc cannot see on its own: the copy is complete, well-formed and link-checked,
+// it is simply the English text pasted into a de/es/fr file. Identical fingerprint to the default locale means
+// nobody translated it, so the locale is deferred to the review list instead of queued with a placeholder.
+export function judgeUntranslated({ lang, defaultLocale, sum, refSum }) {
+  if (lang === defaultLocale || !refSum) return null;
+  return sum === refSum ? `copy is byte-identical to ${defaultLocale} — an untranslated placeholder, not a translation` : null;
+}
+// The authoring to-do list, one entry per route, from the buckets the scan already built. Kept separate from
+// the claim path so --dry-run and a pass that claims nothing still produce it.
+export function reviewOf({ day = today, source = null, locales = [], ready = [], copyPending = [], noCopyLocale = [],
+  unmapped = [], blocked = [], browserUncertain = [], staleTool = [], rejected = [], partial = [], claimed = [] } = {}) {
+  const needsCopy = [
+    ...copyPending.map(x => ({ slug: x.slug, tool: x.tool, have: [], missing: [...locales] })),
+    ...noCopyLocale.map(x => ({ slug: x.slug, tool: x.tool, have: [...x.have], missing: [...x.missing] }))
+  ].map(x => ({ ...x, docs: x.missing.map(l => `src/data/guides/${l}.json -> docs["${x.slug}"]`) }));
+  const notBuildable = [
+    ...blocked.map(x => ({ slug: x.slug, status: 'blocked', why: x.why })),
+    ...browserUncertain.map(x => ({ slug: x.slug, status: 'browser-uncertain', why: x.why })),
+    ...staleTool.map(x => ({ slug: x.slug, status: 'stale-tool', why: x.why }))
+  ];
+  // A route owes exactly one next action, except one that ships in some languages and still owes others: that
+  // one is legitimately claimed AND partial, so `partial` stays outside the uniqueness net on purpose.
+  const seen = new Set();
+  for (const b of [needsCopy, unmapped, notBuildable, rejected, claimed]) for (const x of b) {
+    if (seen.has(x.slug)) qfail(`review: ${x.slug} landed in two buckets — one route must have exactly one next action`);
+    seen.add(x.slug);
+  }
+  return {
+    day, source, locales, claimed, needsCopy, needsAudit: unmapped.map(x => ({ slug: x.slug, toolSlug: x.toolSlug })),
+    refused: rejected, partial, notBuildable,
+    counts: {
+      claimed: claimed.length, needsCopy: needsCopy.length, needsAudit: unmapped.length, refused: rejected.length,
+      partial: partial.length, notBuildable: notBuildable.length, readyUnclaimed: ready.length
+    }
+  };
+}
 
 export function loadCopy() {
   const out = {};
@@ -256,6 +388,98 @@ export function enqueueItems(q, entries, { now = Date.now(), anchorFirst = false
   return tail;
 }
 
+// Same rule as the rest of the pipeline: every guard here is paired with the state that must trip it, so a
+// guard that stops working is a failing selftest rather than a queue that silently stops refilling.
+function selftestRefill() {
+  let pass = 0; const fails = [];
+  const t = (name, fn) => { try { fn(); pass++; } catch (e) { fails.push(`${name}: ${e.message}`); } };
+  const need = (c, m) => { if (!c) throw new Error(m); };
+  const claimedMark = { day: '2026-12-30', at: '2026-12-30T07:00:00Z', claimed: ['a|en', 'a|de'] };
+  const skippedMark = { day: '2026-12-30', at: '2026-12-30T07:00:00Z', claimed: [] };
+
+  t('a day claims one batch, and only a claiming pass consumes that slot', () => {
+    need(judgeRefill({ mark: claimedMark, day: '2026-12-30', waiting: 0 }).run === false, 'a second batch was allowed on the same day');
+    need(judgeRefill({ mark: claimedMark, day: '2026-12-30', waiting: 0, forceDay: true }).run === true, '--force-day did not override the marker');
+    need(judgeRefill({ mark: claimedMark, day: '2026-12-31', waiting: 0 }).run === true, 'the next day was blocked by yesterday\'s marker');
+    const s = judgeRefill({ mark: skippedMark, day: '2026-12-30', waiting: 3 });
+    need(s.run === true, `a pass that claimed nothing blocked the day: ${s.why}`);
+    need(judgeRefill({ mark: null, day: '2026-12-30', waiting: 3 }).freshDay === true, 'a first-ever pass was not reported as a new day');
+  });
+  t('the queue buffer decides whether a refill is owed', () => {
+    need(judgeRefill({ day: 'd', waiting: 10 }).run === false, 'a full queue (10 >= 10) was refilled anyway');
+    need(judgeRefill({ day: 'd', waiting: 9 }).run === true, 'a queue below the buffer was not refilled');
+    need(judgeRefill({ day: 'd', waiting: 40, always: true }).run === true, '--always did not force a batch');
+    need(judgeRefill({ day: 'd', waiting: 40, threshold: 0 }).run === false, 'threshold 0 was read as "never" instead of "always owe"');
+    need(judgeRefill({ day: 'd', waiting: 40, threshold: 10, always: true }).run === true, 'a forced pass was refused');
+    for (const bad of [undefined, -1, 2.5, 'ten']) need(judgeRefill({ day: 'd', waiting: 40, threshold: bad }).run === false, `threshold ${bad} was accepted`);
+    for (const bad of [undefined, -3, 'x']) need(judgeRefill({ day: 'd', waiting: bad }).run === false, `waiting ${bad} was accepted`);
+  });
+  t('an untranslated slot is deferred, a real translation is not', () => {
+    const why = judgeUntranslated({ lang: 'de', defaultLocale: 'en', sum: 'aa', refSum: 'aa' });
+    need(why && /byte-identical/.test(why), `identical de copy slipped through: ${why}`);
+    need(judgeUntranslated({ lang: 'de', defaultLocale: 'en', sum: 'ab', refSum: 'aa' }) === null, 'a translated doc was accused');
+    need(judgeUntranslated({ lang: 'en', defaultLocale: 'en', sum: 'aa', refSum: 'aa' }) === null, 'the default locale was accused of being English');
+    need(judgeUntranslated({ lang: 'de', defaultLocale: 'en', sum: 'aa', refSum: null }) === null, 'a route with no en copy was refused on a comparison it cannot make');
+  });
+  t('the review list gives every deferred route exactly one next action', () => {
+    const r = reviewOf({
+      day: '2026-12-30', source: { kind: 'export', path: 'data/guides-roadmap.json', day: '2026-12-20' }, locales: ['en', 'de', 'es', 'fr'],
+      copyPending: [{ slug: 'no-copy', tool: 'word-counter' }],
+      noCopyLocale: [{ slug: 'partial', tool: 'case-converter', have: ['en', 'de'], missing: ['es', 'fr'] }],
+      unmapped: [{ slug: 'never-audited', toolSlug: 'qr-code-generator' }],
+      blocked: [{ slug: 'impossible', why: 'no such tool' }], browserUncertain: [], staleTool: [],
+      rejected: [{ slug: 'thin', reasons: ['de: only 2 FAQs (need >=3)'] }],
+      partial: [{ slug: 'fresh', locales: ['fr'], reasons: ['fr: only 2 FAQs (need >=3)'], queued: ['en', 'de', 'es'] }],
+      claimed: [{ slug: 'fresh', locales: ['en', 'de', 'es'] }]
+    });
+    need(r.counts.needsCopy === 2, `needsCopy came out ${r.counts.needsCopy}`);
+    need(r.needsCopy[0].missing.join(',') === 'en,de,es,fr', 'a route with no copy at all must list every locale');
+    need(r.needsCopy[1].docs.join(' ') === 'src/data/guides/es.json -> docs["partial"] src/data/guides/fr.json -> docs["partial"]', `doc pointers are wrong: ${JSON.stringify(r.needsCopy[1].docs)}`);
+    need(r.needsAudit[0].toolSlug === 'qr-code-generator', 'the audit list lost the Tool_Slug to look up');
+    need(r.notBuildable[0].why === 'no such tool', 'a blocked route lost the reason it is blocked');
+    need(r.counts.claimed === 1 && r.counts.refused === 1, `claimed/refused counts ${r.counts.claimed}/${r.counts.refused}`);
+    need(r.counts.partial === 1, 'a route that shipped three languages and owes one lost its partial entry');
+    let threw = false;
+    try { reviewOf({ copyPending: [{ slug: 'x', tool: 't' }], noCopyLocale: [{ slug: 'x', tool: 't', have: ['en'], missing: ['de'] }] }); } catch (e) { threw = /two buckets/.test(e.message); }
+    need(threw, 'a route listed in two buckets passed the review builder');
+  });
+  t('the pool export round-trips and refuses a truncated sheet', () => {
+    const p = join(tmpdir(), `guides-roadmap-selftest-${process.pid}.json`);
+    try {
+      const rows = COLS.reduce((a, c) => ({ ...a, [c]: c === 'Guide_Route_EN' ? '/en/guides/x/' : `v-${c}` }), {});
+      const w = writeRoadmap({ rows: [rows], langs: [{ Lang_Code: 'en', URL_Prefix: '/en/', Rollout_Tier: 'Tier 1 (Primary)', Notes_For_Qoder: '' }], rules: [] }, p, '2026-12-30', 'fixture');
+      need(w.rows === 1 && existsSync(p), 'the export wrote nothing');
+      const back = loadRoadmap(p);
+      need(back.rows[0].Guide_Route_EN === '/en/guides/x/' && back.langs[0].Lang_Code === 'en', 'the round trip lost a column');
+      need(back.day === '2026-12-30', 'the export lost its date, so a run could not report how stale the pool is');
+      const noCol = { ...rows }; delete noCol.Publish_Status;
+      let threw = false; try { writeRoadmap({ rows: [noCol], langs: [{ Lang_Code: 'en' }], rules: [] }, p + '2', '2026-12-30'); } catch { threw = true; }
+      need(threw, 'an export missing a contract column was written anyway');
+      rmSync(p, { force: true });
+      threw = false; try { loadRoadmap(p); } catch (e) { threw = /is missing/.test(e.message); }
+      need(threw, 'loadRoadmap returned success for an absent file');
+      writeFileSync(p, JSON.stringify({ day: 'x', rows: [], langs: [{ Lang_Code: 'en' }] }), 'utf8');
+      threw = false; try { loadRoadmap(p); } catch (e) { threw = /no rows/.test(e.message); }
+      need(threw, 'an empty pool passed as a usable one — it would claim nothing and report success');
+      writeFileSync(p, JSON.stringify({ day: 'x', rows: [{ Guide_Route_EN: 'x' }], langs: [] }), 'utf8');
+      threw = false; try { loadRoadmap(p); } catch (e) { threw = /missing column|no langs/.test(e.message); }
+      need(threw, 'a pool missing contract columns or the langs block was accepted');
+    } finally { rmSync(p, { force: true }); rmSync(p + '2', { force: true }); }
+  });
+  t('--key=value and --key value reach the same reader, and neither invents a path', () => {
+    need(argOpt(['--xlsx', 'C:/pool/a.xlsx'], 'xlsx') === 'C:/pool/a.xlsx', 'the positional form stopped working');
+    need(argOpt(['--xlsx=C:/pool/b.xlsx'], 'xlsx') === 'C:/pool/b.xlsx', 'the "=" form was ignored — an explicit pool path would be dropped and the run would claim from whatever workbook it auto-found');
+    need(argOpt(['--xlsx', '--dry-run'], 'xlsx') === null, 'the following flag was eaten as the path');
+    need(argOpt(['--xlsx='], 'xlsx') === null, 'an empty value read as a path');
+    need(argOpt(['--count', '3'], 'limit', '9') === '9', 'an absent key no longer fell back to its default');
+  });
+
+  const bad = fails.length;
+  for (const f of fails) console.log('  FAIL ' + f);
+  console.log(`\n  refill selftest ${bad ? 'FAIL' : 'ok'} — ${pass}/${pass + bad} case(s): one batch per day, queue buffer, untranslated-placeholder guard, review buckets, pool export, argument forms\n`);
+  return bad === 0;
+}
+
 // --------------------------------------------------------------------------- registry
 // The registry is the ONLY thing build.mjs turns into pages, and it is derived from the ledger's live
 // rows — so a queued row cannot reach dist/ or sitemap.xml by accident, and a released row keeps its
@@ -331,7 +555,7 @@ export function saveRegistry(registry) {
 }
 export function saveLedger(ledger) {
   ledger.updated = today;
-  ledger.source = 'clearlighttools-seo-keywords-master.xlsx / Keywords_Master';
+  ledger.source = POOL.source;   // the pool this run actually read, not whatever the field said last time
   ledger.key = '<route>|<lang>';
   mkdirSync(join(LEDGER, '..'), { recursive: true });
   writeFileSync(LEDGER, JSON.stringify(ledger, null, 2) + '\n', 'utf8');
@@ -394,22 +618,57 @@ function validateDoc({ route, locale, doc, toolId, map, builtRoutes }) {
 
 // --------------------------------------------------------------------------- selection
 function main() {
+  if (flag('selftest')) process.exit(selftestRefill() ? 0 : 1);
+  if (flag('export-roadmap')) return exportRoadmapCli();
+  const refill = flag('refill');
+  const dry = flag('dry-run');
+  const mapOnly = flag('map-only');
+  const count = Number(opt('count', String(refill ? REFILL.count : 10)));
+  if (!Number.isInteger(count) || count < 1) failExit(`--count must be a positive integer, got "${opt('count')}"`);
+
+  // ---- 0. daily gate: a cron may run this every hour and still claim at most one batch a day ----
+  let gate = null, mark = null, waiting = 0;
+  if (refill) {
+    try { mark = existsSync(REFILL_MARK) ? JSON.parse(readFileSync(REFILL_MARK, 'utf8')) : null; }
+    catch (e) { failExit(`${rel(REFILL_MARK)} is not readable JSON (${e.message}) — delete it or pass --force-day`); }
+    // Released records are history, not backlog: only a status "queued" slot is still waiting to ship.
+    waiting = loadQueue().items.filter(i => (i.status || 'queued') === 'queued').length;
+    gate = judgeRefill({ mark, day: today, waiting, threshold: Number(opt('threshold', String(REFILL.threshold))), forceDay: flag('force-day'), always: flag('always') });
+    if (!gate.run) {
+      console.log(`\nClearLight daily refill — ${isoSec(Date.now())}`);
+      console.log(`  skip     ${gate.why}`);
+      console.log(`  queue    ${waiting} page(s) waiting · release one with: npm run guides:release`);
+      // A skipped scan is exactly when the daily glance still needs the to-do list, so echo the last
+      // written review instead of ending on "nothing to add". Read-only: no workbook, no writes.
+      if (existsSync(REVIEW)) {
+        let r = null;
+        try { r = JSON.parse(readFileSync(REVIEW, 'utf8')); } catch { r = null; }
+        if (r && r.counts) console.log(`  review   ${rel(REVIEW)} as of ${r.day || 'unknown date'}: ${r.counts.needsCopy || 0} route(s) need copy · ${r.counts.needsAudit || 0} keyword(s) to audit · ${r.counts.notBuildable || 0} stay off the site`);
+        else console.log(`  review   ${rel(REVIEW)} is unreadable — rewrite it with the scan below`);
+        console.log(`           fresh list from the pool: node scripts/build-guides.mjs --refill --always --dry-run\n`);
+      } else console.log('');
+      return;                       // a skip needs no workbook at all, so the cron keeps working while the .xlsx is away
+    }
+  }
+
+  // ---- 0b. where the keyword pool comes from: the workbook, or the local snapshot of it ----
   const cands = workbookCandidates();
   const told = opt('xlsx') || process.env.GUIDES_XLSX;
   const xlsxPath = told ? told : cands.find(existsSync);
-  if (!xlsxPath || !existsSync(xlsxPath)) {
-    failExit(`workbook not found: ${told || '(searched ' + cands.length + ' default locations)'}\n  searched:\n    ${cands.join('\n    ')}\n  pass --xlsx <path> or set GUIDES_XLSX. The roadmap file is not in the repo on purpose.`);
-  }
-  const count = Number(opt('count', '10'));
-  if (!Number.isInteger(count) || count < 1) failExit(`--count must be a positive integer, got "${opt('count')}"`);
+  if (!told && (argv.includes('--xlsx') || argv.some(a => a.startsWith('--xlsx=')))) failExit('--xlsx was given without a path. Use --xlsx "C:\\path\\file.xlsx" (or set GUIDES_XLSX), or drop it to read the auto-found workbook / the local snapshot.');
+  if (told && !existsSync(told)) failExit(`"${told}" (--xlsx / GUIDES_XLSX) does not exist.\n  searched: ${cands.join('\n            ')}\n  an explicit path is honoured, never silently swapped for the local snapshot.`);
+  let wb, src;
+  if (xlsxPath && existsSync(xlsxPath)) { wb = loadWorkbook(xlsxPath, cands); src = { kind: 'xlsx', path: String(xlsxPath).split(/[\\/]/).pop(), day: today }; }
+  else if (existsSync(ROADMAP)) { wb = loadRoadmap(); src = { kind: 'export', path: rel(ROADMAP), day: wb.day }; }
+  else failExit(`no keyword pool to read.\n  workbook searched:\n    ${cands.join('\n    ')}\n  and ${rel(ROADMAP)} is absent. While the workbook is reachable, snapshot it once with:\n    node scripts/build-guides.mjs --export-roadmap`);
+  POOL.source = src.kind === 'xlsx' ? 'clearlighttools-seo-keywords-master.xlsx / Keywords_Master'
+    : `${src.path} (exported ${src.day || 'unknown date'}) / Keywords_Master`;
+
   const priorityFilter = opt('priority') ? norm(opt('priority')).toUpperCase() : null;
   if (priorityFilter && !['P0', 'P1', 'P2'].includes(priorityFilter)) failExit(`--priority must be P0, P1 or P2`);
   const tierFilter = opt('tiers') ? normTier(opt('tiers')) : null;
   const localeFilter = opt('locales') ? norm(opt('locales')).split(',').map(s => s.trim()).filter(Boolean) : null;
-  const dry = flag('dry-run');
-  const mapOnly = flag('map-only');
 
-  const wb = loadWorkbook(xlsxPath, cands);
   const missingCols = COLS.filter(c => !(c in wb.rows[0]));
   if (missingCols.length) failExit(`Keywords_Master is missing column(s): ${missingCols.join(', ')}`);
   const map = loadMap();
@@ -465,7 +724,11 @@ function main() {
   // routes whose mapped tool id no longer exists, even if the sheet already says Built
   const staleAll = Object.entries(map.routes).filter(([, m]) => m.tool && !TOOL_IDS.has(m.tool));
 
-  console.log(`\nClearLight Guides batch — workbook ${xlsxPath.replace(/^.*[\\/]/, '')}`);
+  console.log(`\nClearLight ${refill ? 'daily refill' : 'Guides batch'} — pool ${src.kind === 'xlsx' ? 'workbook' : 'snapshot'} ${src.path}`);
+  if (src.kind === 'export') {
+    const age = src.day ? Math.floor((Date.now() - Date.parse(src.day + 'T00:00:00Z')) / 86400000) : null;
+    console.log(`  snapshot      exported ${src.day || 'without a date'}${age === null ? '' : ` (${age}d old)`} — refresh from the workbook with: node scripts/build-guides.mjs --export-roadmap`);
+  }
   console.log(`  batch rules   ${wb.rules.length} row(s) in Qoder_Batch_Rules, ${wb.rows.length} keyword rows (${rows.length} Pending)`);
   console.log(`  locales       run ${runLocales.join(',') || '(none)'}   site ${SITE_LOCALES.length}   workbook ${wbLocales.length}`);
   if (notBuilt.length) console.log(`  workbook locales the repo does NOT build: ${notBuilt.map(l => `${l} (${wbTier[l]})`).join(', ')}`);
@@ -479,6 +742,9 @@ function main() {
   console.log(`    stale tool id  ${diff.staleTool.length}${diff.staleTool.length ? '  -> ' + diff.staleTool.map(x => `${x.slug}->${x.tool}`).join(' ') : ''}`);
   console.log(`    blocked        ${diff.blocked.length}${diff.blocked.length ? '  -> ' + diff.blocked.map(x => x.slug).join(' ') : ''}`);
   console.log(`    browser-limit  ${diff.browserUncertain.length}${diff.browserUncertain.length ? '  -> ' + diff.browserUncertain.map(x => x.slug).join(' ') : ''}`);
+  // A route with copy for some locales only is not a failure: the ones that read well go out, the rest are
+  // listed here so the authoring pass knows exactly what is owed. It used to be counted and never printed.
+  console.log(`    copy-partial   ${diff.noCopyLocale.length}${diff.noCopyLocale.length ? '  -> ' + diff.noCopyLocale.map(x => `${x.slug}(have ${x.have.join('/')} miss ${x.missing.join('/')})`).join(' ') : ''}`);
   for (const x of diff.staleTool) console.log(`      WHY ${x.slug}: ${x.why}`);
   for (const x of diff.blocked) console.log(`      WHY ${x.slug}: ${x.why}`);
   for (const x of diff.browserUncertain) console.log(`      WHY ${x.slug}: ${x.why}`);
@@ -493,6 +759,9 @@ function main() {
   const picked = [];
   const skippedLedger = [];
   const rejected = [];
+  // Locales that failed their own copy check while the route still goes out in the languages that passed.
+  // This is the "只把文案校验通过的语种推进 queued" rule: a thin German draft never blocks the French page.
+  const deferredLocales = [];
   // a guide may cross-link a sibling route; that route has to be one the map says is buildable
   const buildable = new Set(diff.ready.map(x => x.slug));
   for (const x of pool) {
@@ -502,14 +771,23 @@ function main() {
     const fresh = want.filter(l => flag('force') || !ledger.entries[`${x.slug}|${l}`]);
     if (!fresh.length) { skippedLedger.push({ slug: x.slug, why: `already claimed for ${want.join(',')}` }); continue; }
     const reasons = [];
+    const okLocales = [];
+    // compare every non-default locale against the default one: identical fingerprints mean nobody translated it
+    const refDoc = copy[DEFAULT_LOCALE]?.docs?.[x.slug];
+    const refSum = refDoc ? docFingerprint(refDoc) : null;
     for (const l of fresh) {
       const doc = copy[l].docs[x.slug];
-      for (const b of validateDoc({ route: x.slug, locale: l, doc, toolId: x.tool, map, builtRoutes: buildable })) {
-        reasons.push(`${l}: ${b}`);
-      }
+      const why = judgeUntranslated({ lang: l, defaultLocale: DEFAULT_LOCALE, sum: docFingerprint(doc), refSum });
+      const bad = why ? [why] : validateDoc({ route: x.slug, locale: l, doc, toolId: x.tool, map, builtRoutes: buildable });
+      if (bad.length) reasons.push(...bad.map(b => `${l}: ${b}`)); else okLocales.push(l);
     }
-    if (reasons.length) { rejected.push({ slug: x.slug, reasons }); continue; }
-    picked.push({ ...x, locales: fresh });
+    // x-default points at the default locale and every sibling is released after it, so a route whose en copy
+    // is broken cannot queue de/es/fr either — that one goes back whole, with its reasons.
+    const defSettled = okLocales.includes(DEFAULT_LOCALE) || !!ledger.entries[`${x.slug}|${DEFAULT_LOCALE}`];
+    if (!defSettled) { rejected.push({ slug: x.slug, reasons: reasons.length ? reasons : [`${DEFAULT_LOCALE}: no copy in src/data/guides/${DEFAULT_LOCALE}.json`] }); continue; }
+    if (!okLocales.length) { rejected.push({ slug: x.slug, reasons }); continue; }
+    if (reasons.length) deferredLocales.push({ slug: x.slug, tool: x.tool, reasons, queued: okLocales });
+    picked.push({ ...x, locales: okLocales });
   }
 
   console.log(`\n  batch (${priorityFilter || 'P0>P1>P2'}, up to ${count}) -> ${picked.length} route(s)`);
@@ -521,7 +799,41 @@ function main() {
     console.log(`    REJECT ${x.slug}`);
     for (const r of x.reasons.slice(0, 8)) console.log(`      ${r}`);
   }
-  if (!picked.length) { console.log('\n  nothing to claim — no registry write.\n'); return; }
+  // ---- 3b. the authoring to-do list: written on every path that scanned the pool, claiming or not ----
+  const pad2 = s => String(s).padEnd(26);
+  const reviewBuild = (added = []) => reviewOf({
+    day: today, source: src, locales: runLocales, ready: diff.ready,
+    copyPending: diff.copyPending, noCopyLocale: diff.noCopyLocale,
+    unmapped: diff.unmapped.map(x => ({ slug: x.slug, toolSlug: norm(x.row.Tool_Slug) })),
+    blocked: diff.blocked, browserUncertain: diff.browserUncertain, staleTool: diff.staleTool,
+    rejected, partial: deferredLocales,
+    claimed: picked.map(x => ({
+      slug: x.slug, tool: x.tool, priority: norm(x.row.Priority), locales: x.locales,
+      slots: added.filter(i => i.route === x.slug).map(i => `${i.lang} ${i.publishAt}`)
+    }))
+  });
+  const reportReview = r => {
+    console.log(`\n  待校对清单 / what the authoring pass owes (data/guides-review.json)`);
+    console.log(`    needs copy    ${r.counts.needsCopy} route(s) mapped and ready but without complete copy`);
+    for (const x of r.needsCopy.slice(0, 12)) console.log(`      ${pad2(x.slug)} missing ${x.missing.join(',')}  ->  ${x.docs[0]}${x.docs.length > 1 ? ` (+${x.docs.length - 1} more)` : ''}`);
+    console.log(`    needs audit   ${r.counts.needsAudit} Pending row(s) whose Tool_Slug was never audited into _map.json`);
+    for (const x of r.needsAudit.slice(0, 8)) console.log(`      ${pad2(x.slug)} Tool_Slug ${x.toolSlug} -> add ready / blocked / browser-uncertain to src/data/guides/_map.json`);
+    if (r.counts.refused) console.log(`    refused       ${r.counts.refused} route(s) failed their own copy check (REJECT lines above) — not queued`);
+    for (const x of r.partial) console.log(`    partial       ${x.slug}: queued ${x.queued.join(',')} · deferred ${[...new Set(x.reasons.map(s => s.split(':')[0]))].join(',')} (see reasons)`);
+    console.log(`    not buildable ${r.counts.notBuildable} route(s) stay off the site entirely (blocked / browser-limit / stale tool)`);
+  };
+  const saveReview = (r, dryRun) => {
+    if (dryRun) { console.log('  --dry-run: data/guides-review.json not written.'); return; }
+    mkdirSync(join(REVIEW, '..'), { recursive: true });
+    writeFileSync(REVIEW, JSON.stringify(r, null, 2) + '\n', 'utf8');
+    console.log(`  wrote ${rel(REVIEW)}  ${r.counts.needsCopy} to author · ${r.counts.needsAudit} to audit · ${r.counts.claimed} claimed`);
+  };
+  if (!picked.length) {
+    const r = reviewBuild();
+    reportReview(r); saveReview(r, dry);
+    console.log(`\n  nothing to claim — no registry write.${mapOnly ? '' : ' The pool above is the daily work list.'}\n`);
+    return;
+  }
 
   // ---- 5. ledger (status "queued") -> schedule -> registry (live rows only) ----
   // The ledger is the truth about what has been claimed; the registry is regenerated from it so a
@@ -583,22 +895,38 @@ function main() {
   }
   const registry = buildRegistry({ ledger, map, rowBySlug, copy, day: today });
 
-  const rel = p => String(p).replace(ROOT + sep, '');
+  const review = reviewBuild(added);
+  reportReview(review);
   if (dry) {
     console.log(`\n  --dry-run: nothing written.`);
     console.log(`    ${rel(REGISTRY)}  ${registry.guides.length} live guide route(s) (queued rows never reach it)`);
     console.log(`    ${rel(LEDGER)}    ${Object.keys(ledger.entries).length} entries: +${claimed.length} this batch (${toQueue.length} queued, ${claimed.length - toQueue.length} live${publishNow ? ' via --publish-now' : ''})`);
     console.log(`    ${rel(QUEUE)}     ${queue.items.length} scheduled: +${added.length} at a random ${GAP.min}-${GAP.max} min gap`);
     for (const it of added) console.log(`      ${it.publishAt}  +${String(it.intervalMin).padStart(2)}min  ${it.key}`);
+    saveReview(review, true);
     console.log(`    release with: npm run guides:release   (one due page per run, no sleeping)`);
     return;
   }
   saveLedger(ledger);
   saveQueue(queue);
+  // The registry is what build.mjs renders, so a claim that turned any row live (--publish-now, or a
+  // re-claim of a live route) has to reach this file in the same run. It used to be computed, printed and
+  // never written — harmless while every claimed row stayed "queued", wrong the moment one did not.
+  saveRegistry(registry);
+  saveReview(review, false);
+  if (refill) {
+    writeFileSync(REFILL_MARK, JSON.stringify({
+      _note: 'One claiming pass per day for scripts/build-guides.mjs --refill. A pass that claimed nothing is '
+        + 'not recorded here, so the daily cron retries until the pool is filled.',
+      day: today, at: isoSec(now), source: src, waitingBefore: waiting,
+      claimed: picked.map(x => x.slug), queuedRows: toQueue.length
+    }, null, 2) + '\n', 'utf8');
+    console.log(`  wrote ${rel(REFILL_MARK)}  day ${today}, ${picked.length} route(s) claimed`);
+  }
   const bytes = (p) => readFileSync(p).length;
   console.log(`\n  wrote ${rel(REGISTRY)}  ${registry.guides.length} live guides  ${bytes(REGISTRY)} bytes`);
   console.log(`  wrote ${rel(LEDGER)}  ${Object.keys(ledger.entries).length} entries  ${bytes(LEDGER)} bytes`);
-  console.log(`  wrote ${rel(QUEUE)}  ${queue.items.length} queued  ${bytes(QUEUE)} bytes`);
+  console.log(`  wrote ${rel(QUEUE)}  ${queue.items.length} records  ${bytes(QUEUE)} bytes`);
   if (added.length) console.log(`  first release ${added[0].publishAt} — last ${added[added.length - 1].publishAt}`);
   console.log(`  next: npm run build && npm run check   (release: npm run guides:release)\n`);
 }

@@ -14,3 +14,9 @@ Thumbs.db
 
 # release mutex written by scripts/guides-release.mjs (pid + timestamp, machine-local by definition)
 data/guides-release.lock
+
+# daily guides refill state, all derived from the owner workbook: the keyword pool must not reach a public
+# repo, and the marker/review list are this machine's working notes. Written by scripts/build-guides.mjs.
+data/guides-roadmap.json
+data/guides-review.json
+data/guides-refill.json
