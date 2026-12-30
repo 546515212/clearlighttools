@@ -1,6 +1,6 @@
 {
   "_note": "Release schedule for the Guides pipeline. Written by scripts/build-guides.mjs (claim), scripts/guides-queue.mjs (edit) and scripts/guides-release.mjs (promote). Do not hand-edit publishAt without running `npm run guides:queue` afterwards: the list is chained, one change moves the rest.",
-  "updated": "2026-12-29",
+  "updated": "2026-12-30",
   "key": "<route>|<lang>",
   "gap": {
     "min": 20,
@@ -199,7 +199,7 @@
       "status": "live",
       "queuedAt": "2026-12-29T09:00:00.000Z",
       "intervalMin": 37,
-      "publishAt": "2026-12-29T12:11:00.000Z",
+      "publishAt": "2026-12-29T12:11:00Z",
       "publishedAt": "2026-12-29T09:08:43Z",
       "updatedAt": "2026-12-29T09:08:43Z"
     },
@@ -214,8 +214,8 @@
       "fingerprint": "5af8ef9a6bde",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 42,
-      "publishAt": "2026-12-29T12:53:00.000Z"
+      "intervalMin": 46,
+      "publishAt": "2026-12-30T07:46:08Z"
     },
     {
       "key": "compress-jpg-to-100kb|fr",
@@ -228,8 +228,8 @@
       "fingerprint": "d7bad3db6742",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 50,
-      "publishAt": "2026-12-29T13:43:00.000Z"
+      "intervalMin": 49,
+      "publishAt": "2026-12-30T08:35:08Z"
     },
     {
       "key": "reduce-photo-size-kb|de",
@@ -242,8 +242,8 @@
       "fingerprint": "86cf73f372dd",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 23,
-      "publishAt": "2026-12-29T15:02:00.000Z"
+      "intervalMin": 42,
+      "publishAt": "2026-12-30T09:17:08Z"
     },
     {
       "key": "reduce-photo-size-kb|es",
@@ -256,8 +256,8 @@
       "fingerprint": "dea5d1dd9684",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 50,
-      "publishAt": "2026-12-29T15:52:00.000Z"
+      "intervalMin": 30,
+      "publishAt": "2026-12-30T09:47:08Z"
     },
     {
       "key": "reduce-photo-size-kb|fr",
@@ -270,8 +270,8 @@
       "fingerprint": "1e0294b127e8",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 54,
-      "publishAt": "2026-12-29T16:46:00.000Z"
+      "intervalMin": 38,
+      "publishAt": "2026-12-30T10:25:08Z"
     },
     {
       "key": "webp-to-jpg-bulk|de",
@@ -284,8 +284,8 @@
       "fingerprint": "3b8db249af10",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 24,
-      "publishAt": "2026-12-29T17:32:00.000Z"
+      "intervalMin": 52,
+      "publishAt": "2026-12-30T11:17:08Z"
     },
     {
       "key": "webp-to-jpg-bulk|es",
@@ -298,8 +298,8 @@
       "fingerprint": "a083f0a84d22",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 51,
-      "publishAt": "2026-12-29T18:23:00.000Z"
+      "intervalMin": 20,
+      "publishAt": "2026-12-30T11:37:08Z"
     },
     {
       "key": "webp-to-jpg-bulk|fr",
@@ -312,8 +312,8 @@
       "fingerprint": "07237b9bc242",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 47,
-      "publishAt": "2026-12-29T19:10:00.000Z"
+      "intervalMin": 23,
+      "publishAt": "2026-12-30T12:00:08Z"
     },
     {
       "key": "merge-pdf-private|de",
@@ -326,8 +326,8 @@
       "fingerprint": "0fadd57b088d",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 27,
-      "publishAt": "2026-12-29T20:35:00.000Z"
+      "intervalMin": 50,
+      "publishAt": "2026-12-30T12:50:08Z"
     },
     {
       "key": "merge-pdf-private|es",
@@ -340,8 +340,8 @@
       "fingerprint": "dfca19d77076",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 34,
-      "publishAt": "2026-12-29T21:09:00.000Z"
+      "intervalMin": 53,
+      "publishAt": "2026-12-30T13:43:08Z"
     },
     {
       "key": "merge-pdf-private|fr",
@@ -354,8 +354,8 @@
       "fingerprint": "9eee8ff8b20a",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 21,
-      "publishAt": "2026-12-29T21:30:00.000Z"
+      "intervalMin": 54,
+      "publishAt": "2026-12-30T14:37:08Z"
     },
     {
       "key": "combine-pdf-no-upload|de",
@@ -368,8 +368,8 @@
       "fingerprint": "4165a15fe8a4",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 39,
-      "publishAt": "2026-12-29T22:49:00.000Z"
+      "intervalMin": 21,
+      "publishAt": "2026-12-30T14:58:08Z"
     },
     {
       "key": "combine-pdf-no-upload|es",
@@ -382,8 +382,8 @@
       "fingerprint": "f4d61c96c8e3",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 27,
-      "publishAt": "2026-12-29T23:16:00.000Z"
+      "intervalMin": 20,
+      "publishAt": "2026-12-30T15:18:08Z"
     },
     {
       "key": "combine-pdf-no-upload|fr",
@@ -396,8 +396,8 @@
       "fingerprint": "c36e34013b69",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 47,
-      "publishAt": "2026-12-30T00:03:00.000Z"
+      "intervalMin": 39,
+      "publishAt": "2026-12-30T15:57:08Z"
     },
     {
       "key": "split-pdf-pages|de",
@@ -410,8 +410,8 @@
       "fingerprint": "3562826bc1c5",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 53,
-      "publishAt": "2026-12-30T01:31:00.000Z"
+      "intervalMin": 41,
+      "publishAt": "2026-12-30T16:38:08Z"
     },
     {
       "key": "split-pdf-pages|es",
@@ -424,8 +424,8 @@
       "fingerprint": "1a0a4c60b3f6",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 47,
-      "publishAt": "2026-12-30T02:18:00.000Z"
+      "intervalMin": 22,
+      "publishAt": "2026-12-30T17:00:08Z"
     },
     {
       "key": "split-pdf-pages|fr",
@@ -438,8 +438,8 @@
       "fingerprint": "0a2e0e8265ca",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 48,
-      "publishAt": "2026-12-30T03:06:00.000Z"
+      "intervalMin": 27,
+      "publishAt": "2026-12-30T17:27:08Z"
     },
     {
       "key": "compress-pdf-200kb|de",
@@ -452,8 +452,8 @@
       "fingerprint": "1176a88f3c63",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 53,
-      "publishAt": "2026-12-30T04:35:00.000Z"
+      "intervalMin": 51,
+      "publishAt": "2026-12-30T18:18:08Z"
     },
     {
       "key": "compress-pdf-200kb|es",
@@ -466,8 +466,8 @@
       "fingerprint": "8e28c36b80c5",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 40,
-      "publishAt": "2026-12-30T05:15:00.000Z"
+      "intervalMin": 37,
+      "publishAt": "2026-12-30T18:55:08Z"
     },
     {
       "key": "compress-pdf-200kb|fr",
@@ -480,8 +480,8 @@
       "fingerprint": "aea6db9bb62f",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 57,
-      "publishAt": "2026-12-30T06:12:00.000Z"
+      "intervalMin": 31,
+      "publishAt": "2026-12-30T19:26:08Z"
     },
     {
       "key": "pdf-to-jpg-hd|de",
@@ -494,8 +494,8 @@
       "fingerprint": "1e56c852d622",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 46,
-      "publishAt": "2026-12-30T07:54:00.000Z"
+      "intervalMin": 59,
+      "publishAt": "2026-12-30T20:25:08Z"
     },
     {
       "key": "pdf-to-jpg-hd|es",
@@ -508,8 +508,8 @@
       "fingerprint": "a40411d1a778",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 29,
-      "publishAt": "2026-12-30T08:23:00.000Z"
+      "intervalMin": 43,
+      "publishAt": "2026-12-30T21:08:08Z"
     },
     {
       "key": "pdf-to-jpg-hd|fr",
@@ -522,8 +522,8 @@
       "fingerprint": "5d3f30d62344",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 32,
-      "publishAt": "2026-12-30T08:55:00.000Z"
+      "intervalMin": 55,
+      "publishAt": "2026-12-30T22:03:08Z"
     },
     {
       "key": "jpg-to-pdf-merge|en",
@@ -536,8 +536,8 @@
       "fingerprint": "4a270f059dc0",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 31,
-      "publishAt": "2026-12-30T09:26:00.000Z"
+      "intervalMin": 44,
+      "publishAt": "2026-12-30T22:47:08Z"
     },
     {
       "key": "jpg-to-pdf-merge|de",
@@ -550,8 +550,8 @@
       "fingerprint": "98e4bb6560d6",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 47,
-      "publishAt": "2026-12-30T10:13:00.000Z"
+      "intervalMin": 41,
+      "publishAt": "2026-12-30T23:28:08Z"
     },
     {
       "key": "jpg-to-pdf-merge|es",
@@ -564,8 +564,8 @@
       "fingerprint": "aa4675bcf586",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 54,
-      "publishAt": "2026-12-30T11:07:00.000Z"
+      "intervalMin": 31,
+      "publishAt": "2026-12-30T23:59:08Z"
     },
     {
       "key": "jpg-to-pdf-merge|fr",
@@ -578,8 +578,8 @@
       "fingerprint": "1cf71450cec1",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 41,
-      "publishAt": "2026-12-30T11:48:00.000Z"
+      "intervalMin": 31,
+      "publishAt": "2026-12-31T00:30:08Z"
     }
   ]
 }

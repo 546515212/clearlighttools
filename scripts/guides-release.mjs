@@ -37,7 +37,7 @@ import { join } from 'node:path';
 import { ROOT } from './lib-node.mjs';
 import {
   GAP, LEDGER, LOCK, QUEUE, REGISTRY, SITE_LOCALES, SITE_BASE, TOOL_IDS, DEFAULT_LOCALE, GuideError,
-  buildRegistry, dueItems, failExit, isoSec, loadCopy, loadLedger, loadMap, loadQueue, randGap, saveLedger,
+  buildRegistry, dueItems, failExit, isoSec, loadCopy, loadLedger, loadMap, loadQueue, qfail, randGap, saveLedger,
   saveQueue, saveRegistry, today
 } from './build-guides.mjs';
 
@@ -127,14 +127,19 @@ function dateDelta(before, after) {
 }
 
 // --------------------------------------------------------------------------- the release
-function promote(item, { ledger, q }) {
+// `at` is the release instant. Production calls it without the argument (the clock), but the selftest has to
+// pin it: promoting off a fixture dated in the past while re-anchoring the follower against the real wall
+// clock made that test pass on one day and fail the next, which is a broken assertion, not a broken release.
+function promote(item, { ledger, q, at = Date.now() }) {
   const e = ledger.entries[item.key];
-  const at = isoSec(Date.now());
+  const atMs = new Date(at).getTime();
+  if (Number.isNaN(atMs)) qfail(`promote got release instant "${at}", which is not a time — refusing to stamp a guide with an invented date`);
+  const stamp = isoSec(atMs);
   e.status = 'live';
   // publishedAt is written once, ever. updatedAt starts as the same instant and only moves when the copy
   // hash moves — so a release run cannot re-date a page it did not change.
-  e.publishedAt = e.publishedAt || at;
-  e.updatedAt = at;
+  e.publishedAt = e.publishedAt || stamp;
+  e.updatedAt = stamp;
   item.publishedAt = e.publishedAt;
   item.updatedAt = e.updatedAt;
   item.status = 'live';   // the slot stays in the file as the release log for that page (see _note)
@@ -144,11 +149,11 @@ function promote(item, { ledger, q }) {
   const next = ordered(q)[0];          // this item is already flipped to "live", so it cannot book itself out
   let pushed = null;
   if (next) {
-    const floor = Date.now() + GAP.min * 60000;
+    const floor = atMs + GAP.min * 60000;
     if (Date.parse(next.publishAt) < floor) {
       const before = next.publishAt;
       next.intervalMin = randGap();
-      next.publishAt = isoSec(Date.now() + next.intervalMin * 60000);
+      next.publishAt = isoSec(atMs + next.intervalMin * 60000);
       pushed = { key: next.key, before, after: next.publishAt, gap: next.intervalMin };
     }
   }
@@ -229,10 +234,11 @@ function selftest() {
       item('de', { publishAt: new Date(now + 5 * 60000).toISOString(), intervalMin: 5 }),
       { key: 'other|en', route: 'other', lang: 'en', status: 'queued', publishAt: new Date(now + 10 * 3600000).toISOString(), intervalMin: 40 }
     ] };
-    const pushed = promote(q.items[0], { ledger: c.ledger, q });
+    const pushed = promote(q.items[0], { ledger: c.ledger, q, at: now });
     const row = c.ledger.entries['r|en'];
     need(row.status === 'live', 'the ledger row did not become live');
     need(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(row.publishedAt || ''), `publishedAt "${row.publishedAt}" is not a second-precision ISO stamp`);
+    need(row.publishedAt === isoSec(now), `publishedAt ${row.publishedAt} ignored the pinned release instant (isoSec(now) = ${isoSec(now)})`);
     need(row.publishedAt === row.updatedAt, 'a first release must record updatedAt = publishedAt, not two different times');
     const log = q.items.find(i => i.key === 'r|en');
     need(log && log.status === 'live', 'the released slot is not kept as the release-log record');
@@ -246,7 +252,7 @@ function selftest() {
     // a second promote of the same row (a re-release after re-translation) never rewrites publishedAt
     const first = row.publishedAt;
     c.ledger.entries['r|en'].status = 'queued';
-    promote(q.items.find(i => i.key === 'r|en'), { ledger: c.ledger, q });
+    promote(q.items.find(i => i.key === 'r|en'), { ledger: c.ledger, q, at: now + 3600000 });
     need(c.ledger.entries['r|en'].publishedAt === first, 'publishedAt moved on a re-release — the original publication date is a fact');
     need(Date.parse(c.ledger.entries['r|en'].updatedAt) >= Date.parse(first), 'updatedAt went backwards past publishedAt');
   });

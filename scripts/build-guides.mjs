@@ -197,6 +197,13 @@ export function saveQueue(q) {
   q.updated = today;
   q.key = '<route>|<lang>';
   q.gap = { min: GAP.min, max: GAP.max };
+  // One notation for every timestamp this pipeline owns. publishAt never reaches a page, but a slot still
+  // written as "2026-12-29T12:11:00.000Z" is the last leftover of the pre-isoSec scheduler, and two
+  // spellings of one instant is how a date comparison starts to drift. Same moment, canonical form: this
+  // normalizes format only — it cannot move a slot, and publishedAt/updatedAt already arrive as isoSec.
+  for (const it of q.items || []) for (const f of ['publishAt', 'publishedAt', 'updatedAt']) {
+    if (it[f] && !Number.isNaN(Date.parse(it[f]))) it[f] = isoSec(it[f]);
+  }
   mkdirSync(join(QUEUE, '..'), { recursive: true });
   writeFileSync(QUEUE, JSON.stringify(q, null, 2) + '\n', 'utf8');
   return q;

@@ -273,6 +273,9 @@ export function judgeQueue({ ledger, queue, tools, distHas, smSet, BASE, now = D
       bad.push(`queue ${it.key}: intervalMin ${it.intervalMin} is outside ${GAP.min}-${GAP.max} min`);
     }
     if (Number.isNaN(Date.parse(it.publishAt))) bad.push(`queue ${it.key}: publishAt "${it.publishAt}" is not a timestamp`);
+    // saveQueue() writes isoSec, so a slot in the old millisecond form means it was hand-edited or came from
+    // a pre-isoSec run. Format only — the instant it books is compared nowhere on the page.
+    else if (!ISO_STAMP.test(it.publishAt)) bad.push(`queue ${it.key}: publishAt "${it.publishAt}" is not a second-precision UTC stamp — normalize it with: node scripts/guides-queue.mjs --retime`);
     if (!ledger.entries[it.key]) bad.push(`queue ${it.key}: the ledger has no such row (an orphan slot would release a page nothing booked)`);
     else if ((it.status || 'queued') === 'live') {
       // The release-log half of the file must mirror the ledger, which is where the page's own dates come
@@ -344,7 +347,7 @@ function selftestQueue() {
   const held = { status: 'held', lang: 'en', route: 'b', tool: 'merge-pdf', fingerprint: 'c'.repeat(12), publishedAt: null, updatedAt: null };
   const legacy = { lang: 'en', route: 'c', tool: 'merge-pdf', fingerprint: 'd'.repeat(12), publishedAt: '2026-12-27T08:00:00Z', updatedAt: '2026-12-27T08:00:00Z' };   // pre-queue row, post-migration
   const ledger = () => ({ entries: { 'a|en': { ...live }, 'a|de': { ...queued }, 'b|en': { ...held } } });
-  const queue = () => ({ items: [{ key: 'a|de', intervalMin: 40, publishAt: '2026-12-29T03:00:00.000Z' }] });
+  const queue = () => ({ items: [{ key: 'a|de', intervalMin: 40, publishAt: '2026-12-29T03:00:00Z' }] });
   const builtPages = () => new Set(['/en/guides/a/']);
   const smUrls = () => new Set([B + '/en/guides/a/']);
   const run = (o = {}) => judgeQueue({
@@ -359,19 +362,23 @@ function selftestQueue() {
     ['a live page must exist on disk', () => run({ pages: new Set() }).bad.some(s => /live but dist/.test(s)), 'Q2'],
     ['a live page must be in the sitemap', () => run({ sm: new Set() }).bad.some(s => /live but .* is not in sitemap/.test(s)), 'Q2'],
     ['gaps outside 20-60 are rejected, 20 and 60 are allowed', () => {
-      const out = q => run({ queue: { items: [{ key: 'a|de', intervalMin: q, publishAt: '2026-12-29T03:00:00.000Z' }] } }).bad.filter(s => /intervalMin/.test(s)).length;
+      const out = q => run({ queue: { items: [{ key: 'a|de', intervalMin: q, publishAt: '2026-12-29T03:00:00Z' }] } }).bad.filter(s => /intervalMin/.test(s)).length;
       return out(5) === 1 && out(120) === 1 && out(20) === 0 && out(60) === 0;
     }, 'Q4'],
     ['one key cannot hold two slots', () => run({ queue: { items: [...queue().items, { ...queue().items[0] }] } }).bad.some(s => /duplicate key/.test(s)), 'Q3'],
     ['two pages cannot share a slot', () => run({
       ledger: { entries: { ...ledger().entries, 'b|de': { ...held, status: 'queued' } } },
-      queue: { items: [queue().items[0], { key: 'b|de', intervalMin: 25, publishAt: '2026-12-29T03:00:00.000Z' }] }
+      queue: { items: [queue().items[0], { key: 'b|de', intervalMin: 25, publishAt: '2026-12-29T03:00:00Z' }] }
     }).bad.some(s => /not a later slot/.test(s)), 'Q5'],
-    ['a slot with no ledger row is an orphan', () => run({ queue: { items: [{ key: 'ghost|en', intervalMin: 30, publishAt: '2026-12-29T03:00:00.000Z' }] } }).bad.some(s => /no such row/.test(s)), 'Q3'],
+    ['a slot with no ledger row is an orphan', () => run({ queue: { items: [{ key: 'ghost|en', intervalMin: 30, publishAt: '2026-12-29T03:00:00Z' }] } }).bad.some(s => /no such row/.test(s)), 'Q3'],
+    ['a slot in the old millisecond form is named, not silently re-parsed', () => {
+      const ms = run({ queue: { items: [{ key: 'a|de', intervalMin: 40, publishAt: '2026-12-29T03:00:00.000Z' }] } });
+      return count(ms, /publishAt ".*" is not a second-precision UTC stamp/) === 1 && count(ms, /is not a timestamp/) === 0;
+    }, 'Q8'],
     ['a queued row with no slot would never publish', () => run({ queue: { items: [] } }).bad.some(s => /queued with no slot/.test(s)), 'Q3'],
     ['re-booking a held row is legal and must not be flagged', () => run({
       ledger: { entries: { ...ledger().entries, 'b|en': { ...held, status: 'queued' } } },
-      queue: { items: [...queue().items, { key: 'b|en', intervalMin: 30, publishAt: '2026-12-29T04:00:00.000Z' }] }
+      queue: { items: [...queue().items, { key: 'b|en', intervalMin: 30, publishAt: '2026-12-29T04:00:00Z' }] }
     }).bad.some(s => /status "live"|still books it|queued with no slot/.test(s)) === false, 'the valid re-book must not be flagged'],
     ['an unknown status is refused', () => run({ ledger: { entries: { 'a|en': { ...live, status: 'published' } } } }).bad.some(s => /unknown status/.test(s)), 'Q1'],
     ['a live row needs both stamps, in the shape the pages publish', () => {
@@ -389,7 +396,7 @@ function selftestQueue() {
     }, 'D3/D4'],
     ['an unreleased row must be dateless, in the ledger and in the schedule', () => {
       const led = run({ ledger: { entries: { 'a|en': { ...live }, 'a|de': { ...queued, publishedAt: '2026-12-29T09:00:00Z', updatedAt: '2026-12-29T09:00:00Z' } } } });
-      const q = run({ queue: { items: [{ key: 'a|de', intervalMin: 40, publishAt: '2026-12-29T03:00:00.000Z', publishedAt: '2026-12-29T09:00:00Z' }] } });
+      const q = run({ queue: { items: [{ key: 'a|de', intervalMin: 40, publishAt: '2026-12-29T03:00:00Z', publishedAt: '2026-12-29T09:00:00Z' }] } });
       return count(led, /unreleased row must be dateless/) === 1 && count(q, /still queued but stamped/) === 1;
     }, 'D5'],
     ['the release log must mirror the ledger exactly', () => {
@@ -406,7 +413,7 @@ function selftestQueue() {
       return r.bad.length === 0;
     }, 'Q1 exemption'],
     ['a dead tool id on a scheduled page is reported as unreleasable', () => run({ tools: new Set(['other-tool']) }).blocked.some(s => /not in src\/data\/tools\.json/.test(s)), 'Q7'],
-    ['a locale the site does not build is reported', () => run({ ledger: { entries: { 'a|th': { ...queued, lang: 'th' } } }, queue: { items: [{ key: 'a|th', intervalMin: 30, publishAt: '2026-12-29T03:00:00.000Z' }] }, pages: new Set(['/en/guides/a/']), sm: new Set([B + '/en/guides/a/']) }).blocked.some(s => /not built by config\/site\.json/.test(s)), 'Q7'],
+    ['a locale the site does not build is reported', () => run({ ledger: { entries: { 'a|th': { ...queued, lang: 'th' } } }, queue: { items: [{ key: 'a|th', intervalMin: 30, publishAt: '2026-12-29T03:00:00Z' }] }, pages: new Set(['/en/guides/a/']), sm: new Set([B + '/en/guides/a/']) }).blocked.some(s => /not built by config\/site\.json/.test(s)), 'Q7'],
   ];
   const fails = cases.filter(([name, fn]) => { try { return !fn(); } catch (e) { console.log(`  FAIL ${name}: ${e.message}`); return true; } });
   console.log(`  queue selftest ${fails.length ? 'FAIL' : 'ok'} — ${cases.length - fails.length}/${cases.length} cases (built-vs-scheduled agreement, ${GAP.min}-${GAP.max} min window, orphan slots, unreleasable rows, release stamps)`);
@@ -417,7 +424,10 @@ function selftestQueue() {
 // --------------------------------------------------------------------------- report
 const statusCount = Object.values(ledger.entries).reduce((m, e) => { const s = e.status || 'live'; m[s] = (m[s] || 0) + 1; return m; }, {});
 console.log(`\nledger ${rel('data/guides-manifest.json')}   live ${statusCount.live || 0} · queued ${statusCount.queued || 0} · held ${statusCount.held || 0}   (key <route>|<lang>)`);
-console.log(`schedule ${rel('data/publish-queue.json')}${queue._missing ? ' (absent)' : ''}  ${queue.items.length} slot(s), gaps ${GAP.min}-${GAP.max} min${queue.items.length ? `, next ${queue.items.map(i => i.publishAt).sort()[0]}` : ''}`);
+// "next" has to mean the next page still waiting. Sorting every record mixes the release log into it, and a
+// shipped page keeps its old booked slot as history — that made a healthy queue read as 20h overdue.
+const waitingSlots = queue.items.filter(i => (i.status || 'queued') === 'queued').map(i => i.publishAt).sort();
+console.log(`schedule ${rel('data/publish-queue.json')}${queue._missing ? ' (absent)' : ''}  ${queue.items.length} record(s) = ${waitingSlots.length} waiting + ${queue.items.length - waitingSlots.length} released, gaps ${GAP.min}-${GAP.max} min${waitingSlots.length ? `, next ${waitingSlots[0]}` : ', nothing waiting'}`);
 console.log(`queue problems           ${qJudge.bad.length}   unreleasable slots ${qJudge.blocked.length}`);
 for (const f of qJudge.bad.slice(0, 12)) console.log('  FAIL ' + f);
 for (const f of qJudge.blocked.slice(0, 12)) console.log('  BLOCKED ' + f);
