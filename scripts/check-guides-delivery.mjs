@@ -4,7 +4,7 @@
 //
 //   node scripts/check-guides-delivery.mjs          # verify the built guide pages + the release queue
 //   node scripts/check-guides-delivery.mjs --csv=0  # skip writing data/guides-backfill.csv
-//   node scripts/check-guides-delivery.mjs --selftest  # prove the queue rules with sabotage cases
+//   node scripts/check-guides-delivery.mjs --selftest  # prove the queue + entry-point rules with sabotage cases
 //
 // Proves, on the BUILT dist/ artifacts: every internal href/src/LD URL on a guide page resolves to a
 // built file (no dead link anywhere, not only in the card grids), no guide <title>/<h1> collides with
@@ -14,6 +14,15 @@
 // as the ledger row and as the visible <time> line, the sitemap carries exactly the released guide URLs
 // and dates only those, registry == ledger, and the tool pages mount the guides block for exactly the
 // tool×locale pairs the registry claims.
+//
+// Plus the crawler discovery surfaces (E1-E6 in judgeEntries below), read across EVERY built page: E1 no
+// page links a guide that is not live in its own locale, and none links a hub the threshold withheld; E2
+// each category page's strip is exactly categoryGuides() — rows, order, cap, absent when empty; E3 each
+// guide page keeps its tool back-link and exactly relatedGuides(); E4 each hub page is exactly its plan
+// slice, with CollectionPage dates derived from its own rows, resolvable anchors and a pager that only
+// points at pages the plan built; E5 no hub exists outside the plan; E6 the breadcrumb's category level
+// uses the URL and the label the category page itself uses, and gains a Guides level only where the hub
+// shipped.
 //
 // The date rules exist because a date is a ranking signal AND a promise to the reader: build.mjs has no
 // code path that stamps a page with the build date, so anything here that smells of "today" is a bug —
@@ -25,10 +34,13 @@
 // two stamps, the ledger and data/publish-queue.json must agree one-to-one, and every booked gap must be
 // inside 20-60.
 import { readFile, readdir, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './lib-node.mjs';
 import { GAP, normalizeTimes } from './build-guides.mjs';
+// The same planner build.mjs followed. Importing it — rather than re-implementing the caps and the hub
+// threshold here — is what makes "dist matches the plan" a check instead of an opinion.
+import { categoryGuides, HUB_PAGE_DIR, hubPlan, liveGuides, navConfig, relatedGuides } from '../src/guides-nav.mjs';
 
 process.chdir(ROOT);   // every path below is repo-relative on purpose
 
@@ -40,9 +52,13 @@ const rel = p => String(p).replace(/\\/g, '/').replace(/^.*\/(?=data\/|src\/)/, 
 // Declared above the --selftest exit below: the queue rules read it, and a `const` lower down is still in
 // its temporal dead zone when the selftest runs.
 const ISO_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+// Crumb labels come out of the template escaped, so comparing them needs unescaping on both sides. Same
+// hoisting reason as ISO_STAMP: the entry-point rules (judgeEntries) read this, and --selftest runs before
+// the dist/ guards below.
+const unesc = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 // The queue rules are pure, so they can be proved without a build. `--selftest` must therefore run before
 // the dist/ guards below: demanding a finished build to test arithmetic would be backwards.
-if (process.argv.includes('--selftest')) process.exit(selftestQueue() ? 0 : 1);
+if (process.argv.includes('--selftest')) process.exit(selftestQueue() && selftestEntries() ? 0 : 1);
 // A repo with no guides yet is a legitimate state (the pipeline has not been run); say so and pass,
 // rather than verifying nothing while printing a success line.
 if (!existsSync('src/data/guides.json')) { console.log('no src/data/guides.json — nothing to verify (run: npm run guides:batch)'); process.exit(0); }
@@ -58,7 +74,6 @@ const BASE = String(cfg.baselineUrl).replace(/\/$/, '');
 const toolById = new Map(tools.map(t => [t.id, t]));
 const distFiles = new Set();
 
-const unesc = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const text = h => unesc(String(h).replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 async function walk(dir) {
   if (!existsSync(dir)) return;
@@ -230,6 +245,20 @@ for (const r of rows) {
   }
 }
 
+// ---- the guide entry-point plan, resolved once and shared by the sitemap rules and the E1-E6 scan ----
+// Same calls build.mjs makes, same module: agreement between the two is the claim, not a re-derivation here.
+const nav = navConfig(cfg);
+const hubs = {};
+for (const l of cfg.locales) {
+  const plan = hubPlan({ registry: reg, locale: l, threshold: nav.hubThreshold, pageSize: nav.hubPageSize });
+  if (plan.built) hubs[l] = plan;
+}
+// build.mjs withholds every hub when the DEFAULT locale has none, because hreflang's x-default must not
+// point at a 404. Mirroring that rule here is what lets E1 call a lone non-default hub an exposure bug.
+if (Object.keys(hubs).length && !hubs[cfg.defaultLocale]) for (const k of Object.keys(hubs)) delete hubs[k];
+const hubPagesPlanned = Object.values(hubs).reduce((a, p) => a + p.pages.length, 0);
+const plannedHubUrls = new Set(Object.entries(hubs).flatMap(([l, p]) => p.pages.map(pg => `${BASE}/${l}/${pg.path}`)));
+
 // ---- sitemap ----
 const sm = await readFile('dist/sitemap.xml', 'utf8');
 const smUrls = [...sm.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(m => ({ loc: (m[1].match(/<loc>([^<]+)<\/loc>/) || [])[1], lastmod: (m[1].match(/<lastmod>([^<]*)<\/lastmod>/) || [])[1] }));
@@ -247,11 +276,190 @@ for (const r of rows) {
   const led = ledger.entries[`${r.route}|${r.loc}`];
   if (led && hit.lastmod !== led.updatedAt) smFail.push(`sitemap ${want} <lastmod> ${hit.lastmod} != ledger updatedAt ${led.updatedAt}`);
 }
+// A released guide page and a built hub page are the ONLY things in this file with a date. Everything else
+// must be dateless: a <lastmod> on a tool page means the build stamped the whole site with the day it ran,
+// which is exactly the signal a crawler learns to ignore.
 const datedNonGuide = smUrls.filter(u => u.lastmod && !/\/guides\//.test(u.loc));
-if (datedNonGuide.length) smFail.push(`${datedNonGuide.length} non-guide URL(s) carry a <lastmod> (first: ${datedNonGuide[0].loc}) — only released guides may be dated`);
-const guideInSm = smUrls.filter(u => /\/guides\//.test(u.loc));
-if (guideInSm.length !== rows.length) smFail.push(`sitemap has ${guideInSm.length} guide URLs, registry claims ${rows.length}`);
-for (const u of guideInSm) { const m = /^https?:\/\/[^/]+\/([a-z]+)\/guides\/([^/]+)\/$/.exec(u.loc); if (!m) { smFail.push(`sitemap guide URL shape: ${u.loc}`); continue; } const g = reg.guides.find(x => x.route === m[2]); if (!g || !g.locales.includes(m[1])) smFail.push(`sitemap advertises ${u.loc}, which no registry locale claims`); }
+if (datedNonGuide.length) smFail.push(`${datedNonGuide.length} non-guide URL(s) carry a <lastmod> (first: ${datedNonGuide[0].loc}) — only released guides and hub pages may be dated`);
+// Split the /guides/ subtree three ways, because the rules differ per shape: a bare /<loc>/guides/ or
+// /<loc>/guides/page/<n>/ is a hub page, /<loc>/guides/<route>/ is a guide, and anything else under
+// /guides/ is a URL neither the registry nor the planner produced.
+const guideSm = [], hubSm = [], weirdSm = [];
+for (const u of smUrls.filter(x => /\/guides\//.test(x.loc))) {
+  const rest = u.loc.startsWith(BASE + '/') ? u.loc.slice(BASE.length + 1) : null;
+  const seg = rest === null ? null : rest.replace(/\/$/, '').split('/');   // sitemap <loc> always ends in "/"
+  if (!seg || seg[0] === '' || !cfg.locales.includes(seg[0]) || seg[1] !== 'guides') weirdSm.push(u.loc);
+  else if (seg.length === 2) hubSm.push(u);
+  else if (seg.length === 3 && seg[2] !== HUB_PAGE_DIR) guideSm.push(u);
+  else if (seg.length === 4 && seg[2] === HUB_PAGE_DIR && /^\d+$/.test(seg[3])) hubSm.push(u);
+  else weirdSm.push(u.loc);
+}
+if (weirdSm.length) smFail.push(`sitemap has ${weirdSm.length} URL(s) under /guides/ that are neither a guide route nor a hub page (first: ${weirdSm[0]})`);
+if (guideSm.length !== rows.length) smFail.push(`sitemap has ${guideSm.length} guide URLs, registry claims ${rows.length}`);
+for (const u of guideSm) {
+  const seg = u.loc.slice(BASE.length + 1).replace(/\/$/, '').split('/');   // ["en","guides","<route>"]
+  const g = reg.guides.find(x => x.route === seg[2]);
+  if (!g || !g.locales.includes(seg[0])) smFail.push(`sitemap advertises ${u.loc}, which no registry locale claims`);
+}
+// The hub: exactly the planned pages, dated with the newest updatedAt among the rows that page lists.
+if (hubSm.length !== hubPagesPlanned) smFail.push(`sitemap has ${hubSm.length} guides-hub URL(s), the plan builds ${hubPagesPlanned}`);
+for (const u of hubSm) {
+  if (!plannedHubUrls.has(u.loc)) { smFail.push(`sitemap lists the hub page ${u.loc}, which the ${nav.hubThreshold}-guide threshold did not authorize`); continue; }
+  const seg = u.loc.slice(BASE.length + 1).replace(/\/$/, '').split('/');   // ["en","guides"] or ["en","guides","page","2"]
+  const plan = hubs[seg[0]];
+  const page = plan.pages.find(p => p.n === (seg.length === 2 ? 1 : Number(seg[3])));
+  if (!u.lastmod) smFail.push(`sitemap hub ${u.loc} has no <lastmod>`);
+  else if (!ISO_STAMP.test(u.lastmod)) smFail.push(`sitemap hub ${u.loc} <lastmod> "${u.lastmod}" is not a second-precision UTC stamp`);
+  else if (u.lastmod !== page.updated) smFail.push(`sitemap hub ${u.loc} <lastmod> ${u.lastmod} != newest updatedAt on that page (${page.updated}) — a hub date must come from its rows`);
+}
+for (const [l, plan] of Object.entries(hubs)) for (const pg of plan.pages) {
+  const want = `${BASE}/${l}/${pg.path}`;
+  if (!smSet.has(want)) smFail.push(`sitemap lacks the hub page ${want}`);
+}
+
+// --------------------------------------------------------------------------- entry-point rules E1-E6
+// The discovery surfaces are the part of this round a build can get wrong silently: a category strip that
+// lists a still-queued route would 404, a hub under its threshold would be a thin page, a related block that
+// drifts from the plan means the build and the gate disagree. So every rule here compares the BUILT html
+// against what src/guides-nav.mjs says should be there — the same module build.mjs used, imported, not
+// re-derived. Pure on purpose: it takes page records, so --selftest can hand it a broken dist and watch each
+// rule fire. `pages` = [{loc, kind: 'tool'|'category'|'guide'|'hub'|'other', cat, page, html}], `hubs` =
+// the locale -> hubPlan map, `crumbLabels` = { <loc>: { <cat>: label } } read off the category pages.
+export function judgeEntries({ pages, reg, nav, hubs, crumbLabels, toolById }) {
+  const findings = [];
+  const counts = { strips: 0, stripCards: 0, related: 0, hubPages: 0, hubCards: 0, guideHrefs: 0 };
+  const byLocale = new Map();                       // loc -> Map(route -> live row)
+  for (const p of pages) {
+    if (!byLocale.has(p.loc)) byLocale.set(p.loc, new Map(liveGuides(reg, p.loc).map(g => [g.route, g])));
+    const live = byLocale.get(p.loc);
+    const html = String(p.html || '');
+    const hubBuilt = !!(hubs && hubs[p.loc]);
+    // ---- E1 exposure: nothing may link a guide that is not live in THIS locale, or a hub that was withheld
+    for (const m of html.matchAll(/href="\/([a-z]{2,3})\/guides\/([^/]+)\/"/g)) {
+      counts.guideHrefs++;
+      if (m[1] !== p.loc) continue;                 // a cross-locale link is the language switcher's business, not this page's claim
+      if (!live.has(m[2])) findings.push(`E1 ${p.loc}/${p.kind}${p.cat ? '/' + p.cat : ''}: links /${m[1]}/guides/${m[2]}/, which is not live in ${p.loc}`);
+    }
+    for (const m of html.matchAll(/href="\/([a-z]{2,3})\/guides\/"/g)) {
+      if (m[1] !== p.loc) continue;
+      if (!hubBuilt) findings.push(`E1 ${p.loc}/${p.kind}${p.cat ? '/' + p.cat : ''}: links the guides hub /${p.loc}/guides/, which the threshold withheld (no such page)`);
+    }
+    const section = id => {
+      const at = html.indexOf(`id="${id}"`);
+      if (at < 0) return null;
+      const end = html.indexOf('</section>', at);
+      return html.slice(at, end < 0 ? at + 4000 : end);
+    };
+    const cardsIn = frag => frag ? [...frag.matchAll(/<a class="tool-card" href="\/[a-z]{2,3}\/guides\/([^/]+)\/"/g)].map(m => m[1]) : null;
+    if (p.kind === 'category') {
+      // ---- E2 the strip is exactly the plan: same rows, same order (newest first), same cap, absent if empty
+      const want = categoryGuides({ registry: reg, locale: p.loc, cat: p.cat, max: nav.categoryMax }).map(g => g.route);
+      const frag = section('latest-guides');
+      const got = cardsIn(frag);
+      if (!want.length) {
+        if (frag) findings.push(`E2 ${p.loc}/${p.cat || 'all'}: ships a latest-guides strip with ${got ? got.length : '?'} card(s) but no live guide qualifies`);
+      } else if (!frag) {
+        findings.push(`E2 ${p.loc}/${p.cat || 'all'}: ${want.length} live guide(s) for this category and no strip was rendered`);
+      } else {
+        if (got.length > nav.categoryMax) findings.push(`E2 ${p.loc}/${p.cat || 'all'}: strip shows ${got.length} cards, cap is ${nav.categoryMax}`);
+        if (got.join(' ') !== want.join(' ')) findings.push(`E2 ${p.loc}/${p.cat || 'all'}: strip [${got.join(' ')}] != plan [${want.join(' ')}] (order is published desc)`);
+        counts.strips++; counts.stripCards += got.length;
+      }
+    }
+    if (p.kind === 'guide') {
+      // ---- E3 the guide keeps its tool back-link and exactly relatedMax siblings
+      const row = live.get(p.route);
+      if (!row) continue;                                     // E1 already reported it; nothing else is knowable
+      const want = relatedGuides({ registry: reg, locale: p.loc, route: p.route, cat: row.cat, tool: row.tool, max: nav.relatedMax }).map(g => g.route);
+      const got = cardsIn(section('related-guides')) || [];
+      if (got.join(' ') !== want.join(' ')) findings.push(`E3 ${p.loc}/guides/${p.route}: related cards [${got.join(' ')}] != plan [${want.join(' ')}]`);
+      if (got.length) counts.related += got.length;
+      const tool = toolById && toolById.get(row.tool);
+      if (!tool || !html.includes(`href="/${p.loc}/${tool.cat}/${tool.id}/"`)) findings.push(`E3 ${p.loc}/guides/${p.route}: no link back to its tool page /${p.loc}/${row.tool}/`);
+      // ---- E6 breadcrumb: the category level must be the URL and the label the category page itself uses
+      const crumb = [...html.matchAll(/<nav class="breadcrumb"[\s\S]*?<\/nav>/g)][0];
+      if (!crumb) findings.push(`E6 ${p.loc}/guides/${p.route}: no breadcrumb`);
+      else {
+        const links = [...crumb[0].matchAll(/<a href="([^"]+)">([\s\S]*?)<\/a>/g)].map(m => [m[1], m[2]]);
+        const catLink = links.find(l => l[0] === `/${p.loc}/${row.cat}/`);
+        if (!catLink) findings.push(`E6 ${p.loc}/guides/${p.route}: breadcrumb has no /${p.loc}/${row.cat}/ level (${links.map(l => l[0]).join(' ')})`);
+        else if (crumbLabels && crumbLabels[p.loc] && crumbLabels[p.loc][row.cat] && unesc(catLink[1]) !== crumbLabels[p.loc][row.cat]) {
+          // Both sides are template-escaped HTML, so both are unescaped before comparing: "PDF &amp; Word
+          // tools" and "PDF & Word tools" are the same label, and a gate that calls that a mismatch teaches
+          // nobody anything about the site.
+          findings.push(`E6 ${p.loc}/guides/${p.route}: crumb calls the category "${unesc(catLink[1])}" while the category page itself says "${crumbLabels[p.loc][row.cat]}"`);
+        }
+        const hasHubLevel = links.some(l => l[0] === `/${p.loc}/guides/`);
+        if (hasHubLevel !== !!hubBuilt) findings.push(`E6 ${p.loc}/guides/${p.route}: hub breadcrumb level ${hasHubLevel ? 'present but the hub was withheld' : 'absent although the hub is built'}`);
+      }
+    }
+    if (p.kind === 'hub') {
+      // ---- E4/E5 the hub only exists where the plan built one, and each page is exactly its plan slice
+      if (!hubBuilt) { findings.push(`E5 ${p.loc}/guides/: a hub page was built for a locale below the ${nav.hubThreshold}-guide threshold`); continue; }
+      const plan = hubs[p.loc];
+      const page = plan.pages.find(x => x.n === p.page);
+      if (!page) { findings.push(`E4 ${p.loc}: hub page ${p.page} is not in the plan (${plan.pages.length} page(s))`); continue; }
+      // The cards on this page, in the order the plan says they are rendered (category groups, newest first
+      // inside each). Only the group sections use the card markup, so the breadcrumb, the pager and the
+      // footer links cannot be mistaken for content.
+      const got = cardsIn(html) || [];
+      const order = page.render.map(i => i.route);
+      if (got.join(' ') !== order.join(' ')) findings.push(`E4 ${p.loc}: hub page ${p.page} cards [${got.join(' ')}] != plan [${order.join(' ')}]`);
+      if (new Set(got).size !== page.items.length || !page.items.every(it => got.includes(it.route))) findings.push(`E4 ${p.loc}: hub page ${p.page} does not show exactly its planned ${page.items.length} row(s)`);
+      if (p.page === 1) {
+        const all = pages.filter(x => x.kind === 'hub' && x.loc === p.loc);
+        if (all.length !== plan.pages.length) findings.push(`E4 ${p.loc}: ${all.length} hub page(s) on disk, plan has ${plan.pages.length}`);
+        if (new Set(plan.pages.flatMap(x => x.items.map(i => i.route))).size !== plan.total) findings.push(`E4 ${p.loc}: hub pages do not partition the ${plan.total} live guide(s) exactly once`);
+      }
+      counts.hubPages++; counts.hubCards += got.length;
+      // dates: the hub publishes min/max of its own rows, never a build date
+      const lds = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => { try { return JSON.parse(m[1]); } catch { return null; } });
+      const coll = lds.find(o => o && o['@type'] === 'CollectionPage');
+      if (!coll) findings.push(`E4 ${p.loc}: hub page ${p.page} has no CollectionPage block`);
+      else {
+        if (coll.dateModified !== page.updated) findings.push(`E4 ${p.loc}: hub dateModified ${coll.dateModified} != newest updatedAt among its rows (${page.updated})`);
+        if (coll.datePublished !== page.published) findings.push(`E4 ${p.loc}: hub datePublished ${coll.datePublished} != earliest published among its rows (${page.published})`);
+        const urls = (coll.mainEntity && coll.mainEntity.itemListElement || []).map(i => i.url);
+        if (urls.length !== page.items.length) findings.push(`E4 ${p.loc}: hub ItemList has ${urls.length} entries, the page lists ${page.items.length}`);
+        // Absolute URL = origin + "/" + locale + row.path, cut the same way for every row so a path that
+        // belongs to another locale or another page cannot pass by accident.
+        const rootUrl = urls.length ? urls[0].slice(0, urls[0].indexOf(`/${p.loc}/`) + `/${p.loc}/`.length) : '';
+        for (const u of urls) if (!page.items.some(it => u === rootUrl + it.path)) findings.push(`E4 ${p.loc}: hub ItemList url ${u} is not one of this page's rows`);
+        // Same sequence, not just the same set: ListItem positions claim to describe the visible list.
+        const wantUrls = page.render.map(it => rootUrl + it.path);
+        if (urls.length === wantUrls.length && urls.some((u, i) => u !== wantUrls[i])) {
+          findings.push(`E4 ${p.loc}: hub ItemList order [${urls.map(u => u.slice(rootUrl.length)).join(' ')}] != visible card order [${wantUrls.map(u => u.slice(rootUrl.length)).join(' ')}]`);
+        }
+      }
+      // category anchors: every #hub-x link must land on an id that exists on this page
+      for (const m of html.matchAll(/href="#hub-([a-z]+)"/g)) if (!html.includes(`id="hub-${m[1]}"`)) findings.push(`E4 ${p.loc}: hub anchor #hub-${m[1]} has no matching section id`);
+      // E6 for the hub itself: the breadcrumb has to END on the page it is on. A hub page whose last crumb
+      // level repeats Home is the bug this rule was written for — the index rendered "Home › Home" and its
+      // BreadcrumbList carried one level, so the crawler saw an index that belonged nowhere in the tree.
+      const crumbNav = (html.match(/<nav class="breadcrumb"[\s\S]*?<\/nav>/) || [])[0] || '';
+      const cur = unesc((crumbNav.match(/<span aria-current="page">([\s\S]*?)<\/span>/) || [])[1] || '').trim();
+      const homeLabel = unesc((crumbNav.match(/<a href="[^"]*">([\s\S]*?)<\/a>/) || [])[1] || '').trim();
+      if (!cur) findings.push(`E6 ${p.loc}: hub page ${p.page} renders no aria-current breadcrumb level`);
+      else if (homeLabel && cur.toLowerCase() === homeLabel.toLowerCase()) findings.push(`E6 ${p.loc}: hub page ${p.page} breadcrumb repeats its own first level ("${cur}") instead of naming the page`);
+      const bc = lds.find(o => o && o['@type'] === 'BreadcrumbList');
+      if (!bc) findings.push(`E4 ${p.loc}: hub page ${p.page} has no BreadcrumbList block`);
+      else {
+        const items = bc.itemListElement || [];
+        const last = items[items.length - 1];
+        if (!last || !String(last.item || '').endsWith(`/${p.loc}/${page.path}`)) findings.push(`E4 ${p.loc}: hub page ${p.page} BreadcrumbList ends at ${last && last.item}, not at its own /${p.loc}/${page.path}`);
+        if (items.length && !String(items[0].item || '').endsWith(`/${p.loc}/`)) findings.push(`E4 ${p.loc}: hub page ${p.page} BreadcrumbList does not start at /${p.loc}/`);
+      }
+      // pager: rel=prev / rel=next must point at hub pages that exist
+      for (const m of html.matchAll(/<a rel="(prev|next)" href="([^"]+)">/g)) {
+        const want = m[1] === 'prev' ? p.page - 1 : p.page + 1;
+        const hit = plan.pages.find(x => x.n === want);
+        if (!hit) findings.push(`E4 ${p.loc}: hub page ${p.page} links rel=${m[1]} to ${m[2]} but the plan has no page ${want}`);
+        else if (m[2] !== `/${p.loc}/${hit.path}`) findings.push(`E4 ${p.loc}: hub rel=${m[1]} href ${m[2]} != ${`/${p.loc}/${hit.path}`}`);
+      }
+    }
+  }
+  return { findings, counts };
+}
 
 // --------------------------------------------------------------------------- queue rules Q1-Q7
 // Pure on purpose: it takes the ledger, the schedule and two lookups, so --selftest can hand it a broken
@@ -421,6 +629,158 @@ function selftestQueue() {
   return fails.length === 0;
 }
 
+// --------------------------------------------------------------------------- entry-point selftest
+// judgeEntries is pure over page records, so a broken dist can be handed to it in memory. The fixtures here
+// mirror src/templates.mjs markup exactly — a `#latest-guides` section wrapping a `.related-grid` of
+// `<a class="tool-card" href="/<loc>/guides/<route>/">`, a `.breadcrumb` nav, a `#hub-<cat>` group section
+// and a CollectionPage block — and the LAST case asserts those hooks are still spelled that way in the
+// template source. Without that, renaming one class in templates.mjs would quietly turn every E-rule into a
+// check of nothing, which is worse than no check because it reads as a pass.
+function selftestEntries() {
+  const B = 'https://x.test';
+  const nav = { categoryMax: 2, relatedMax: 1, hubThreshold: 2, hubPageSize: 2 };
+  const reg = { guides: [
+    { route: 'alpha', path: 'guides/alpha/', tool: 'merge-pdf', cat: 'pdf', locales: ['en'], published: { en: '2026-12-20T10:00:00Z' }, updated: { en: '2026-12-22T10:00:00Z' } },
+    { route: 'beta', path: 'guides/beta/', tool: 'split-pdf', cat: 'pdf', locales: ['en'], published: { en: '2026-12-26T10:00:00Z' }, updated: { en: '2026-12-27T10:00:00Z' } },
+    // live for de only: an `en` page that links it is exactly the "queued in this locale" leak E1 exists for
+    { route: 'gamma', path: 'guides/gamma/', tool: 'merge-pdf', cat: 'pdf', locales: ['de'], published: { de: '2026-12-21T10:00:00Z' }, updated: { de: '2026-12-23T10:00:00Z' } }
+  ] };
+  const toolById = new Map([['merge-pdf', { id: 'merge-pdf', cat: 'pdf' }], ['split-pdf', { id: 'split-pdf', cat: 'pdf' }]]);
+  const planOf = pageSize => hubPlan({ registry: reg, locale: 'en', threshold: nav.hubThreshold, pageSize });
+  const hubs = { en: planOf(nav.hubPageSize) };
+  const card = r => `<a class="tool-card" href="/en/guides/${r}/"><span><b>T</b><small>d</small></span></a>`;
+  const ldBlock = (pub, upd, routes) => `<script type="application/ld+json">${JSON.stringify({
+    '@context': 'https://schema.org', '@type': 'CollectionPage', datePublished: pub, dateModified: upd, url: `${B}/en/guides/`,
+    mainEntity: { '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: routes.length,
+      itemListElement: routes.map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: `${B}/en/guides/${r}/` })) }
+  })}</script>`;
+  const catPage = (cat, cards, o = {}) => ({
+    loc: 'en', kind: 'category', cat, route: null, page: 0,
+    html: `<nav class="breadcrumb"><a href="/en/">Home</a><span>${o.label || 'PDF'}</span></nav>`
+      + `<section class="prose cat-guides" id="latest-guides"><h2>${o.hub === false ? 'Latest guides' : '<a class="cat-guides-more" href="/en/guides/">Latest guides</a>'}</h2><div class="related-grid">${cards}</div></section>`
+  });
+  const guidePage = (route, tool, cards, o = {}) => ({
+    loc: 'en', kind: 'guide', cat: 'pdf', route, page: 0,
+    html: `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/en/">Home</a>${o.hubLevel === false ? '' : '<span><a href="/en/guides/">Guides</a></span>'}<span><a href="/en/pdf/">${o.crumbLabel || 'PDF'}</a></span><span aria-current="page">${route}</span></nav>`
+      + (o.backLink === false ? '<p>no tool link</p>' : `<p><a href="/en/pdf/${tool}/">${tool} free</a></p>`)
+      + `<section class="prose" id="related-guides"><h2>More guides</h2><div class="related-grid">${cards}</div></section>`
+  });
+  const hubPage = o => ({
+    loc: 'en', kind: 'hub', cat: null, route: null, page: o.page || 1,
+    html: `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/en/">Home</a>${o.page > 1 ? '<span><a href="/en/guides/">Guides</a></span><span aria-current="page">2</span>' : '<span aria-current="page">Guides</span>'}</nav>`
+      + (o.nav || '<nav class="hub-cats"><a href="#hub-pdf">PDF <small>2</small></a></nav>')
+      + (o.sections || `<section class="prose hub-group" id="hub-pdf"><h2>PDF</h2><div class="related-grid">${o.cards}</div></section>`)
+      + (o.extra || '')
+      + ldScripts(o.pub, o.upd, o.routes, o.page > 1 ? `guides/page/${o.page}/` : 'guides/')
+  });
+  const ldScripts = (pub, upd, routes, pagePath) => {
+    const crumbs = pagePath === 'guides/' ? [`${B}/en/`, `${B}/en/guides/`] : [`${B}/en/`, `${B}/en/guides/`, `${B}/en/${pagePath}`];
+    return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map((u, i) => ({ '@type': 'ListItem', position: i + 1, name: 'l' + (i + 1), item: u })) })}</script>` + ldBlock(pub, upd, routes);
+  };
+  // The one clean state: 2 live en guides, newest-first everywhere, hub page 1 holding both.
+  const cleanPages = () => [
+    catPage('pdf', card('beta') + card('alpha')),
+    guidePage('alpha', 'merge-pdf', card('beta')),
+    guidePage('beta', 'split-pdf', card('alpha')),
+    hubPage({ cards: card('beta') + card('alpha'), pub: '2026-12-20T10:00:00Z', upd: '2026-12-27T10:00:00Z', routes: ['beta', 'alpha'] })
+  ];
+  const run = (pages, o = {}) => judgeEntries({ pages, reg, nav, hubs: 'hubs' in o ? o.hubs : hubs, crumbLabels: o.crumbLabels || { en: { pdf: 'PDF' } }, toolById });
+  const hit = (pages, o, re) => run(pages, o).findings.filter(s => re.test(s)).length;
+  const cases = [
+    ['a clean build reports nothing AND counts what it saw', () => {
+      const r = run(cleanPages());
+      return r.findings.length === 0 && r.counts.strips === 1 && r.counts.stripCards === 2
+        && r.counts.related === 2 && r.counts.hubPages === 1 && r.counts.hubCards === 2;
+    }, 'positive control — the counts prove the rules read real markup, not an empty string'],
+    ['E1 names a guide that is not live in the page locale', () => hit([catPage('pdf', card('beta') + card('gamma'))], {}, /E1 .*\/en\/guides\/gamma\/, which is not live in en/) === 1, 'a de-only route must not appear on an en strip'],
+    ['E1 accepts the same route on a page where it IS live', () => {
+      const deCat = { loc: 'de', kind: 'category', cat: 'pdf', route: null, page: 0, html: '<nav class="breadcrumb"><a href="/de/">Start</a><span>PDF</span></nav><section class="prose cat-guides" id="latest-guides"><h2>Neueste Anleitungen</h2><div class="related-grid"><a class="tool-card" href="/de/guides/gamma/"><span><b>T</b></span></a></div></section>' };
+      return judgeEntries({ pages: [deCat], reg, nav, hubs: {}, crumbLabels: {}, toolById }).findings.length === 0;
+    }, 'the rule keys on the page locale, not on the route name'],
+    ['E1 flags a hub link the threshold never built', () => hit([{ loc: 'en', kind: 'home', cat: null, route: null, page: 0, html: `<a href="/en/guides/">Guides</a>` }], { hubs: {} }, /E1 .*which the threshold withheld/) === 1, 'a footer link to a withheld hub is a dead link'],
+    ['E2 refuses an empty shell strip', () => hit([catPage('image', '')], {}, /E2 en\/image: ships a latest-guides strip with 0 card\(s\) but no live guide qualifies/) === 1, 'a heading over zero cards'],
+    ['E2 wants the plan order, not insertion order', () => hit([catPage('pdf', card('alpha') + card('beta'))], {}, /E2 .*strip \[alpha beta\] != plan \[beta alpha\]/) === 1, 'published desc is the contract'],
+    ['E2 caps the strip at categoryMax', () => hit([catPage('pdf', card('beta') + card('alpha') + card('beta'))], {}, /strip shows 3 cards, cap is 2/) === 1, 'the tools stay the headline'],
+    ['E2 flags a missing strip', () => hit([{ loc: 'en', kind: 'category', cat: 'pdf', route: null, page: 0, html: '<nav class="breadcrumb"><a href="/en/">Home</a><span>PDF</span></nav>' }], {}, /E2 .*no strip was rendered/) === 1, 'a build that forgot the block'],
+    ['E3 keeps the tool back-link', () => hit([guidePage('alpha', 'merge-pdf', card('beta'), { backLink: false })], {}, /E3 en\/guides\/alpha: no link back to its tool page/) === 1, 'every guide returns to its main tool'],
+    ['E3 pins the sibling list to the plan', () => hit([guidePage('alpha', 'merge-pdf', card('gamma'))], {}, /E3 .*related cards \[gamma\] != plan \[beta\]/) === 1, 'a guide page is not free to pick its own siblings'],
+    ['E5 refuses a hub below the threshold', () => hit([hubPage({ cards: card('beta') + card('alpha'), pub: '2026-12-20T10:00:00Z', upd: '2026-12-27T10:00:00Z', routes: ['beta', 'alpha'] })], { hubs: {} }, /E5 en\/guides\/: a hub page was built .*below the 2-guide threshold/) === 1, 'no thin index pages'],
+    ['E4 takes its dates from the rows on the page', () => {
+      const wrongMod = hit([hubPage({ cards: card('beta') + card('alpha'), pub: '2026-12-20T10:00:00Z', upd: '2026-12-31T00:00:00Z', routes: ['beta', 'alpha'] })], {}, /E4 en: hub dateModified .* != newest updatedAt/);
+      const wrongPub = hit([hubPage({ cards: card('beta') + card('alpha'), pub: '2026-12-31T00:00:00Z', upd: '2026-12-27T10:00:00Z', routes: ['beta', 'alpha'] })], {}, /E4 en: hub datePublished .* != earliest published/);
+      return wrongMod === 1 && wrongPub === 1;
+    }, 'a build date sneaking onto an index page'],
+    ['E4 keeps ItemList to this page rows', () => hit([hubPage({ cards: card('beta') + card('alpha'), pub: '2026-12-20T10:00:00Z', upd: '2026-12-27T10:00:00Z', routes: ['beta', 'gamma'] })], {}, /E4 en: hub ItemList url .* is not one of this page/) === 1, 'the JSON-LD list and the visible list are one list'],
+    ['E4 checks anchors and the pager against the plan', () => {
+      const anchor = hit([hubPage({ cards: card('beta') + card('alpha'), pub: '2026-12-20T10:00:00Z', upd: '2026-12-27T10:00:00Z', routes: ['beta', 'alpha'], extra: '<a href="#hub-image">Image</a>' })], {}, /E4 en: hub anchor #hub-image has no matching section id/);
+      const pager = hit([hubPage({ cards: card('beta') + card('alpha'), pub: '2026-12-20T10:00:00Z', upd: '2026-12-27T10:00:00Z', routes: ['beta', 'alpha'], extra: `<a rel="next" href="/en/guides/page/2/">next</a>` })], {}, /E4 en: hub page 1 links rel=next .* the plan has no page 2/);
+      const okHref = hit([hubPage({ cards: card('beta'), pub: '2026-12-26T10:00:00Z', upd: '2026-12-27T10:00:00Z', routes: ['beta'], extra: `<a rel="next" href="/en/guides/page/9/">next</a>` })], { hubs: { en: planOf(1) } }, /rel=next href \/en\/guides\/page\/9\/ != \/en\/guides\/page\/2\//);
+      return anchor === 1 && pager === 1 && okHref === 1;
+    }, 'a pager that points at a page nobody built'],
+    ['E4 pagination partitions the live guides', () => {
+      const p2 = { en: planOf(1) };
+      const pages = [
+        hubPage({ cards: card('beta'), pub: '2026-12-26T10:00:00Z', upd: '2026-12-27T10:00:00Z', routes: ['beta'], extra: `<a rel="next" href="/en/guides/page/2/">next</a>` }),
+        hubPage({ page: 2, cards: card('alpha'), pub: '2026-12-20T10:00:00Z', upd: '2026-12-22T10:00:00Z', routes: ['alpha'], extra: `<a rel="prev" href="/en/guides/">prev</a>` })
+      ];
+      const two = judgeEntries({ pages, reg, nav, hubs: p2, crumbLabels: { en: { pdf: 'PDF' } }, toolById });
+      const one = judgeEntries({ pages: [pages[0]], reg, nav, hubs: p2, crumbLabels: { en: { pdf: 'PDF' } }, toolById });
+      return two.findings.length === 0 && one.findings.filter(s => /1 hub page\(s\) on disk, plan has 2/.test(s)).length === 1;
+    }, 'the real multi-page hub path'],
+    ['E6 wants the category page own label', () => {
+      const mismatch = hit([guidePage('alpha', 'merge-pdf', card('beta'), { crumbLabel: 'Pdf Tools' })], {}, /E6 .*calls the category "Pdf Tools" while the category page itself says "PDF"/);
+      const escaped = hit([guidePage('alpha', 'merge-pdf', card('beta'), { crumbLabel: 'PDF &amp; Word tools' })], { crumbLabels: { en: { pdf: 'PDF & Word tools' } } }, /E6/);
+      const noCat = hit([guidePage('alpha', 'merge-pdf', card('beta'))], { crumbLabels: {} }, /E6 .*calls the category/);
+      return mismatch === 1 && escaped === 0 && noCat === 0;
+    }, 'a renamed nav label must not split the site into two taxonomies'],
+    ['E6 ties the hub crumb level to the built hub', () => {
+      const absent = hit([guidePage('alpha', 'merge-pdf', card('beta'), { hubLevel: false })], {}, /E6 .*hub breadcrumb level absent although the hub is built/);
+      const extra = hit([guidePage('alpha', 'merge-pdf', card('beta'))], { hubs: {} }, /E6 .*hub breadcrumb level present but the hub was withheld/);
+      return absent === 1 && extra === 1;
+    }, 'the breadcrumb may only gain a level that has a page behind it'],
+    ['E4 renders and lists one slice in category-group order', () => {
+      // x1 newest, x2 middle, x3 oldest; x1+x3 are pdf and x2 is image, so the newest-first slice and the
+      // grouped rendering genuinely differ — the case only means something if it does.
+      const r2 = { guides: [
+        { route: 'x1', path: 'guides/x1/', tool: 'merge-pdf', cat: 'pdf', locales: ['en'], published: { en: '2026-12-26T10:00:00Z' }, updated: { en: '2026-12-27T10:00:00Z' } },
+        { route: 'x2', path: 'guides/x2/', tool: 'split-pdf', cat: 'image', locales: ['en'], published: { en: '2026-12-25T10:00:00Z' }, updated: { en: '2026-12-26T10:00:00Z' } },
+        { route: 'x3', path: 'guides/x3/', tool: 'merge-pdf', cat: 'pdf', locales: ['en'], published: { en: '2026-12-24T10:00:00Z' }, updated: { en: '2026-12-25T10:00:00Z' } }
+      ] };
+      const plan2 = hubPlan({ registry: r2, locale: 'en', threshold: 2, pageSize: 3 });
+      const pg = plan2.pages[0];
+      const flat = pg.items.map(i => i.route), grouped = pg.render.map(i => i.route);
+      if (flat.join(' ') !== 'x1 x2 x3' || grouped.join(' ') !== 'x1 x3 x2') return false;
+      const sections = pg.groups.map(g => `<section class="prose hub-group" id="hub-${g.cat}"><h2>${g.cat}</h2><div class="related-grid">${g.rows.map(i => card(i.route)).join('')}</div></section>`).join('');
+      const catsNav = `<nav class="hub-cats">${pg.groups.map(g => `<a href="#hub-${g.cat}">${g.cat} <small>${g.rows.length}</small></a>`).join('')}</nav>`;
+      const judge = pages => judgeEntries({ pages, reg: r2, nav, hubs: { en: plan2 }, crumbLabels: {}, toolById }).findings;
+      const asGrouped = judge([hubPage({ sections, nav: catsNav, routes: grouped, pub: pg.published, upd: pg.updated })]);
+      const asFlatCards = judge([hubPage({ cards: flat.map(card).join(''), routes: grouped, pub: pg.published, upd: pg.updated })]);
+      const asFlatLd = judge([hubPage({ sections, nav: catsNav, routes: flat, pub: pg.published, upd: pg.updated })]);
+      return asGrouped.length === 0
+        && asFlatCards.filter(s => /E4 .*cards \[x1 x2 x3\] != plan \[x1 x3 x2\]/.test(s)).length === 1
+        && asFlatLd.filter(s => /E4 .*ItemList order .* != visible card order/.test(s)).length === 1;
+    }, 'the anchors, the cards and the ListItem positions are one sequence'],
+    ['E6 flags a hub breadcrumb that repeats its own Home level', () => {
+      const good = hubPage({ cards: card('beta') + card('alpha'), pub: '2026-12-20T10:00:00Z', upd: '2026-12-27T10:00:00Z', routes: ['beta', 'alpha'] });
+      const oneLevel = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Home', item: `${B}/en/` }] })}</script>`;
+      const broken = good.html.split(/(?=<script type="application\/ld\+json">)/)
+        .map(s => s.includes('"BreadcrumbList"') ? oneLevel : s).join('')
+        .replace('<span aria-current="page">Guides</span>', '<span aria-current="page">Home</span>');
+      const f = run([{ ...good, html: broken }]).findings;
+      return f.filter(s => /E6 en: hub page 1 breadcrumb repeats its own first level \("Home"\)/.test(s)).length === 1
+        && f.filter(s => /E4 en: hub page 1 BreadcrumbList ends at https:\/\/x\.test\/en\/, not at its own \/en\/guides\//.test(s)).length === 1;
+    }, 'the index page must sit at the bottom of its own branch'],
+    ['the template still spells the hooks the rules parse', () => {
+      const tpl = readFileSync('src/templates.mjs', 'utf8');
+      return ['id="latest-guides"', 'id="related-guides"', 'class="tool-card" href="${pageHref(locale, g.path)}"', 'class="prose hub-group" id="hub-${g.cat}"', 'href="#hub-${attr(g.cat)}"', '<a rel="prev" href="${pageHref(locale, prev.path)}"', '<a rel="next" href="${pageHref(locale, next.path)}"', '<span aria-current="page">', "'@type': 'CollectionPage'", "'@type': 'BreadcrumbList'"].every(s => tpl.includes(s));
+    }, 'E1-E6 are only as good as these selectors'],
+  ];
+  const fails = cases.filter(([name, fn]) => { try { return !fn(); } catch (e) { console.log(`  FAIL ${name}: ${e.message}`); return true; } });
+  console.log(`  entry-point selftest ${fails.length ? 'FAIL' : 'ok'} — ${cases.length - fails.length}/${cases.length} cases (exposure of non-live guides, strip plan + cap, sibling plan + tool back-link, hub threshold / pages / dates / pager / anchors, breadcrumb parity)`);
+  for (const [name] of fails) console.log('  FAIL ' + name);
+  return fails.length === 0;
+}
+
 // --------------------------------------------------------------------------- report
 const statusCount = Object.values(ledger.entries).reduce((m, e) => { const s = e.status || 'live'; m[s] = (m[s] || 0) + 1; return m; }, {});
 console.log(`\nledger ${rel('data/guides-manifest.json')}   live ${statusCount.live || 0} · queued ${statusCount.queued || 0} · held ${statusCount.held || 0}   (key <route>|<lang>)`);
@@ -455,29 +815,68 @@ for (const [k, e] of Object.entries(ledger.entries)) {
   if (!/^[a-f0-9]{12}$/.test(e.fingerprint)) other.push(`ledger ${k}: fingerprint "${e.fingerprint}" is not sha256-12`);
 }
 
-// ---- tool pages that must NOT mount a guides block where no guide exists ----
+// ---- entry points: one read of every built page, then rules E1-E6 over what it found ----
+// The scan is the exposure proof for the WHOLE site, not just the guide pages: a queued route that leaked
+// into a tool page, a category strip, the footer or a hub is the failure this round could introduce, and
+// only reading every page can say "0". Pages that never mention /guides/ contribute an empty record, so the
+// pass stays cheap (~35 of 1223 pages carry text worth parsing). The tool-page mount count rides along in
+// the same read instead of opening all 1040 tool pages a second time.
+const catsJson = JSON.parse(await readFile('src/data/categories.json', 'utf8'));
+const entryPages = [];
+const crumbLabels = {};
 let mounted = 0, unmountedExpected = 0;
-for (const t of tools) for (const loc of cfg.locales) {
-  const f = `dist/${loc}/${t.cat}/${t.id}/index.html`;
-  const has = existsSync(f) && (await readFile(f, 'utf8')).includes('id="related-guides"');
-  const expect = reg.guides.some(g => g.tool === t.id && g.locales.includes(loc));
-  if (has) mounted++;
-  if (!has && expect) unmountedExpected++;
+const catSet = new Set(Object.keys(catsJson));
+for (const f of [...distFiles].filter(p => p.endsWith('.html')).sort()) {
+  const html = await readFile('dist' + f, 'utf8');
+  const seg = f.slice(1).split('/');                     // "/en/pdf/index.html" -> ["en","pdf","index.html"]
+  const loc = seg[0];
+  if (!cfg.locales.includes(loc)) continue;              // the root redirect shell and the root 404
+  const dirs = seg.slice(1, -1).join('/');
+  const rec = { loc, kind: 'other', cat: null, route: null, page: 0, html: html.includes('/guides/') ? html : '' };
+  if (dirs === '') rec.kind = 'home';
+  else if (dirs === 'all') { rec.kind = 'category'; rec.cat = null; }
+  else if (catSet.has(dirs)) { rec.kind = 'category'; rec.cat = dirs; }
+  else if (dirs === 'guides') { rec.kind = 'hub'; rec.page = 1; }
+  else if (/^guides\/page\/\d+$/.test(dirs)) { rec.kind = 'hub'; rec.page = Number(dirs.split('/')[2]); }
+  else if (/^guides\/[^/]+$/.test(dirs)) { rec.kind = 'guide'; rec.route = dirs.slice(7); }
+  else if (/^[^/]+\/[^/]+$/.test(dirs) && catSet.has(dirs.split('/')[0])) {
+    rec.kind = 'tool'; rec.cat = dirs.split('/')[0];
+    const toolId = dirs.split('/')[1];
+    const expect = reg.guides.some(g => g.tool === toolId && g.locales.includes(loc));
+    if (html.includes('id="related-guides"')) mounted++;
+    if (!html.includes('id="related-guides"') && expect) unmountedExpected++;
+  }
+  if (rec.kind === 'category') {
+    // The category page's own crumb label is the reference E6 compares a guide breadcrumb against, so read
+    // it out of the <nav> only — the <h1> below it is the long-tail SEO name, deliberately a different string.
+    const navHtml = (html.match(/<nav class="breadcrumb">([\s\S]*?)<\/nav>/) || [])[1] || '';
+    const label = [...navHtml.matchAll(/<span[^>]*>([^<]+)<\/span>/g)].pop();
+    if (label) { (crumbLabels[loc] = crumbLabels[loc] || {})[rec.cat || 'all'] = unesc(label[1]); }
+  }
+  entryPages.push(rec);
 }
+const entry = judgeEntries({ pages: entryPages, reg, nav, hubs, crumbLabels, toolById });
 
 console.log(`guide pages built        ${rows.length} (${reg.guides.length} routes × locales) over ${new Set(rows.map(r => r.loc)).size} locale(s)`);
 console.log(`internal links checked   ${hrefCount} (all resolved against dist/) — dead: ${dead.length}`);
 console.log(`duplicate <title>        ${dupTitle.length}   duplicate <h1> ${dupH1.length}   (${rows.length} guide titles compared against ${titlesEverywhere.size} unique page titles / ${h1Everywhere.size} unique <h1>; pre-existing non-guide collisions ignored: ${siteDupes})`);
 console.log(`JSON-LD problems         ${ldFail.length}`);
-console.log(`sitemap problems         ${smFail.length}  (${smUrls.length} URLs total, ${guideInSm.length} of them guides)`);
+console.log(`sitemap problems         ${smFail.length}  (${smUrls.length} URLs total, ${guideSm.length} guide pages, ${hubSm.length} hub page(s))`);
 console.log(`registry/ledger problems ${other.length}  (ledger entries ${ledKeys.length})`);
 const wantMounts = new Set(rows.map(r => r.tool + '|' + r.loc)).size;
 console.log(`tool pages with a guides block ${mounted} (expected ${wantMounts} tool×locale mounts, wrongly missing ${unmountedExpected})`);
+// The four crawler entry points, counted so "0 dead links" is backed by "and here is what links guides".
+const catKeys = Object.keys(catsJson).concat([null]);                  // every category plus /all/ (cat null)
+const wantStrips = cfg.locales.reduce((a, l) => a + catKeys
+  .filter(cat => categoryGuides({ registry: reg, locale: l, cat, max: nav.categoryMax }).length).length, 0);
+console.log(`guide entry points       ${entry.counts.guideHrefs} in-site guide href(s) over ${entryPages.length} built page(s); category strips ${entry.counts.strips}/${wantStrips} with ${entry.counts.stripCards} card(s) (cap ${nav.categoryMax}, ${catKeys.length} category pages × ${cfg.locales.length} locales); guide→guide cards ${entry.counts.related} (cap ${nav.relatedMax}); hub ${hubPagesPlanned ? `${entry.counts.hubPages} page(s) with ${entry.counts.hubCards} card(s) — ${Object.entries(hubs).map(([l, p]) => `${l}:${p.pages.length}p/${p.total}`).join(' ')}` : `withheld — every locale below ${nav.hubThreshold}`}`);
+console.log(`entry-point problems     ${entry.findings.length}`);
+for (const f of entry.findings.slice(0, 12)) console.log('  FAIL ' + f);
 const rng = (k, fmt = String) => rows.length ? `${fmt(Math.min(...rows.map(r => r[k])))}–${fmt(Math.max(...rows.map(r => r[k])))}` : '—';
 console.log(`copy: ${rng('words')} words/page, ${rng('steps')} steps, ${rng('faqs')} FAQs, ${rng('titleCp')} cp titles, ${rng('toolLinks')} tool anchors`);
-for (const list of [dead, ldFail, dupTitle, dupH1, smFail, other]) for (const f of list.slice(0, 12)) console.log('  FAIL ' + f);
-const bad = dead.length + ldFail.length + dupTitle.length + dupH1.length + smFail.length + other.length;
-console.log(bad ? `\n${bad} delivery finding(s)` : '\nDELIVERY CHECKS PASS — no dead link, no duplicate title/h1, every JSON-LD block parses and matches the visible page, sitemap exact, ledger == registry');
+for (const list of [dead, ldFail, dupTitle, dupH1, smFail, other, entry.findings]) for (const f of list.slice(0, 12)) console.log('  FAIL ' + f);
+const bad = dead.length + ldFail.length + dupTitle.length + dupH1.length + smFail.length + other.length + entry.findings.length;
+console.log(bad ? `\n${bad} delivery finding(s)` : '\nDELIVERY CHECKS PASS — no dead link, no duplicate title/h1, every JSON-LD block parses and matches the visible page, sitemap exact, ledger == registry, and every guide link on the site points at a page that is live in its own locale');
 
 // workbook backfill: one row per LEDGER entry, ready to paste into Keywords_Master. Publish_Status tells
 // the owner what the pipeline actually did — Queued is booked and copy-validated but not public yet, Live

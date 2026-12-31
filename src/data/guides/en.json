@@ -13,7 +13,11 @@
     "toolBlockTitle": "Guides for this tool",
     "toolBlockIntro": "Written walkthroughs for the jobs people use this tool for.",
     "privBadge": "Nothing is uploaded",
-    "freeBadge": "Free, no account"
+    "freeBadge": "Free, no account",
+    "catBlockTitle": "Latest guides",
+    "hubIntro": "Step-by-step guides for the jobs people actually use these tools for — every one runs in your browser, with no upload, no login and no account.",
+    "hubPrev": "Previous page",
+    "hubNext": "Next page"
   },
   "docs": {
     "compress-png-to-50kb": {

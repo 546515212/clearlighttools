@@ -5,8 +5,14 @@
 // TKD (title / description / h1) is composed by the pure functions in src/seo/compose.mjs from the
 // per-locale seed src/seo/tool-seo/<locale>.json (loaded into cfg.__toolSeo by build.mjs). The site
 // ships NO <meta name="keywords"> on any page (owner request, 2026 Google norms). Every page carries
-// a self-canonical and a full hreflang set + x-default, all on https://clearlighttools.com.
+// a self-canonical and an x-default; the hreflang set is the locales where THAT page exists — site pages
+// (tool, category, legal) ship in all 13, guide pages and the guides hub only where the copy is live.
+// An alternate that resolves to a 404 is worse than a short list, so guide templates pass an explicit
+// `locales` set into layout(). All URLs are on https://clearlighttools.com.
 import { toolTitle, toolDesc, toolH1, plainTitle, catTitle, catDesc, CJK } from './seo/compose.mjs';
+// Which guides a page may link, how many, in what order, and whether /<locale>/guides/ exists at all.
+// The same module backs scripts/check-guides-delivery.mjs, so the build and the gate cannot disagree.
+import { categoryGuides, relatedGuides, hubPathOf, NAV_DEFAULTS } from './guides-nav.mjs';
 
 const esc = (s = '') => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -20,6 +26,23 @@ const attr = (s = '') => esc(s).replace(/\n/g, ' ');
 export function toolPath(tool) { return `${tool.cat}/${tool.id}/`; }
 
 export function pageHref(locale, path) { return `/${locale}/${path}`; }
+
+// The /<locale>/guides/ hub is built for a locale only when enough of its guides are live
+// (src/guides-nav.mjs -> hubPlan). build.mjs resolves that once and passes it in as cfg.__guideHub =
+// { <locale>: plan }; templates never recompute the threshold, so no page can advertise a hub the build
+// did not write, and no page can hide one that shipped.
+const hubFor = (cfg, locale) => (cfg.__guideHub && cfg.__guideHub[locale]) || null;
+// Guide labels live in src/data/guides/<locale>.json, not in <locale>.json: a dictionary leaf is counted by
+// the 13-locale shard-parity gate, and guide copy arrives per batch, not per locale.
+const guideUi = (cfg, locale) => (cfg.__guideCopy && cfg.__guideCopy[locale] && cfg.__guideCopy[locale].ui) || null;
+// One footer link is what takes the hub from crawl depth 3 to depth 1 on every page of the site. It renders
+// only when the hub exists, so a locale with 4 guides gets no thin index page and no dead footer entry.
+const guidesFootLink = (cfg, locale) => {
+  const plan = hubFor(cfg, locale);
+  const ui = plan && guideUi(cfg, locale);
+  if (!plan || !ui) return '';
+  return `<a href="${pageHref(locale, hubPathOf(1))}">${esc(ui.guides)}</a>`;
+};
 
 // ---------------------------------------------------------------------------
 // seo composition
@@ -161,7 +184,7 @@ function footer({ cfg, dict, locale }) {
       <a class="logo" href="${pageHref(locale, '')}"><span class="logo-mark" aria-hidden="true">⌘</span>${esc(cfg.brand)}</a>
       <p style="margin-top:10px;max-width:38ch;color:var(--ink-2)">${esc(dict.footer.tagline)}</p>
     </div>
-    <div><h4>${esc(dict.nav.categories)}</h4>${catLinks}</div>
+    <div><h4>${esc(dict.nav.categories)}</h4>${catLinks}${guidesFootLink(cfg, locale)}</div>
     <div><h4>${esc(dict.nav.allTools)}</h4>
       ${cfg.__tools.slice(0, 6).map(t => `<a href="${pageHref(locale, toolPath(t))}">${esc(dict.t[t.id]?.title || t.id)}</a>`).join('')}
       <a href="${pageHref(locale, 'all/')}">${esc(dict.nav.allTools)}</a>
@@ -206,6 +229,18 @@ export function toolCard(tool, dict, locale, withDesc = true) {
 function cfgIcon(tool) {
   const icons = { pdf: '📄', image: '🖼️', audio: '🎵', video: '🎬', text: '🔤', calc: '🧮' };
   return icons[tool.cat] || '🧰';
+}
+
+// One card shape for every guide link on the site — tool page, guide page, category strip, hub. It reads the
+// title/desc from the guide copy for THIS locale and takes the URL from the registry row, so a card can only
+// ever be built for a page the registry claims; there is no path here that accepts a hand-written href.
+export function guideCard(cfg, locale, g) {
+  const d = cfg.__guideCopy && cfg.__guideCopy[locale] && cfg.__guideCopy[locale].docs[g.route];
+  if (!d) throw new Error(`guideCard: ${g.route} is in the registry for ${locale} but src/data/guides/${locale}.json has no doc for it`);
+  return `<a class="tool-card" href="${pageHref(locale, g.path)}">
+  <span class="ico" aria-hidden="true">📘</span>
+  <span><b>${esc(plain(d.title))}</b><small>${esc(plain(d.desc).slice(0, 96))}</small></span>
+</a>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -352,18 +387,11 @@ export function toolPage({ cfg, dict, locale, tool }) {
   // the guide copy file (not the locale dictionary) on purpose: adding guide strings to <locale>.json
   // would break the 13-locale shard-parity gate, which counts every dictionary leaf.
   const guidesForTool = (cfg.__guideIndex && cfg.__guideIndex[tool.id] && cfg.__guideIndex[tool.id][locale]) || [];
-  const guideUi = guidesForTool.length && cfg.__guideCopy && cfg.__guideCopy[locale] ? cfg.__guideCopy[locale].ui : null;
-  const guideCards = guidesForTool.map(g => {
-    const d = cfg.__guideCopy[locale].docs[g.route];
-    if (!d) throw new Error(`toolPage: guide ${g.route} is indexed for ${locale} but has no doc`);
-    return `<a class="tool-card" href="${pageHref(locale, g.path)}">
-  <span class="ico" aria-hidden="true">📘</span>
-  <span><b>${esc(plain(d.title))}</b><small>${esc(plain(d.desc).slice(0, 96))}</small></span>
-</a>`;
-  }).join('\n        ');
-  const toolGuideBlock = guideUi ? `<section class="prose" id="related-guides">
-      <h2>${esc(guideUi.toolBlockTitle)}</h2>
-      <p>${esc(guideUi.toolBlockIntro)}</p>
+  const toolGuideUi = guidesForTool.length ? guideUi(cfg, locale) : null;
+  const guideCards = guidesForTool.map(g => guideCard(cfg, locale, g)).join('\n        ');
+  const toolGuideBlock = toolGuideUi ? `<section class="prose" id="related-guides">
+      <h2>${esc(toolGuideUi.toolBlockTitle)}</h2>
+      <p>${esc(toolGuideUi.toolBlockIntro)}</p>
       <div class="related-grid">
         ${guideCards}
       </div>
@@ -425,8 +453,8 @@ export function toolPage({ cfg, dict, locale, tool }) {
         ${related.map(t => `<a href="${pageHref(locale, toolPath(t))}">${esc(dict.t[t.id]?.title || t.id)}</a>`).join('\n        ')}
       </div>
     </div>
-    ${guideUi ? `<div class="panel">
-      <h3 class="side-title">${esc(guideUi.toolBlockTitle)}</h3>
+    ${toolGuideUi ? `<div class="panel">
+      <h3 class="side-title">${esc(toolGuideUi.toolBlockTitle)}</h3>
       <div class="side-list">
         ${guidesForTool.map(g => `<a href="${pageHref(locale, g.path)}">${esc(plain(cfg.__guideCopy[locale].docs[g.route].title))}</a>`).join('\n        ')}
       </div>
@@ -530,10 +558,14 @@ export function guidePage({ cfg, dict, locale, guide }) {
   const rich = s => linkify(esc(s), ctx);
   const base = cfg.baselineUrl.replace(/\/$/, '');
 
-  // Breadcrumb: Home -> the tool's category -> the guide itself. Every level is a real built URL
-  // (no /<locale>/guides/ hub page exists, so the middle level is the category, never a dead link).
+  // Breadcrumb: Home -> the guides hub (only where it exists) -> the tool's category -> the guide itself.
+  // Every level is a URL build.mjs actually wrote: the hub level appears only when that locale passed the
+  // hub threshold, so a guide in a thin locale keeps the old three-level crumb instead of naming a 404.
+  const hub = hubFor(cfg, locale);
+  if (hub && !String(ui.guides || '').trim()) throw new Error(`guidePage: ${locale} has a guides hub but src/data/guides/${locale}.json has no ui.guides — the breadcrumb would print an empty level`);
   const crumb = [
     { name: dict.nav.home, path: '' },
+    ...(hub ? [{ name: ui.guides, path: hubPathOf(1) }] : []),
     { name: dict.cat[tool.cat], path: `${tool.cat}/` },
     { name: plain(doc.h1), path: guide.path }
   ];
@@ -576,21 +608,15 @@ export function guidePage({ cfg, dict, locale, guide }) {
   };
   const jsonLd = [breadcrumbLd, articleLd, howToLd, faqLd];
 
-  // Sibling guides to cross-link at the bottom: this tool's other guides first, then the same
-  // category's, then the rest — 3 cards, always existing locales only (no dead cards).
-  const siblings = cfg.__guides.guides
-    .filter(g => g.route !== guide.route && g.locales.includes(locale))
-    .sort((a, b) => (a.tool === guide.tool ? -1 : 1) - (b.tool === guide.tool ? -1 : 1)
-      || (a.cat === tool.cat ? -1 : 1) - (b.cat === tool.cat ? -1 : 1))
-    .slice(0, 3);
+  // Sibling guides to cross-link at the bottom: this tool's own guides first, then the rest of the category,
+  // then anything else — capped by config/site.json guides.relatedMax (3-4 in practice), and every card is a
+  // page that exists in this locale. The ordering lives in src/guides-nav.mjs so the delivery gate can assert
+  // the same list instead of trusting the render.
+  const siblings = relatedGuides({
+    registry: cfg.__guides, locale, route: guide.route, cat: tool.cat, tool: guide.tool,
+    max: (cfg.__guideNav || NAV_DEFAULTS).relatedMax
+  });
   const otherTools = cfg.__tools.filter(t => t.cat === tool.cat && t.id !== tool.id).slice(0, 3);
-  const guideCard = g => {
-    const d = cfg.__guideCopy[locale].docs[g.route];
-    return `<a class="tool-card" href="${pageHref(locale, g.path)}">
-  <span class="ico" aria-hidden="true">📘</span>
-  <span><b>${esc(plain(d.title))}</b><small>${esc(plain(d.desc).slice(0, 96))}</small></span>
-</a>`;
-  };
   // the two visible stamps, mirroring datePublished / dateModified in the JSON-LD above
   const stampEl = (label, iso) => `<span class="guide-stamp">${esc(label)} <time datetime="${esc(iso)}">${esc(fmtDate(iso, locale))}</time></span>`;
 
@@ -598,7 +624,7 @@ export function guidePage({ cfg, dict, locale, guide }) {
   <div class="tool-main">
     ${adSlot('header', { dict })}
     <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="${pageHref(locale, crumb[0].path)}">${esc(crumb[0].name)}</a><span><a href="${pageHref(locale, crumb[1].path)}">${esc(crumb[1].name)}</a></span><span aria-current="page">${esc(crumb[2].name)}</span>
+      <a href="${pageHref(locale, crumb[0].path)}">${esc(crumb[0].name)}</a>${crumb.slice(1, -1).map(c => `<span><a href="${pageHref(locale, c.path)}">${esc(c.name)}</a></span>`).join('')}<span aria-current="page">${esc(crumb[crumb.length - 1].name)}</span>
     </nav>
     <article class="prose guide-prose">
       <p class="guide-eyebrow">📘 ${esc(ui.guides)}</p>
@@ -627,7 +653,7 @@ export function guidePage({ cfg, dict, locale, guide }) {
       ${siblings.length ? `<section class="prose" id="related-guides">
         <h2>${esc(ui.relatedGuidesTitle)}</h2>
         <div class="related-grid">
-          ${siblings.map(guideCard).join('\n          ')}
+          ${siblings.map(g => guideCard(cfg, locale, g)).join('\n          ')}
         </div>
       </section>` : ''}
 
@@ -665,6 +691,92 @@ export function guidePage({ cfg, dict, locale, guide }) {
 }
 
 // ---------------------------------------------------------------------------
+// guides hub — /<locale>/guides/ , built only once a locale has enough live guides
+// ---------------------------------------------------------------------------
+// The plan (which rows, in which order, over how many pages) comes from src/guides-nav.mjs, and build.mjs
+// only calls this template for a locale whose plan.built is true. Two rules make it worth crawling rather
+// than being a thin page: every card is a guide that exists in this locale, and both dates are the min/max of
+// the stamps of the guides the page lists — never this build's date, and never a date no ledger row carries.
+export function guidesHub({ cfg, dict, locale, plan, page, hubLocales }) {
+  const ui = guideUi(cfg, locale);
+  if (!ui) throw new Error(`guidesHub: no guide copy for ${locale}, so the hub has no labels to render`);
+  for (const k of ['guides', 'hubIntro', 'hubPrev', 'hubNext']) {
+    if (!String(ui[k] || '').trim()) throw new Error(`guidesHub: src/data/guides/${locale}.json has no ui.${k} — the hub would ship with an empty heading or an "undefined" pager`);
+  }
+  const base = cfg.baselineUrl.replace(/\/$/, '');
+  const first = page.n === 1;
+  // Page 1 is the canonical hub; deeper pages carry the page number in h1/title so no two built pages on the
+  // same path family collide on a heading (the delivery gate counts titles and h1s site-wide).
+  const nameLabel = first ? ui.guides : `${ui.guides} · ${page.n}`;
+  const title = plainTitle(nameLabel, cfg.brand);
+  const desc = String(ui.hubIntro).trim();
+  // The grouping is the planner's decision, not the template's: hubPlan gives each page its slice (newest
+  // first) plus the same slice arranged as category groups. `items` is that grouped order, so the cards, the
+  // #hub-<cat> anchors and the ItemList positions are three views of one sequence — the delivery gate compares
+  // all three against it.
+  const groups = page.groups;
+  const items = page.render;
+  // Page 1 IS the hub, so the crumb ends with "Guides" as the current level (Home › Guides); deeper pages
+  // add the page number (Home › Guides › 2). Page 1 must still carry that last level: the renderer prints
+  // crumb[crumb.length-1] as the aria-current span, so a crumb of only [Home] would read "Home › Home".
+  const crumb = first
+    ? [{ name: dict.nav.home, path: '' }, { name: ui.guides, path: page.path }]
+    : [{ name: dict.nav.home, path: '' }, { name: ui.guides, path: hubPathOf(1) }, { name: String(page.n), path: page.path }];
+  const breadcrumbLd = {
+    '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: crumb.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: `${base}/${locale}/${item.path}` }))
+  };
+  for (const [field, v] of [['published', page.published], ['updated', page.updated]]) {
+    if (!v || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(v)) throw new Error(`guidesHub: ${locale} page ${page.n} has no ${field} stamp derived from its listed guides — refusing to publish an undated or invented-dated index`);
+  }
+  const offset = items.length && !first ? plan.pages.slice(0, page.n - 1).reduce((a, p) => a + p.items.length, 0) : 0;
+  const collectionLd = {
+    '@context': 'https://schema.org', '@type': 'CollectionPage',
+    name: nameLabel, description: desc, inLanguage: locale,
+    datePublished: page.published, dateModified: page.updated,
+    url: `${base}/${locale}/${page.path}`,
+    mainEntity: {
+      '@context': 'https://schema.org', '@type': 'ItemList', numberOfItems: plan.total,
+      itemListElement: items.map((it, i) => ({
+        '@type': 'ListItem', position: offset + i + 1, name: plain(cfg.__guideCopy[locale].docs[it.route].title),
+        url: `${base}/${locale}/${it.path}`
+      }))
+    }
+  };
+  const jsonLd = [breadcrumbLd, collectionLd];
+  const pager = n => plan.pages.find(p => p.n === n);
+  const prev = pager(page.n - 1), next = pager(page.n + 1);
+  const body = `<div class="wrap">
+  ${adSlot('header', { dict })}
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="${pageHref(locale, crumb[0].path)}">${esc(crumb[0].name)}</a>${crumb.slice(1, -1).map(c => `<span><a href="${pageHref(locale, c.path)}">${esc(c.name)}</a></span>`).join('')}<span aria-current="page">${esc(crumb[crumb.length - 1].name)}</span>
+  </nav>
+  <section class="hero" style="padding-bottom:6px">
+    <h1>${esc(nameLabel)}</h1>
+    <p class="sub">${esc(desc)}</p>
+    <p class="guide-meta"><span class="guide-stamp">${esc(ui.updated)} <time datetime="${esc(page.updated)}">${esc(fmtDate(page.updated, locale))}</time></span><span class="badge">🔒 ${esc(ui.privBadge)}</span><span class="badge">🆓 ${esc(ui.freeBadge)}</span></p>
+  </section>
+  ${groups.length > 1 ? `<nav class="hub-cats" aria-label="${attr(ui.guides)}">${groups.map(g => `<a href="#hub-${attr(g.cat)}">${esc(dict.cat[g.cat])} <small>${g.rows.length}</small></a>`).join('')}</nav>` : ''}
+  ${groups.map(g => `<section class="prose hub-group" id="hub-${g.cat}">
+  <h2>${esc(dict.cat[g.cat])}</h2>
+  <div class="related-grid">
+    ${g.rows.map(it => guideCard(cfg, locale, it)).join('\n    ')}
+  </div>
+</section>`).join('\n  ')}
+  ${plan.pages.length > 1 ? `<nav class="hub-pager" aria-label="${attr(ui.guides)}">
+  ${prev ? `<a rel="prev" href="${pageHref(locale, prev.path)}">← ${esc(ui.hubPrev)}</a>` : '<span aria-hidden="true"></span>'}
+  <span class="hub-pages">${plan.pages.map(p => p.n === page.n ? `<b aria-current="page">${p.n}</b>` : `<a href="${pageHref(locale, p.path)}">${p.n}</a>`).join(' ')}</span>
+  ${next ? `<a rel="next" href="${pageHref(locale, next.path)}">${esc(ui.hubNext)} →</a>` : '<span aria-hidden="true"></span>'}
+</nav>` : ''}
+  ${adSlot('inContent', { dict })}
+</div>`;
+  return layout({
+    cfg, dict, locale, kind: 'guides', path: page.path, title, desc, jsonLd, body,
+    activeCat: null, locales: hubLocales
+  });
+}
+
+// ---------------------------------------------------------------------------
 // category / all
 // ---------------------------------------------------------------------------
 export function categoryPage({ cfg, dict, locale, cat }) {
@@ -684,6 +796,22 @@ export function categoryPage({ cfg, dict, locale, cat }) {
   const desc = fx ? catDesc(seoName, tagline, fx, locale) : `${tagline} ${cfg.brand}`;
   const h1 = fx ? toolH1(seoName, locale, fx) : label;
   const title = fx ? catTitle(seoName, locale, fx, cfg.brand) : plainTitle(label, cfg.brand);
+  // Controlled "latest guides" strip, AFTER the tool grid: the category page's job is the tools, so the
+  // strip is capped (config/site.json guides.categoryMax) and never sits above them. The rows come from
+  // src/guides-nav.mjs, which only returns guides that are live in THIS locale — on the /all/ listing the
+  // category filter is simply skipped, so it shows the newest guides site-wide. No live guide in this
+  // language = no section at all, never a heading over an empty grid.
+  const nav = cfg.__guideNav || NAV_DEFAULTS;
+  const strip = categoryGuides({ registry: cfg.__guides, locale, cat: cat || null, max: nav.categoryMax });
+  const hub = hubFor(cfg, locale);
+  const stripUi = strip.length ? guideUi(cfg, locale) : null;
+  if (stripUi && !String(stripUi.catBlockTitle || '').trim()) throw new Error(`categoryPage: ${locale} has live guides but src/data/guides/${locale}.json has no ui.catBlockTitle`);
+  const guidesStrip = stripUi ? `<section class="prose cat-guides" id="latest-guides">
+  <h2>${hub ? `<a class="cat-guides-more" href="${pageHref(locale, hubPathOf(1))}">${esc(stripUi.catBlockTitle)}</a>` : esc(stripUi.catBlockTitle)}</h2>
+  <div class="related-grid">
+    ${strip.map(g => guideCard(cfg, locale, g)).join('\n    ')}
+  </div>
+</section>` : '';
   const body = `<div class="wrap">
   ${adSlot('header', { dict })}
   <nav class="breadcrumb"><a href="${pageHref(locale, '')}">${esc(dict.nav.home)}</a><span>${esc(label)}</span></nav>
@@ -694,6 +822,7 @@ export function categoryPage({ cfg, dict, locale, cat }) {
   <section class="section">
     <div class="grid" id="cat-grid">${list.map(t => toolCard(t, dict, locale)).join('\n  ')}</div>
   </section>
+  ${guidesStrip}
   ${adSlot('inContent', { dict })}
 </div>`;
   return layout({ cfg, dict, locale, kind: 'category', path: cat ? `${cat}/` : 'all/', title, desc, body, activeCat: cat });

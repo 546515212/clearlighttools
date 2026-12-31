@@ -19,6 +19,7 @@
 //   node scripts/guides-queue.mjs --backfill-metadata       copy the workbook columns into the ledger
 //   node scripts/guides-queue.mjs --selftest                prove the scheduling maths with sabotage cases
 //
+// Add --dry-run to any of the mutating commands above to see the plan and the diff with NOTHING written.
 // --first is an ISO timestamp (UTC "…Z" or with an offset); without it the anchor is "now".
 // Nothing here sleeps or fires on a timer: the OS scheduler that runs `npm run guides:release` every few
 // minutes is the clock, and this file only says when.
@@ -29,12 +30,38 @@ import { ROOT } from './lib-node.mjs';
 import {
   GAP, GuideError, LEDGER, QUEUE, REGISTRY, TOOL_IDS, buildRegistry, chainSchedule, docFingerprint, dueItems,
   enqueueItems, failExit, isoSec, loadCopy, loadLedger, loadMap, loadQueue, loadWorkbook, normalizeTimes,
-  randGap, saveLedger, saveQueue, saveRegistry, slugOf, today, toolCat, workbookCandidates
+  randGap, saveLedger as writeLedger, saveQueue as writeQueue, saveRegistry as writeRegistry, slugOf, today,
+  toolCat, workbookCandidates
 } from './build-guides.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (n, d = null) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
 const flag = n => argv.includes('--' + n);
+
+// --dry-run is enforced at the write layer, not inside each command. Every mutation in this file goes
+// through saveLedger/saveQueue/saveRegistry, so shadowing those three imports means a future command cannot
+// forget to check the flag — forgetting is the only way a "planned" run could still hit disk, and the files
+// it would hit (data/publish-queue.json, data/guides-manifest.json) hold the release stamps the site
+// publishes. DRY is a variable, not a constant read of argv, so the selftest can flip it without exec'ing.
+let DRY = false;
+const dryNotes = [];
+function makeSaver(path, write) {
+  return payload => {
+    if (DRY) { const p = rel(path); if (!dryNotes.includes(p)) dryNotes.push(p); return payload; }
+    return write(payload);
+  };
+}
+const saveLedger = makeSaver(LEDGER, writeLedger);
+const saveQueue = makeSaver(QUEUE, writeQueue);
+const saveRegistry = makeSaver(REGISTRY, writeRegistry);
+// "wrote" vs "would write": a report that says the file changed when it did not is the worst kind of tidy.
+const wroteVerb = () => (DRY ? 'would write' : 'wrote');
+function drySummary() {
+  if (!DRY) return;
+  console.log(dryNotes.length
+    ? `  --dry-run: nothing written — ${dryNotes.join(', ')} left exactly as they are.\n`
+    : '  --dry-run: this command needed no write at all.\n');
+}
 
 const rel = p => { const s = String(p).replace(/\\/g, '/'); const r = ROOT.replace(/\\/g, '/'); return s.startsWith(r + '/') ? s.slice(r.length + 1) : s; };  // src/data/guides.json, never an absolute machine path
 const pad = (s, n) => String(s).padEnd(n);
@@ -143,8 +170,8 @@ function printTable(q, ledger, map, copy) {
   // A gap wider than the window is what an early release looks like: the page it used to sit behind went
   // live hours ahead of its slot, so the survivors are simply further apart. The booking itself is still
   // 20-60 min (guides-release and check-guides-delivery both enforce intervalMin), so this is a note.
-  if (wide.length) console.log(`\n  NOTE ${wide.length}/${gaps.length} gap(s) exceed ${GAP.max} min (${wide.join(', ')}) — an earlier page released ahead of its slot. Tighten the whole chain again with: node scripts/guides-queue.mjs --retime`);
-  if (tight.length) console.log(`  WARN ${tight.length}/${gaps.length} gap(s) are tighter than ${GAP.min} min (${tight.join(', ')}) — two pages could ship in one deploy. Fix with: node scripts/guides-queue.mjs --retime`);
+  if (wide.length) console.log(`\n  NOTE ${wide.length}/${gaps.length} gap(s) exceed ${GAP.max} min (${wide.join(', ')}) — an earlier page released ahead of its slot. Preview a fresh chain with: node scripts/guides-queue.mjs --retime --dry-run (retime re-anchors at "now", so it also pushes every overdue slot into the future)`);
+  if (tight.length) console.log(`  WARN ${tight.length}/${gaps.length} gap(s) are tighter than ${GAP.min} min (${tight.join(', ')}) — two pages could ship in one deploy. Same preview command fixes those, or move one slot with --first.`);
   if (blocked.length) {
     console.log(`\n  BLOCKED ${blocked.length}: ${blocked.map(b => `${b.key} (${b.problem})`).join(', ')}`);
     console.log('    the slot stays booked, but guides-release refuses to build those pages.');
@@ -178,20 +205,44 @@ function adopt(ledger, map, copy, wb) {
   console.log(`\n  --adopt: booked ${added.length} page(s) from the workbook rows in ${rel(LEDGER)}`);
   console.log(`    first release ${added[0].publishAt}`);
   console.log(`    last release  ${added[added.length - 1].publishAt}`);
-  console.log(`    wrote ${rel(QUEUE)}  ${q.items.length} item(s)`);
-  console.log(`    wrote ${rel(REGISTRY)}  ${registry.guides.length} live route(s) — the ${added.length} adopted pages are OUT of the build until they release`);
+  console.log(`    ${wroteVerb()} ${rel(QUEUE)}  ${q.items.length} item(s)`);
+  console.log(`    ${wroteVerb()} ${rel(REGISTRY)}  ${registry.guides.length} live route(s) — the ${added.length} adopted pages are OUT of the build until they release`);
   console.log('    next: npm run guides:verify   then release one due page with: npm run guides:release\n');
-  printTable(loadQueue(), loadLedger(), map, copy);
+  printTable(DRY ? q : loadQueue(), DRY ? ledger : loadLedger(), map, copy);
+  drySummary();
 }
-function retime(q, ledger, map, copy) {
-  const queued = q.items.filter(i => (i.status || 'queued') === 'queued');
-  if (!queued.length) { console.log('\n  --retime: the queue is empty, nothing to move.\n'); return; }
+// The mutating half of --retime, split out so the selftest can prove it cannot reach a released row: it
+// takes the whole queue list and returns only the QUEUED items re-chained from `anchor`. A live record keeps
+// its publishAt / publishedAt / updatedAt exactly as they were, because those stamps are what the pages,
+// the JSON-LD and sitemap.xml publish — a command that tidies a schedule must be structurally unable to
+// rewrite a publication date.
+function retimeChain(items, anchor, { anchorFirst = false } = {}) {
+  const queued = items.filter(i => (i.status || 'queued') === 'queued');
+  const untouched = items.filter(i => (i.status || 'queued') !== 'queued');
   queued.sort((a, b) => Date.parse(a.publishAt) - Date.parse(b.publishAt));
   for (const it of queued) it.intervalMin = randGap();
-  chainSchedule(queued, { from: anchorMs(opt('first')), retime: true, anchorFirst: !!opt('first') });
+  chainSchedule(queued, { from: anchor, retime: true, anchorFirst });
+  return { queued, untouched };
+}
+function retime(q, ledger, map, copy) {
+  const booked = q.items.filter(i => (i.status || 'queued') === 'queued');
+  if (!booked.length) { console.log('\n  --retime: the queue is empty, nothing to move.\n'); drySummary(); return; }
+  const before = new Map(booked.map(i => [i.key, i.publishAt]));
+  const dueBefore = booked.filter(i => Date.parse(i.publishAt) <= Date.now()).length;
+  const { queued } = retimeChain(q.items, anchorMs(opt('first')), { anchorFirst: !!opt('first') });
+  const moved = queued.filter(it => before.get(it.key) !== it.publishAt);
+  const dueAfter = queued.filter(i => Date.parse(i.publishAt) <= Date.now()).length;
+  console.log(`\n  --retime: ${queued.length} slot(s) re-anchored at ${opt('first') || 'now'} with fresh ${GAP.min}-${GAP.max} min gaps.`);
+  console.log(`    ${moved.length} slot(s) actually moved · ${q.items.length - booked.length} live record(s) left alone (their stamps are published dates)`);
+  for (const it of queued.slice(0, 6)) console.log(`    ${pad(it.key, 34)}${before.get(it.key)} -> ${it.publishAt}  (+${it.intervalMin} min)`);
+  if (queued.length > 6) console.log(`    … ${queued.length - 6} more slot(s)`);
+  // The one reason to think twice before retime: every overdue slot becomes future, so tonight's pages stop
+  // being releasable. Printed rather than silently accepted, because the owner releases from the due end.
+  if (dueBefore !== dueAfter) console.log(`    NOTE ${dueBefore} slot(s) are releasable right now; after this retime ${dueAfter} would be — re-anchoring at "now" pushes the whole chain (and every overdue page with it) into the future.`);
   saveQueue(q);
-  console.log(`\n  --retime: ${queued.length} slot(s) re-anchored at ${opt('first') || 'now'} with fresh ${GAP.min}-${GAP.max} min gaps.\n`);
-  printTable(loadQueue(), ledger, map, copy);
+  if (DRY) console.log('\n  PLANNED table below — the chain as it would read after the retime, from memory:');
+  printTable(DRY ? q : loadQueue(), ledger, map, copy);
+  drySummary();
 }
 function needKey(kind) {
   const key = opt(kind);
@@ -208,7 +259,8 @@ function cancel(ledger, q, key) {
   const dropped = before - q.items.length;
   e.status = 'held';
   saveLedger(ledger); saveQueue(q);
-  console.log(`\n  --cancel ${key}: dropped ${dropped} slot(s)${dropped ? '' : ' (it had no slot left — the row was already off the schedule)'}; ledger status -> held. Not built, not scheduled.\n`);
+  console.log(`\n  --cancel ${key}: dropped ${dropped} slot(s)${dropped ? '' : ' (it had no slot left — the row was already off the schedule)'}; ledger status -> held. Not built, not scheduled.`);
+  drySummary();
 }
 function resume(ledger, q, key) {
   const e = ledger.entries[key];
@@ -218,7 +270,8 @@ function resume(ledger, q, key) {
   e.status = 'queued';
   const tail = enqueueItems(q, [{ key, ...e }], { now: anchorMs(opt('first')), anchorFirst: !!opt('first') });
   saveLedger(ledger); saveQueue(q);
-  console.log(`\n  --resume ${key}: re-booked for ${tail[0].publishAt} (+${tail[0].intervalMin} min after the current tail).\n`);
+  console.log(`\n  --resume ${key}: re-booked for ${tail[0].publishAt} (+${tail[0].intervalMin} min after the current tail).`);
+  drySummary();
 }
 
 // --------------------------------------------------------------------------- updatedAt bookkeeping
@@ -266,8 +319,9 @@ function touch(ledger, map, copy, q) {
   }
   const registry = buildRegistry({ ledger, map, copy, day: today });
   saveLedger(ledger); saveQueue(q); saveRegistry(registry);
-  console.log(`\n    wrote ${rel(LEDGER)}, ${rel(QUEUE)} and ${rel(REGISTRY)} — ${moved.length} page(s) now publish the new dateModified.`);
-  console.log('    next: npm run guides:verify   then npm run build to refresh dist/ and sitemap.xml\n');
+  console.log(`\n    ${wroteVerb()} ${rel(LEDGER)}, ${rel(QUEUE)} and ${rel(REGISTRY)} — ${moved.length} page(s) ${DRY ? 'WOULD publish a new dateModified' : 'now publish the new dateModified'}.`);
+  console.log(`    next: npm run guides:verify   then npm run build to refresh dist/ and sitemap.xml`);
+  drySummary();
 }
 
 
@@ -418,6 +472,41 @@ function selftest() {
     const stale = judgeTouch([['a|es', { route: 'a', lang: 'es', status: 'live', fingerprint: 'aaaa1111bbbb', publishedAt: '2027-02-01T00:00:00Z', updatedAt: '2027-02-01T00:00:00Z' }]], { es: { docs: { a: doc } } }, Date.parse(at));
     need(!stale[0].changed || Date.parse(stale[0].next) >= Date.parse(stale[0].prev), 'touch moved updatedAt backwards, under its own publishedAt');
   });
+  t('--retime re-chains queued slots and cannot touch a released row', () => {
+    const live = { key: 'z|en', status: 'live', publishAt: '2026-12-28T09:15:00Z', publishedAt: '2026-12-28T09:15:00Z', updatedAt: '2026-12-28T09:15:00Z', intervalMin: 30 };
+    const items = [
+      live,
+      { key: 'a|en', status: 'queued', publishAt: '2027-01-04T00:00:00.000Z', intervalMin: 240 },
+      { key: 'b|en', status: 'queued', publishAt: '2027-01-04T04:00:00Z', intervalMin: 45 }
+    ];
+    const before = JSON.stringify(live);
+    const { queued, untouched } = retimeChain(items, now);
+    need(JSON.stringify(live) === before, '--retime rewrote a released row — a published date is not a schedule slot');
+    need(untouched.length === 1 && untouched[0].key === 'z|en', 'the live record was not reported as untouched');
+    need(queued.map(i => i.key).join(',') === 'a|en,b|en', `queued came out ${queued.map(i => i.key).join(',')}`);
+    need(queued[0].intervalMin >= GAP.min && queued[0].intervalMin <= GAP.max, `the 240-minute gap survived: ${queued[0].intervalMin}`);
+    need(Date.parse(queued[0].publishAt) === now + queued[0].intervalMin * 60000, 'the first re-anchored slot is not one gap after the anchor');
+    need(Date.parse(queued[1].publishAt) === Date.parse(queued[0].publishAt) + queued[1].intervalMin * 60000, 'the chain broke between the two moved slots');
+    need(/Z$/.test(queued[0].publishAt) && !/\.\d{3}Z/.test(queued[0].publishAt), `retime wrote ${queued[0].publishAt}, not the second-precision form the sitemap publishes`);
+  });
+  t('--dry-run turns every save into a recorder that writes nothing', () => {
+    const notes = dryNotes.slice(); dryNotes.length = 0;
+    const was = DRY;
+    try {
+      let hits = 0;
+      const saver = makeSaver('data/publish-queue.json', () => { hits++; });
+      DRY = true;
+      const r = saver({ items: [] });
+      need(hits === 0, '--dry-run still called the real writer — the ledger/queue would be modified by a preview');
+      need(dryNotes.includes('data/publish-queue.json'), 'the dry run did not report which file it declined to write');
+      need(r && Array.isArray(r.items), 'the saver stopped handing the payload back, so the caller breaks only in preview mode');
+      DRY = false;
+      saver({ items: [] });
+      need(hits === 1, 'a normal run did not reach the writer — every command would silently stop saving');
+    } finally {
+      DRY = was; dryNotes.length = 0; notes.forEach(n => dryNotes.push(n));
+    }
+  });
   t('buildRegistry fails loudly instead of inventing metadata or links', () => {
     const map = { routes: { a: { status: 'ready', tool: 'merge-pdf', cat: 'pdf' } } };
     const base = { route: 'a', lang: 'en', status: 'live', generated: '2026-12-29', publishedAt: '2026-12-29T09:00:00Z', updatedAt: '2026-12-29T09:00:00Z', tool: 'merge-pdf', cat: 'pdf', priority: 'P0' };
@@ -434,7 +523,7 @@ function selftest() {
     const err5 = throws(() => buildRegistry({ ledger: { entries: { 'a|en': { ...full, status: 'live' } } }, map: { routes: { a: { status: 'blocked', why: 'x' } } } }));
     need(err5 && /blocked/.test(err5), 'a route the audit blocked was published anyway');
   });
-  console.log(`\n  selftest ${fails.length ? 'FAIL' : 'ok'} — ${pass}/${pass + fails.length} case(s): ${GAP.min}-${GAP.max} min chain, double booking, due-only selection, registry/ledger agreement, release stamps, load-time refusal`);
+  console.log(`\n  selftest ${fails.length ? 'FAIL' : 'ok'} — ${pass}/${pass + fails.length} case(s): ${GAP.min}-${GAP.max} min chain, double booking, due-only selection, registry/ledger agreement, release stamps, load-time refusal, retime cannot move a released row, --dry-run writes nothing`);
   for (const f of fails) console.log('    FAIL ' + f);
   console.log('');
   process.exitCode = fails.length ? 1 : 0;
@@ -443,6 +532,7 @@ function selftest() {
 // --------------------------------------------------------------------------- entry
 function main() {
   if (flag('selftest')) return selftest();
+  DRY = flag('dry-run');
   const ledger = loadLedger();
   const map = loadMap();
   const copy = loadCopy();
@@ -456,6 +546,7 @@ function main() {
     console.log(`\n  --backfill-metadata from ${rel(wb.p)}: filled ${filled} field(s) into ${rel(LEDGER)}`);
     if (short.length) console.log(`  still short ${short.length} row(s): ${short.slice(0, 6).map(s => `${s.key} (${s.no.join(',')})`).join('; ')}\n  those guides cannot be released until the workbook columns are filled.`);
     console.log('  releases now run without the .xlsx present.\n');
+    drySummary();
     return;
   }
   if (flag('adopt')) return adopt(ledger, map, copy, wb);

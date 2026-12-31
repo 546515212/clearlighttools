@@ -87,11 +87,41 @@ src/data/guides.json             the registry build.mjs turns into pages  ← st
 data/guides-manifest.json        the ledger: one <route>|<lang> row, dedup truth + publishedAt/updatedAt
 data/publish-queue.json          the schedule and the release log
 scripts/build-guides.mjs         claim rows from the keyword pool → ledger + queue + registry
-scripts/guides-queue.mjs         the schedule table: --retime, --adopt, --cancel/--resume, --touch
+src/guides-nav.mjs               the link plan (pure): who may link what, how many, in what order
+scripts/guides-queue.mjs         the schedule table: --retime, --adopt, --cancel/--resume, --touch, --dry-run
 scripts/guides-release.mjs       promote ONE due page, build, verify, optionally commit + push
 scripts/install-guides-tasks.mjs the Windows side of the cadence: print / probe / install / status / remove
-scripts/check-guides-delivery.mjs the gate: dead links, dup title/h1, JSON-LD, sitemap, ledger == registry
+scripts/check-guides-delivery.mjs the gate: dead links, dup title/h1, JSON-LD, sitemap, ledger == registry,
+                                 and every guide link on the site (the E1–E6 entry-point rules)
 ```
+
+### Four ways a crawler reaches a guide
+
+One module answers every "may this page link a guide?" question. `src/guides-nav.mjs` is pure — no fs, no
+clock, no config read — and `build.mjs` and `scripts/check-guides-delivery.mjs` both import it, so the gate
+asserts the plan the generator followed instead of forming a second opinion. Nothing there invents a URL: a
+row is linkable in a locale only when `src/data/guides.json` carries that locale, and the registry holds
+`status: "live"` rows only. A queued page therefore has no link, no page and no sitemap entry anywhere.
+
+| entry | where | cap | order |
+|---|---|---|---|
+| tool page | `Guides for this tool` block (`#related-guides`) under the tool | every live guide of that tool in that locale | the registry's own order |
+| category / `all` page | `Latest guides` strip (`#latest-guides`) below the tool grid | `config/site.json → guides.categoryMax` (5) | newest first; no heading at all when the list is empty |
+| guide page | `Related guides` at the foot, plus the CTA back to the tool | `guides.relatedMax` (4) | same tool's guides, then the category, then the rest |
+| hub | `/<locale>/guides/`, then `/guides/page/2/`… | `guides.hubPageSize` (12) per page | newest first, grouped by category on the page |
+
+The hub is a progressive surface, and today it is deliberately absent: `en` has 9 released guides, under
+`guides.hubThreshold` (15), so `/en/guides/` is not built, no footer or home link points at it, and no
+locale's guide breadcrumb grows a Guides level — a 9-card index page is the thin page a crawler judges the
+whole site by. Cross the threshold in a locale and its hub appears with `CollectionPage` + `BreadcrumbList` +
+`ItemList` JSON-LD, `#hub-<cat>` anchors, a `prev`/`next` pager and `hreflang` listing hub locales only. When
+the default locale is the one still below the threshold, every hub is withheld, because `x-default` may not
+resolve to a 404.
+
+Dates keep the same single-source rule: a hub page's `datePublished` / `dateModified` — the visible `<time>`,
+the JSON-LD and the sitemap `<lastmod>`, all one string — are the oldest and newest ledger stamps among the
+guides that page lists. Adding entry points therefore cannot invent a date, and tool / category / home URLs
+stay dateless in the sitemap.
 
 ### Daily cadence
 
@@ -100,7 +130,7 @@ scripts/check-guides-delivery.mjs the gate: dead links, dup title/h1, JSON-LD, s
 | once a day | `npm run guides:daily-refill` | claims the next 10 Pending keywords (P0 → P1 → P2) and books their slots 20–60 min apart; skips when the queue already holds ≥ 10 waiting pages or when today's batch is claimed |
 | every 15–20 min | `npm run guides:release` | releases one page whose `publishAt` has passed; if none is due it prints a line and exits |
 | after either | `npm run guides:verify` | rebuilds and runs the delivery gate |
-| before a push | `npm run guides:selftest` | the five selftest bundles (9 + 12 + 5 + 20 + 4 sabotage cases) |
+| before a push | `npm run guides:selftest` | the five selftest bundles (9 + 14 + 5 + 20 + 20 + 4 sabotage cases; the delivery gate prints its queue half and its entry-point half separately) |
 
 The refill is a normal scan with two extra rules, so reading it takes one command: `--threshold 10`
 is the queue buffer (raise it to keep more pages staged, `--always` ignores it), `--count 10` is the
@@ -180,8 +210,13 @@ is the site graph. A German doc that drops a cross-link or invents one is refuse
 en/es/fr still ship, and the reason (with both marker sets) lands in the route's `partial` entry.
 
 **Published timestamps are write-once.** `publishedAt` never moves; `updatedAt` moves only where the
-copy hash actually changed (`guides-queue --touch`). Rebooking the queue touches waiting slots only,
-so a `--retime` cannot quietly refresh 13 live pages and hand Google a site-wide date bump.
+copy hash actually changed (`guides-queue --touch`). Rebooking the queue touches waiting slots only —
+`retimeChain()` is fed the whole queue and returns the queued rows, so a `--retime` cannot quietly refresh
+13 live pages and hand Google a site-wide date bump (a selftest case asserts the live row comes out
+byte-identical). Every mutating command also takes `--dry-run`, which prints the plan and the before → after
+diff with no write at all. That is how a retime gets judged before it gets run: today the chain holds one
+419-minute gap, and its two ends are already in the past, so the overdue pages drain on their own while a
+blanket `--retime --dry-run` shows it would move 71 slots and turn 30 releasable pages into 0. Leave it.
 
 ### Local files that stay out of git
 
@@ -256,6 +291,16 @@ Still open, deliberately:
 - **Guides authoring backlog** — the pool only yields what has copy. `data/guides-review.json`
   currently names 12 mapped routes needing locale copy and 62 `Tool_Slug` values to audit into
   `_map.json`; the daily refill runs clean either way and prints that list instead of "0 claimed".
+  The 12 are the whole authoring queue, and they are planned as five days of two-to-three routes,
+  four locales each (48 documents), grouped so one person reads one part of the site per day:
+  **D1** `rotate-pdf-pages`, `watermark-pdf-text` · **D2** `age-calculator`,
+  `date-difference-calculator`, `mortgage-calculator` · **D3** `url-encoder-decoder`,
+  `regex-tester-js` · **D4** `sha256-generator`, `hex-to-rgb-converter` · **D5**
+  `lorem-ipsum-generator`, `markdown-to-html`. Each day is: write `docs["<slug>"]` into
+  `src/data/guides/{en,de,es,fr}.json`, flip that route's `_map.json` status to `ready`, run
+  `npm run guides:daily-refill` (it books the slots) and `npm run guides:verify`. Nothing is
+  auto-filled: a translation that comes out byte-identical to the English is refused as an
+  untranslated placeholder rather than queued, so a route ships in four locales or it ships in none.
 - **compress-video** is implemented but untested: there is no video fixture.
 - **html-to-pdf** works, but its final step is the browser print dialog, which no script can
   press. The automated sweep checks the preview render only.

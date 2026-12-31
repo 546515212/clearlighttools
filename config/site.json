@@ -7,6 +7,14 @@
   "defaultLocale": "en",
   "locales": ["en", "zh", "es", "fr", "de", "pt", "ja", "ko", "ru", "vi", "ms", "id", "hi"],
 
+  "guides": {
+    "comment": "Caps for the guide entry points, decided in src/guides-nav.mjs and asserted by scripts/check-guides-delivery.mjs. categoryMax = guide cards below the tool grid on a category/all page (the tools stay the headline, so this is a strip, not a second grid). relatedMax = sibling guide cards at the foot of each guide page. hubThreshold = how many live guides a locale needs before /<locale>/guides/ is built at all; below it no hub page exists in that language, so the site never ships a thin index page or a dead footer link. hubPageSize = guides per hub page once it exists (pagination lives under /guides/page/<n>/).",
+    "categoryMax": 5,
+    "relatedMax": 4,
+    "hubThreshold": 15,
+    "hubPageSize": 12
+  },
+
   "localeNames": {
     "en": "English", "zh": "中文", "es": "Español", "fr": "Français", "de": "Deutsch",
     "pt": "Português", "ja": "日本語", "ko": "한국어", "ru": "Русский", "vi": "Tiếng Việt",

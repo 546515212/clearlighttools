@@ -136,6 +136,26 @@ async function loadGuides() {
   return { registry, copy, index, orphans, pending };
 }
 const guides = await loadGuides();
+// ---------------------------------------------------------------- guide entry points
+// Who may link to a guide, how many cards, in what order, and whether /<locale>/guides/ exists at all:
+// all of it is decided by src/guides-nav.mjs, which scripts/check-guides-delivery.mjs imports as well, so
+// the gate asserts the same plan the generator followed instead of re-deriving its own opinion.
+import { categoryGuides, hubCollisions, hubLocales, hubPathOf, liveGuides, navConfig } from './src/guides-nav.mjs';
+const guideNav = navConfig(cfg);
+// A guide route literally named "page" would sit on the pagination directory /guides/page/<n>/ — refuse the
+// build rather than ship two different pages claiming one URL.
+const hubClash = hubCollisions(guides.registry);
+if (hubClash.length) throw new Error(`guide route(s) ${hubClash.join(', ')} collide with the /guides/page/<n>/ pagination path — rename the route in src/data/guides/_map.json`);
+// The hub set must contain the default locale: x-default on a hub page points at /en/guides/, and an
+// alternate that 404s is worse than no hub. en always claims its row before its translations (build-guides
+// books the default locale first), so this is a guard against a hand-edited registry, not a likely state.
+let guideHub = guides.registry
+  ? hubLocales({ registry: guides.registry, locales: cfg.locales, threshold: guideNav.hubThreshold, pageSize: guideNav.hubPageSize })
+  : {};
+if (guides.registry && Object.keys(guideHub).length && !guideHub[cfg.defaultLocale]) {
+  console.log(`  guides hub        withheld for every locale: ${cfg.defaultLocale} has ${liveGuides(guides.registry, cfg.defaultLocale).length} live guide(s), under the ${guideNav.hubThreshold} threshold, so x-default would 404`);
+  guideHub = {};
+}
 // guide:<route> anchors whose target page is still queued: templates push one entry per degraded
 // anchor here so the build summary says out loud how many links the next releases will turn on.
 const guideDeferred = [];
@@ -246,6 +266,9 @@ const ctxCfg = {
   __guideIndex: guides.index,
   __guidePending: guides.pending,
   __guideDeferred: guideDeferred,
+  __guideNav: guideNav,
+  __guideHub: guideHub,
+  __guideHubLocales: Object.keys(guideHub),
   toolVer,
   __dicts: Object.fromEntries(Object.entries(dicts).map(([l, d]) => [l, { ...d, __ads: adsForTemplates }]))
 };
@@ -283,6 +306,14 @@ for (const l of cfg.locales) {
       if (!g.locales.includes(l)) continue;
       const dirs = g.path.replace(/\/$/, '').split('/');
       await write(P('dist', l, ...dirs, 'index.html'), T.guidePage({ cfg: ctxCfg, dict, locale: l, guide: g }));
+    }
+    // The hub, for the locales that earned it. One page per entry in the plan, so /guides/ is page 1 and
+    // /guides/page/2/ … hold the rest — every live guide for the locale appears on exactly one of them.
+    if (guideHub[l]) {
+      for (const page of guideHub[l].pages) {
+        await write(P('dist', l, ...page.path.replace(/\/$/, '').split('/'), 'index.html'),
+          T.guidesHub({ cfg: ctxCfg, dict, locale: l, plan: guideHub[l], page, hubLocales: ctxCfg.__guideHubLocales }));
+      }
     }
   }
   await write(P('dist', l, '404.html'), T.notFoundPage({ cfg: ctxCfg, dict, locale: l }));
@@ -400,6 +431,10 @@ const guideDates = new Map();
 for (const g of (guides.registry ? guides.registry.guides : [])) {
   for (const l of g.locales) guideDates.set(`${l}/${g.path}`, g.updated[l]);
 }
+// A hub page is dated by the newest guide it lists — that is the truth of the page, because adding a release
+// really does change it. Nothing else here gains a date: tool and category pages stay dateless in the
+// sitemap, so shipping the new link strips cannot read to a crawler as a site-wide refresh.
+for (const l of Object.keys(guideHub)) for (const page of guideHub[l].pages) guideDates.set(`${l}/${page.path}`, page.updated);
 const sitemapLocs = (await walkPages(DIST))
   .map(relDirOf)
   .filter(rel => rel !== '')
@@ -413,7 +448,7 @@ const sitemapBody = sitemapLocs
   .map(loc => `  <url><loc>${escXml(loc)}</loc>${lastmodOf(loc) ? `<lastmod>${lastmodOf(loc)}</lastmod>` : ''}</url>`)
   .join('\n');
 await write(P('dist', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapBody}\n</urlset>\n`);
-console.log(`  sitemap         dist/sitemap.xml — ${sitemapLocs.length} URLs scanned from dist/ (root + 404 + _assets excluded), ${dated.length} with <lastmod> (released guides only, taken from the ledger)`);
+console.log(`  sitemap         dist/sitemap.xml — ${sitemapLocs.length} URLs scanned from dist/ (root + 404 + _assets excluded), ${dated.length} with <lastmod> (released guide pages + built hub pages only, every date taken from the ledger)`);
 
 // tool changelog feed (new tools added to the registry)
 await write(P('dist', 'tools-rss.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>\n  <title>${cfg.brand} — new tools</title>\n  <link>${base}/en/</link>\n  <description>${cfg.productName}</description>\n${tools.slice(0, 20).map(t => `  <item><title>${escXml(dicts.en.t[t.id].title)}</title><link>${base}/en/${T.toolPath(t)}</link><description>${escXml(dicts.en.t[t.id].desc)}</description></item>`).join('\n')}\n</channel></rss>\n`);
@@ -467,6 +502,19 @@ console.log(`  ads             ${!adsForTemplates.enabled ? 'disabled (ENABLE_AD
 if (guides.registry) {
   const built = guides.registry.guides.reduce((a, g) => a + g.locales.length, 0);
   console.log(`  guides          ${guides.registry.guides.length} route(s) -> ${built} page(s) in ${Object.keys(guides.copy).length} locale(s)`);
+  // The three discovery entry points, counted the same way the templates counted them, so a strip that
+  // silently rendered zero cards shows up here as zero instead of as a passing build.
+  const catPages = Object.keys(categories).length + 1;            // six categories + /all/
+  let strips = 0, cards = 0;
+  for (const l of cfg.locales) for (const c of [...Object.keys(categories), null]) {
+    const n = categoryGuides({ registry: guides.registry, locale: l, cat: c, max: guideNav.categoryMax }).length;
+    if (n) { strips++; cards += n; }
+  }
+  const hubPages = Object.values(guideHub).reduce((a, p) => a + p.pages.length, 0);
+  const hubState = hubPages
+    ? `built for ${Object.keys(guideHub).join(', ')} (${hubPages} page(s))`
+    : `withheld — ${cfg.locales.map(l => `${l}:${liveGuides(guides.registry, l).length}`).join(' ')} vs threshold ${guideNav.hubThreshold}`;
+  console.log(`  guide entries   ${strips}/${catPages * cfg.locales.length} category strip(s) with ${cards} card(s) (cap ${guideNav.categoryMax}) · hub ${hubState}`);
   if (guides.orphans.length) console.log(`  guides pending  ${guides.orphans.length} authored doc(s) the registry does not claim (next batch): ${guides.orphans.slice(0, 8).join(', ')}${guides.orphans.length > 8 ? ' …' : ''}`);
   if (guideDeferred.length) console.log(`  guide links     ${guideDeferred.length} cross-link(s) whose target page is still queued, rendered as plain text (they turn into links when those pages release): ${guideDeferred.slice(0, 4).join(', ')}${guideDeferred.length > 4 ? ' …' : ''}`);
 } else {

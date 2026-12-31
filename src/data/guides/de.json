@@ -13,7 +13,11 @@
     "toolBlockTitle": "Anleitungen zu diesem Tool",
     "toolBlockIntro": "Ausführliche Anleitungen für die typischen Aufgaben mit diesem Tool.",
     "privBadge": "Nichts wird hochgeladen",
-    "freeBadge": "Kostenlos, ohne Konto"
+    "freeBadge": "Kostenlos, ohne Konto",
+    "catBlockTitle": "Neueste Anleitungen",
+    "hubIntro": "Schritt-für-Schritt-Anleitungen für die Aufgaben, für die man diese Werkzeuge wirklich nutzt — jede läuft im Browser, ohne Upload, ohne Login, ohne Konto.",
+    "hubPrev": "Vorherige Seite",
+    "hubNext": "Nächste Seite"
   },
   "docs": {
     "compress-png-to-50kb": {

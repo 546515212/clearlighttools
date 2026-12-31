@@ -140,8 +140,9 @@ Then by hand, on the live domain:
 
 ## 6. Updating
 
-Push to the production branch; both platforms rebuild on every push. `node build.mjs` is deterministic
-except for `lastmod` in `sitemap.xml`, so a rebuild with no source change only moves those dates.
+Push to the production branch; both platforms rebuild on every push. `node build.mjs` is deterministic: every
+`<lastmod>` in `sitemap.xml` is a ledger stamp (`data/guides-manifest.json`), not the day the build ran, so a
+rebuild with no content change produces a byte-identical `dist/`.
 
 To add a tool: entry in `src/data/tools.json`, implementation in the right
 `src/scripts/tools/<category>.js` bundle, copy in `src/locales/en.tools.json` (+ `titles.json`),

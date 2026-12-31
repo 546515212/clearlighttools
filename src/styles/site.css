@@ -242,6 +242,25 @@ textarea { min-height: 150px; resize: vertical; font-family: var(--mono); font-s
 .skeleton { color: var(--ink-3); }
 .related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
 
+/* ---------- guide entry points (category strip + /guides/ hub) ----------
+   The strip sits below the tool grid and reuses .tool-card, so it inherits the card rhythm instead of
+   competing with it; the heading link to the hub is quiet until hovered. */
+.cat-guides { margin-top: 26px; }
+.cat-guides h2 { font-size: 18px; }
+.cat-guides-more { color: var(--ink); }
+.cat-guides-more:hover { color: var(--brand-ink); text-decoration: none; }
+.hub-cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 4px; }
+.hub-cats a { display: inline-flex; gap: 7px; align-items: center; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink-2); font-size: 13.5px; }
+.hub-cats a:hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); color: var(--ink); text-decoration: none; }
+.hub-cats small { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.hub-group { margin-top: 22px; }
+.hub-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); }
+.hub-pager a { color: var(--brand-ink); font-size: 14px; }
+.hub-pages { display: inline-flex; gap: 6px; font-variant-numeric: tabular-nums; }
+.hub-pages b, .hub-pages a { min-width: 30px; padding: 5px 8px; text-align: center; border-radius: var(--radius-sm); font-size: 14px; }
+.hub-pages b { background: var(--brand-soft); color: var(--brand-ink); }
+.hub-pages a:hover { background: var(--bg-2); text-decoration: none; }
+
 .side { position: sticky; top: 74px; display: grid; gap: 18px; }
 .side .panel { margin: 0; }
 .side-title { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin: 0 0 10px; font-weight: 700; }

@@ -13,7 +13,11 @@
     "toolBlockTitle": "Guides pour cet outil",
     "toolBlockIntro": "Des pas-à-pas rédigés pour les usages les plus courants de cet outil.",
     "privBadge": "Aucun envoi vers un serveur",
-    "freeBadge": "Gratuit, sans compte"
+    "freeBadge": "Gratuit, sans compte",
+    "catBlockTitle": "Guides récents",
+    "hubIntro": "Des guides étape par étape pour les usages réels de ces outils — chacun s'exécute dans votre navigateur, sans téléversement, sans connexion et sans compte.",
+    "hubPrev": "Page précédente",
+    "hubNext": "Page suivante"
   },
   "docs": {
     "compress-png-to-50kb": {
