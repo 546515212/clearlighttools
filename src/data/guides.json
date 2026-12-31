@@ -37,14 +37,17 @@
       "workbookTitleEn": "Compress JPG to 100KB Free (No Upload Required)",
       "locales": [
         "en",
+        "es",
         "de"
       ],
       "published": {
         "en": "2026-12-29T08:33:44Z",
+        "es": "2026-12-31T08:56:50Z",
         "de": "2026-12-29T09:08:43Z"
       },
       "updated": {
         "en": "2026-12-29T08:33:44Z",
+        "es": "2026-12-31T08:56:50Z",
         "de": "2026-12-29T09:08:43Z"
       }
     },
@@ -153,13 +156,16 @@
       "anchorEn": "reduce photo size in kb",
       "workbookTitleEn": "Reduce Photo Size in KB for Passport & Visa Forms",
       "locales": [
-        "en"
+        "en",
+        "de"
       ],
       "published": {
-        "en": "2026-12-29T08:33:44Z"
+        "en": "2026-12-29T08:33:44Z",
+        "de": "2026-12-31T09:11:50Z"
       },
       "updated": {
-        "en": "2026-12-29T08:33:44Z"
+        "en": "2026-12-29T08:33:44Z",
+        "de": "2026-12-31T09:11:50Z"
       }
     },
     {

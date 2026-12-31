@@ -136,10 +136,10 @@
       "anchorEn": "compress jpg to 100kb",
       "workbookTitleEn": "Compress JPG to 100KB Free (No Upload Required)",
       "cat": "image",
-      "status": "queued",
+      "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "publishedAt": null,
-      "updatedAt": null
+      "publishedAt": "2026-12-31T08:56:50Z",
+      "updatedAt": "2026-12-31T08:56:50Z"
     },
     "compress-jpg-to-100kb|fr": {
       "tool_slug": "compress-jpg",
@@ -176,10 +176,10 @@
       "anchorEn": "reduce photo size in kb",
       "workbookTitleEn": "Reduce Photo Size in KB for Passport & Visa Forms",
       "cat": "image",
-      "status": "queued",
+      "status": "live",
       "bookedAt": "2026-12-29T09:00:00.000Z",
-      "publishedAt": null,
-      "updatedAt": null
+      "publishedAt": "2026-12-31T09:11:50Z",
+      "updatedAt": "2026-12-31T09:11:50Z"
     },
     "reduce-photo-size-kb|en": {
       "tool_slug": "reduce-image-kb",

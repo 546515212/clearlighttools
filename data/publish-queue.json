@@ -212,10 +212,12 @@
       "priority": "P0",
       "guide_url": "/es/guides/compress-jpg-to-100kb/",
       "fingerprint": "5af8ef9a6bde",
-      "status": "queued",
+      "status": "live",
       "queuedAt": "2026-12-29T09:00:00.000Z",
       "intervalMin": 46,
-      "publishAt": "2026-12-30T07:46:08Z"
+      "publishAt": "2026-12-30T07:46:08Z",
+      "publishedAt": "2026-12-31T08:56:50Z",
+      "updatedAt": "2026-12-31T08:56:50Z"
     },
     {
       "key": "compress-jpg-to-100kb|fr",
@@ -228,8 +230,8 @@
       "fingerprint": "d7bad3db6742",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 49,
-      "publishAt": "2026-12-30T08:35:08Z"
+      "intervalMin": 43,
+      "publishAt": "2026-12-31T09:39:50Z"
     },
     {
       "key": "reduce-photo-size-kb|de",
@@ -240,10 +242,12 @@
       "priority": "P0",
       "guide_url": "/de/guides/reduce-photo-size-kb/",
       "fingerprint": "86cf73f372dd",
-      "status": "queued",
+      "status": "live",
       "queuedAt": "2026-12-29T09:00:00.000Z",
       "intervalMin": 42,
-      "publishAt": "2026-12-30T09:17:08Z"
+      "publishAt": "2026-12-30T09:17:08Z",
+      "publishedAt": "2026-12-31T09:11:50Z",
+      "updatedAt": "2026-12-31T09:11:50Z"
     },
     {
       "key": "reduce-photo-size-kb|es",
@@ -256,8 +260,8 @@
       "fingerprint": "dea5d1dd9684",
       "status": "queued",
       "queuedAt": "2026-12-29T09:00:00.000Z",
-      "intervalMin": 30,
-      "publishAt": "2026-12-30T09:47:08Z"
+      "intervalMin": 55,
+      "publishAt": "2026-12-31T10:06:50Z"
     },
     {
       "key": "reduce-photo-size-kb|fr",
