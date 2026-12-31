@@ -20,3 +20,10 @@ data/guides-release.lock
 data/guides-roadmap.json
 data/guides-review.json
 data/guides-refill.json
+
+# authoring staging: per-locale drafts before they are merged into src/data/guides/<locale>.json, and the
+# audit handoff/table derived from the workbook rows. Same rule as above — keyword-pool material and working
+# notes stay on this machine; the committed result is the locale file and _map.json.
+data/guides-draft-*.json
+data/guides-audit-input.json
+data/guides-toolmap-audit.md

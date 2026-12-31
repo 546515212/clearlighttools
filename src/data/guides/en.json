@@ -523,6 +523,556 @@
           "a": "Yes, with the page-number tool on the finished document. Adding numbering after assembly is safer than editing images, because the page order is already fixed."
         }
       ]
+    },
+    "word-counter-guide": {
+      "title": "Word and Character Counter With Reading Time",
+      "desc": "Count words, characters, sentences and paragraphs as you type, with reading time, speaking time and your most repeated words. No upload, no account.",
+      "h1": "Count words and characters as you type, locally",
+      "lede": "An essay limit, a tweet, a grant application, a product description with a 160-character budget: all of them are checked with the same two numbers, and none of them need a server that copies your draft somewhere. The [word counter](tool) tallies every character class while you write, and adds the two figures most counters skip, which are how long the text takes to read and to say out loud.",
+      "steps": [
+        {
+          "h": "Paste the draft in",
+          "p": "Drop the whole thing into the box rather than a selection of it, because the useful numbers are the totals. If you are working from a PDF, extract the text first with [PDF to text](pdf-to-text), then paste the result; page furniture such as headers and footers usually counts as words you did not write."
+        },
+        {
+          "h": "Read the two character counts apart",
+          "p": "The [counter](tool) reports characters with spaces and characters without them. Most form limits are the first number; typography budgets and SMS legs are usually the second. Sentences, lines and paragraph counts sit next to them, which is the quickest way to see that a 500-word block is really four paragraphs that lost their line breaks."
+        },
+        {
+          "h": "Check the time, not just the length",
+          "p": "Reading time assumes about 200 words a minute and speaking time about 130, so a 900-word page is roughly four and a half minutes of reading and nearly seven minutes at the podium. If a script has to fit a slot, work from the speaking number and cut sentences rather than adjectives."
+        },
+        {
+          "h": "Look at the most used words",
+          "p": "The frequency list under the counts shows your repeated words with their numbers, plus the share of the text they eat. A filler like very or really sitting near the top is a two-minute edit; in a product description it is also the reason the page ranks for the wrong phrase. Reword with the [case converter](case-converter) if the repetition is a heading rather than a habit."
+        }
+      ],
+      "why": [
+        "Paste-into-a-random-counter is a privacy decision you make for no benefit. Word counters that ship your text to an API can log it, and a draft can contain a name, an address, a figure or a client idea that is not yours to hand over. Counting is arithmetic on characters, so the browser does it instantly and the text never leaves the tab. Nothing is uploaded, and the numbers update on every keystroke, which also means there is no final Submit step to forget.",
+        "The second reason to keep the count honest locally is that word limits are almost never about words alone. A submission portal that says 1500 words usually measures whitespace-separated tokens, so a long hyphenated compound, a citation or a URL counts as one word, and a table of single digits counts as many. Once you know which rule a limit uses, you can steer it deliberately, cut where the count is expensive, and keep the sentence you actually needed. If the version control question is which draft changed, a [diff check](diff-checker) answers that better than a word count does."
+      ],
+      "faqs": [
+        {
+          "q": "How is a word defined here?",
+          "a": "Anything separated by whitespace, so an em dash between two words with spaces around it counts as its own word and a hyphenated compound counts as one. That matches what most submission forms count, which is why the number can look one or two higher than a word processor reports."
+        },
+        {
+          "q": "Does it count characters in emojis and accented letters?",
+          "a": "Yes. Counting works on the characters as you see them, so an accented letter is one character and an emoji is counted as its visible symbols rather than being dropped. A text full of emoji will therefore report more characters than the word count suggests."
+        },
+        {
+          "q": "What is a realistic reading speed for the estimate?",
+          "a": "Around 200 words a minute is the usual silent-reading average for prose in your own language. Dense technical material, unfamiliar vocabulary or a screen you are scrolling on all push it lower, so treat the figure as a floor rather than a promise."
+        },
+        {
+          "q": "Is my text stored anywhere?",
+          "a": "No. There is no account, no submit button and no request containing your draft; the counts are computed in the page and disappear when you close the tab. The page works with the network unavailable once it has loaded."
+        },
+        {
+          "q": "Why is my paragraph count higher than I expect?",
+          "a": "A single line break ends a paragraph for the counter. Paste from a PDF or an email and you usually get one line per visual row, which is why the paragraph figure can reach forty for a text you wrote in five blocks. Strip the breaks in a plain editor and the count settles."
+        }
+      ]
+    },
+    "title-case-converter": {
+      "title": "Case Converter: Title, Upper, Lower and camelCase",
+      "desc": "Switch text between eleven letter cases, from Title Case and UPPERCASE to snake_case and camelCase. Small words stay lowercase in headings, with no upload.",
+      "h1": "Convert text case for headings, slugs and identifiers",
+      "lede": "Turning a sentence into a heading is not the same job as turning a phrase into a filename, and shouting every letter is a third job. The [case converter](tool) does all of them from one box: eleven named cases, a result you can copy, and title casing that knows a preposition should not be capitalised just because it sits inside a heading.",
+      "steps": [
+        {
+          "h": "Paste the text you are fixing",
+          "p": "The [converter](tool) accepts a word, a line or a whole page. Work on the selection you actually want changed, because the conversion applies to everything in the field; if you only need one heading converted, move that heading into the box by itself. The counts under the result tell you the length survived the change."
+        },
+        {
+          "h": "Pick the case from the dropdown",
+          "p": "Title Case capitalises the principal words and leaves articles, short prepositions and conjunctions lowercase unless one of them opens or closes the line, which is the rule most house styles and every major style guide follow. Every Word Here forces every word instead, and Sentence case gives you a normal sentence back from a shouted list. Use the [word counter](word-counter) afterwards if the heading still sits outside a character budget."
+        },
+        {
+          "h": "Use the developer cases for identifiers",
+          "p": "camelCase and PascalCase join words and drop the spaces for code and component names, while snake_case and kebab-case keep separators for filenames, slugs and environment variables; CONSTANT_CASE is the uppercase sibling of snake_case. aLtErNaTiNg and iNVERSE cASE exist for the two repairs they are named for: text that arrived with the caps lock on, and emphasis that needs flipping."
+        },
+        {
+          "h": "Copy the result and check it once",
+          "p": "The copy button takes the converted text out of the browser in one click. Read the first and last word: those are the two positions where an automated rule can disagree with your style guide, because most conventions capitalise a short word when it opens a title. Paste back in and run Sentence case if the source had stray capitals inside words."
+        }
+      ],
+      "why": [
+        "Every online converter that asks you to paste text into it, then sends that text away, is a small leak with a big blast radius. Headings and filenames look harmless until one of them contains a project code name, a client, a street address or a person's name. Letter casing is a pure string transformation, so this page does it in the tab you are already on, with no request, no queue and no daily limit, and the result appears as fast as you can select from the dropdown.",
+        "The other reason to convert case deliberately instead of holding Shift is consistency. A document with three headings in Title Case and two in Every Word Capitalised reads as sloppy even when the writing is good, and a repository that mixes file-name styles breaks imports in ways that are tedious to trace. A rule applied by a tool gives the same output every time, which is also what you want when a batch of slugs becomes URLs: decide once whether separators are hyphens or underscores, then let the conversion enforce it."
+      ],
+      "faqs": [
+        {
+          "q": "Which words stay lowercase in Title Case?",
+          "a": "Articles, short prepositions and conjunctions, the same set style guides agree on. They are capitalised when they are the first or last word of the title, because those positions carry weight regardless of the word's class."
+        },
+        {
+          "q": "Can I convert only part of the text?",
+          "a": "Put that part in the box on its own. The conversion is applied to everything in the field, so selecting inside a longer block does not narrow the change; splitting a document into its headings and pasting them together is faster than editing one at a time."
+        },
+        {
+          "q": "What is the difference between camelCase and PascalCase?",
+          "a": "Both remove spaces and capitalise each word after the first, but PascalCase also capitalises the very first word. In practice the first form names variables and the second names classes and components, which is why both are offered rather than one."
+        },
+        {
+          "q": "Will it fix an all-caps email I pasted?",
+          "a": "Yes. Sentence case restores a readable line by capitalising the first word and lowering the rest, and it is the shortest path out of a paragraph typed with caps lock on. Run it before you tidy proper nouns by hand."
+        },
+        {
+          "q": "Does it handle accented or non-Latin characters?",
+          "a": "Accented Latin letters are cased as whole characters, so an uppercase accented letter becomes its lowercase form rather than losing the mark. Scripts without letter case pass through unchanged, since there is no case to convert."
+        }
+      ]
+    },
+    "text-diff-checker": {
+      "title": "Diff Checker: Compare Two Texts Line by Line",
+      "desc": "Paste two versions side by side and see exactly which lines were added, removed or left alone. Ignore case or edge spaces first. Runs in your browser, no upload.",
+      "h1": "Compare two versions of a text and see what actually changed",
+      "lede": "A contract came back edited, a translated page drifted from the source, a config file stopped working after someone touched it. In all three cases the question is the same one, and it is not answered by reading both files twice: which lines changed. The [diff checker](tool) puts the two texts next to each other and marks every addition and removal, with counts so you can say how big the edit was before reading a word of it.",
+      "steps": [
+        {
+          "h": "Put the old version on the left",
+          "p": "Paste the earlier text into the [diff checker's](tool) Original pane and the newer one into Changed, then keep the two in that order so the marks read as additions rather than losses. If you are comparing a file you still have, [extract the text from a PDF](pdf-to-text) first, then paste; the tool works on plain text, so a formatted document should lose its styling before it arrives here."
+        },
+        {
+          "h": "Turn off the noise you do not care about",
+          "p": "Three switches decide what counts as a change. Ignore leading and trailing spaces stops a re-indented or trailing-whitespace edit from showing as new content, and Ignore case is what you want when comparing a title or a keyword list that was recased. Leave both off when the whitespace is the change you are hunting, which is the usual case in code and configuration."
+        },
+        {
+          "h": "Read the counts before the text",
+          "p": "The summary above the diff reports changed lines with the added and removed split out, plus how many lines are identical. Two hundred identical lines and four changed ones is a targeted edit; eighty changed lines in a document you expected someone to reformat is a reason to ask what happened before you merge anything."
+        },
+        {
+          "h": "Show only the changed lines",
+          "p": "For a long document, Show changed lines only collapses the output to the parts that differ, which is the fastest way to review an edit list, a set of terms or a translated file. When the panes match, the tool says so outright rather than showing an empty box, so a clean result is unambiguous."
+        }
+      ],
+      "why": [
+        "Diffing is comparison, and comparison is normally the point at which two documents leave your machine. A free online diff service receives both texts, which for a contract, a manuscript or a client's configuration means uploading the confidential half of a working relationship to a third party. Line comparison needs no server at all: the browser has both texts and the algorithm, so this page does the work locally, never sends either pane anywhere, and stays usable on a plane.",
+        "The other advantage is that you can diff the thing you are looking at right now, without preparing a repository, a branch or a commit. Email versions, a saved attachment, a paragraph in a chat window and a file on your desktop can all be pasted and compared in seconds, which is how most real text changes actually arrive in ordinary work. For a single file you own, that is lighter than version control and much faster than reading twice; when you need the change history kept anyway, use it alongside a repository rather than instead of one."
+      ],
+      "faqs": [
+        {
+          "q": "Does it compare words or lines?",
+          "a": "Lines. A line that differs anywhere is marked as removed from the left and added on the right, which is how Git, diff tools and patch files present changes. One edited word inside a long paragraph therefore shows as that whole line changing."
+        },
+        {
+          "q": "Why does my re-indented file look completely changed?",
+          "a": "Because indentation is content to a line comparison. Switch on Ignore leading and trailing spaces and a pure reformat collapses back to an empty diff, leaving only the lines whose words really moved."
+        },
+        {
+          "q": "Is there a size limit?",
+          "a": "Practical rather than imposed: the comparison runs in your browser tab, so the limit is your own memory, and a document of a few thousand lines compares instantly. Very large inputs are faster to review in chunks, and pasting text is easier on memory than loading a file."
+        },
+        {
+          "q": "Are the two texts uploaded?",
+          "a": "No. There is no request and no account; both panes stay in the page until you close it. If the tab is closed, the comparison is gone, so copy anything you want to keep into your own editor."
+        },
+        {
+          "q": "Can I check that two versions are identical?",
+          "a": "Yes, and the tool answers that directly: when nothing differs it reports no differences rather than an empty result, so an all-clear can be read in one line. For two files you keep, that is a fast way to prove they drifted before you start merging."
+        }
+      ]
+    },
+    "remove-duplicate-lines": {
+      "title": "Remove Duplicate Lines From a List Online",
+      "desc": "Clean a list of emails, SKUs or tags: drop repeated lines, trim spaces, ignore case, sort and keep first or last. Free, no upload, runs in your browser.",
+      "h1": "Deduplicate a list of lines without a spreadsheet",
+      "lede": "Three exports, two CSVs and a hand-typed column, and the list has forty rows too many because the same address appears twice with different capitalisation. Deleting duplicates by eye is slow and it is the kind of task where a mistake stays invisible. The [duplicate line remover](tool) takes the list, keeps one copy of every line, and tells you how much it removed.",
+      "steps": [
+        {
+          "h": "Paste one item per line",
+          "p": "The [line cleaner](tool) wants one item per line, so paste the column directly out of a spreadsheet or a CSV rather than joining items with commas. If your duplicates differ only by stray spaces, leave them as they are for now; trimming is a switch in the next step, and it usually merges more rows than deleting by hand would."
+        },
+        {
+          "h": "Set what counts as a duplicate",
+          "p": "Ignore case makes Ada@example.com and ADA@EXAMPLE.COM the same entry, which is the right answer for emails and most identifiers. Trim spaces is on by default so an accidental trailing space does not create a second copy of a clean value, and Remove empty lines clears the blank rows a paste always seems to bring along."
+        },
+        {
+          "h": "Choose which copy survives and how the list ends up",
+          "p": "Keep first preserves the order you pasted; Keep last is what you want when the newest entry sits at the bottom of an export and the earlier one is stale. The sort control then leaves the order alone, arranges A to Z or Z to A, or puts the most frequent values first, which turns the same box into a quick frequency report. A count of what was removed appears beside the line totals, and the repeated values are listed as badges so you can see what was colliding."
+        },
+        {
+          "h": "Copy or download the clean list",
+          "p": "Copy takes the result into your next tool; the download button writes it out as clean-lines.txt, which is easier to hand over than a screenshot of a column, and the totals stay readable afterwards with [the word counter](word-counter). If the count looks wrong, undo is simply the previous paste, so re-run with Ignore case off before you assume the tool is wrong about your data."
+        }
+      ],
+      "why": [
+        "A mailing list or a contact export is exactly the kind of content that should not be uploaded to a free utility, because it is other people's data: their addresses, their names, sometimes their phone numbers. Deduplication is a comparison of strings, so it belongs in your own browser. This page sends nothing anywhere, keeps no copy, and runs with the network off, which also means there is no row cap on the free tier and no daily limit on how often you clean a list.",
+        "The second reason is that the messy part of the job is not removing duplicates, it is deciding which lines are duplicates. Trailing spaces, mixed case, a stray quote, a blank row between blocks: those are the reasons your spreadsheet formula said there were no duplicates while the list clearly had them. Doing it locally means you can flip Ignore case, look at the count, flip it back, and understand your data in a minute, instead of trusting one formula you wrote in a hurry."
+      ],
+      "faqs": [
+        {
+          "q": "Does it keep the first or the last occurrence?",
+          "a": "You choose. Keep first is the default and preserves the original order of the list; Keep last leaves the newest copy standing, which suits an export where the most recent row sits at the bottom."
+        },
+        {
+          "q": "Why are Ada London and ada london still both there?",
+          "a": "Because case-sensitive comparison treats them as different values. Switch on Ignore case and they collapse into one, with the surviving copy keeping whichever spelling the Keep setting chose."
+        },
+        {
+          "q": "Can I sort the list at the same time?",
+          "a": "Yes. A to Z, Z to A and most-frequent-first are all available in the same run, so a cleaned and ordered list comes out in one pass. Leaving sort on keep-original-order is the option to pick when the sequence itself carries meaning, such as a numbered plan."
+        },
+        {
+          "q": "What happens to blank lines and whitespace?",
+          "a": "Blank lines are dropped by default, and trimming each line is on by default, so a value that differs from its twin only by padding counts as the same entry. Turn trimming off if indentation matters to you, for instance in a code snippet."
+        },
+        {
+          "q": "Is there a maximum list length?",
+          "a": "No quota and no account, because the work happens in the tab. Real limits are memory and your own patience: a very large list is easier to inspect in chunks, and the removed count is per chunk, so clean it in two passes and add the numbers."
+        }
+      ]
+    },
+    "json-formatter-validator": {
+      "title": "JSON Formatter, Validator and Beautifier Online",
+      "desc": "Pretty-print, minify or validate JSON and see key counts plus the exact line a syntax error sits on. Paste an API response and nothing leaves your browser.",
+      "h1": "Format and validate JSON without pasting it into an API",
+      "lede": "An API response arrives as one unbroken line, and the bug is somewhere in it. The [JSON formatter](tool) turns that line into indented, readable structure, tells you whether the document is valid at all, and when it is not, it points at the line where the parser gave up. Minify, sort keys and count the payload come with it, and none of it requires sending your data to anyone.",
+      "steps": [
+        {
+          "h": "Paste the payload into the JSON box",
+          "p": "Everything between the first brace and the last one works, including a body copied out of a terminal, a browser network panel or a log line. If what you have is CSV instead, convert it first with [CSV to JSON](csv-to-json), then bring the result here; pasting a response that still has a shell prompt or a trailing comma at the edge of it is the single most common reason the very first read fails."
+        },
+        {
+          "h": "Choose the indentation you are reading in",
+          "p": "Two spaces is what most repositories and style guides use, four is easier on a printed page, and a tab is what your editor may insist on. The choice changes only whitespace, never the data, so pick whichever makes the nesting depth visible: the point of pretty-printing is to see which object a value belongs to."
+        },
+        {
+          "h": "Read the validity line and the counts",
+          "p": "A valid document reports itself as valid, along with how many keys and arrays it contains, which is a fast sanity check when a response is missing an object you expected. When the JSON is broken, the message names the problem and the approximate line, then shows that line with a marker under the offending character, so the missing comma or the stray quote is found rather than hunted for."
+        },
+        {
+          "h": "Sort or minify before you ship it",
+          "p": "Sort keys reorders every object alphabetically, which is how you diff two responses by eye and how configuration files stay reviewable in a commit. Minify does the opposite: it strips the whitespace so the payload is as small as it can be for a build step or a request body. Either output can be copied out of [the formatter](tool), or written as formatted.json."
+        }
+      ],
+      "why": [
+        "Formatting is the task where people paste the most sensitive text into a random website: a production response, a user record, a config with credentials in it. Parsing and printing JSON is arithmetic on a string, so there is no reason for it to leave the tab, and no reason to trust a site that says otherwise. This page holds nothing, uploads nothing and works with the network off, so an API key in a pasted body stays on your machine.",
+        "The second reason is speed of iteration. Debugging a payload is usually a loop of small questions, is this array empty, did the field rename, how deep does this nest, and each one is faster to ask locally than to run through a server round trip. Validation in particular wants to be instant: as soon as the pasted text is on the screen you know whether you are reading data or fixing syntax, and the line pointer means the fix takes seconds instead of a scan from the top."
+      ],
+      "faqs": [
+        {
+          "q": "What does it do with an invalid document?",
+          "a": "It reports the parse failure in words, gives the line it broke around, and shows that line with a marker under the character where the parser stopped. The original paste is untouched, so you can correct it and try again immediately."
+        },
+        {
+          "q": "Does sorting keys change the meaning?",
+          "a": "Not for consumers that read JSON as an object, because key order is not part of the data model. It does change the bytes, so avoid sorting if you are comparing hashes of a payload or signing it, since a reordered document no longer matches the original digest."
+        },
+        {
+          "q": "Can I use it to shrink a file for a request?",
+          "a": "Yes. Minify removes insignificant whitespace and leaves the values alone, which is the smallest safe reduction for a JSON body. If you need the file smaller again, the savings are in the data rather than the formatting."
+        },
+        {
+          "q": "Is a very large response a problem?",
+          "a": "It is bound by your own browser memory rather than a quota, and megabyte-scale documents format quickly. A response large enough to feel slow is usually better inspected by narrowing the query, or by pasting one object out of the array."
+        },
+        {
+          "q": "Does it validate JSON Schema?",
+          "a": "No. It checks that the text is well-formed JSON and reports the structure it found, which answers whether the document parses. Checking a document against a schema is a different question and needs the schema itself."
+        }
+      ]
+    },
+    "base64-utf8-codec": {
+      "title": "Base64 Encoder and Decoder That Handles UTF-8",
+      "desc": "Convert text to Base64 and back with real UTF-8 handling, an URL-safe variant and optional 76-character wrapping. Free, local, no upload and no size quota.",
+      "h1": "Encode and decode Base64 with accents, emoji and URLs intact",
+      "lede": "Base64 is the encoding that quietly breaks the moment your text is not plain English. Paste a name with an accent or an emoji into a naive converter and you get question marks back. The [Base64 encoder](tool) runs the conversion through UTF-8 bytes in both directions, offers the URL-safe alphabet, and can wrap the output to the line length a format expects.",
+      "steps": [
+        {
+          "h": "Say which direction you are going",
+          "p": "The direction switch chooses text to Base64 or Base64 back to text. Setting it first avoids the most confusing result in this corner of programming, an encoded string that is decoded as if it were input, which produces nonsense rather than an error. The character counts under the box show how much larger the encoded form is, which is normal: Base64 costs about a third."
+        },
+        {
+          "h": "Paste your text or your encoded string",
+          "p": "Ordinary text goes straight into [the encoder](tool), including accents, Greek, Cyrillic and emoji, because the tool converts to UTF-8 bytes before encoding rather than treating each character as a single byte. If you are decoding, paste the payload alone: copied output often arrives with newlines and a Content-Transfer-Encoding header around it, and those are stripped before decoding."
+        },
+        {
+          "h": "Switch on URL-safe when the string goes in a link",
+          "p": "Standard Base64 uses plus and slash, both of which mean something else in a query string, so tokens embedded in a path get mangled. The URL-safe variant substitutes hyphen and underscore and drops the padding equals signs, which is the form JWTs, API tokens and file names use. If a value round-trips wrong in a link, this switch is usually the fix, and [URL encoding](url-encode-decode) is the other one."
+        },
+        {
+          "h": "Wrap at 76 for formats that demand it",
+          "p": "PEM certificates, some mail headers and a fair amount of legacy configuration expect lines of at most 76 characters. Turn wrapping on and the output is broken to that length; leave it off when you are pasting into a JSON field or an environment variable, where the extra newlines are the bug. Copy takes the result out in one click."
+        }
+      ],
+      "why": [
+        "Encoding is a common excuse for pasting something private into a website, and it is the worst kind: a token, an API key, a credential blob, a personal record inside a data URI. All of it is a local string transformation, so this page performs it in your browser and sends nothing anywhere. There is no request to log, no quota to hit and no server that could keep the value, and if a secret did leak, you know it did not pass through here.",
+        "The second reason is correctness rather than privacy. Naive Base64 implementations go through a single-byte binary string, so UTF-8 text survives only while every character happens to fit in one byte. Accented letters, currency signs and emoji are exactly where that assumption fails, and the breakage shows up later as mojibake in a system that trusted the encoding. Doing the conversion through explicit UTF-8 bytes in both directions makes round-tripping the default outcome rather than a lucky case."
+      ],
+      "faqs": [
+        {
+          "q": "Why do I get question marks or boxes when decoding?",
+          "a": "Usually because the string was encoded as UTF-8 by one tool and read back as a single-byte legacy by another, or the reverse. Decoding with a UTF-8 aware tool recovers the text; if the source is already damaged, the bytes were lost before they reached you."
+        },
+        {
+          "q": "Can I encode an image?",
+          "a": "This box works on text, so a picture needs the dedicated path: [convert an image to a data URI](image-to-base64) produces the full prefix you can paste into HTML or CSS, and the reverse direction turns a Base64 image back into a downloadable file."
+        },
+        {
+          "q": "What does the padding equal sign mean?",
+          "a": "It marks how many bytes the last group was short of a full three. Padding is required in some formats and forbidden in others, which is why the URL-safe option drops it instead of always keeping or removing it."
+        },
+        {
+          "q": "Is Base64 a way to encrypt data?",
+          "a": "No, and treating it as one is a recurring source of breaches: it is an encoding, reversible by anyone with no key. If a value must be unreadable rather than merely unreadable-looking, encrypt it first, for instance with [text encryption](encrypt-decrypt)."
+        },
+        {
+          "q": "Why did decoding fail with a leftover-character message?",
+          "a": "A Base64 body must decode into whole bytes, so a length that leaves a single character over means the string is truncated or has an extra character past the end. The tool reports that instead of returning partial garbage, which is the fastest way to notice a copy that stopped short."
+        }
+      ]
+    },
+    "unix-timestamp-converter": {
+      "title": "Unix Timestamp Converter for Seconds and Milliseconds",
+      "desc": "Paste an epoch number or a date and get local time, ISO 8601, UTC, both Unix forms and your offset, with copy buttons. Reads 10 and 13 digits automatically.",
+      "h1": "Turn a Unix timestamp into a readable date, and back",
+      "lede": "A log line says 1735689600000 and a ticket says the outage was at night, in some timezone. Reading that requires holding the epoch in your head, which nobody does. The [timestamp converter](tool) takes either the number or a written date and returns the same instant in every form you might need, telling you whether it read the value as seconds or as milliseconds.",
+      "steps": [
+        {
+          "h": "Paste the number, or a date you have",
+          "p": "Both directions work from the same box: an epoch integer becomes a moment on the calendar, and a written date becomes the numbers a system expects. Nothing is validated silently, so if the value is neither a recognisable timestamp nor a parseable date the tool says so instead of guessing a year for you."
+        },
+        {
+          "h": "Check which unit it read",
+          "p": "Ten digits is seconds, thirteen is milliseconds, and [the converter](tool) decides by magnitude and then states the interpretation on the result. That single line is the difference between a date in this century and one in 1970, which is the classic symptom of a JavaScript millisecond value being stored where a Go or PostgreSQL field expected seconds."
+        },
+        {
+          "h": "Read the forms your next step needs",
+          "p": "The output lists local time spelled out, ISO 8601 with its Z suffix, the RFC-style UTC string, Unix seconds, Unix milliseconds, and your own timezone with its numeric offset. Each value has a copy control, so the exact string a log parser or an API body wants is one click away instead of one retyping mistake. Week number and day of year come along for reporting."
+        },
+        {
+          "h": "Use the distance line for debugging",
+          "p": "Alongside the absolute date, the tool shows how far the moment sits from now, in seconds, minutes, hours, days or years as fits. That is the fastest way to spot a timestamp that is off by an hour, a value two decades in the future, or a record whose created date was written in local time and stored as if it were UTC. For spans you are measuring deliberately, [date arithmetic](date-calculator) is the better tool."
+        }
+      ],
+      "why": [
+        "Timestamps are the last place people paste internal data into a third-party utility, and it is data with a fingerprint on it: production log entries, user records, an export with an event trail. Converting an integer to a date is arithmetic, so this page does it in the tab, uploads nothing, and works on a train. The local-time line is computed from your own machine's timezone rather than from a server inferring one, which also means it matches what your terminal shows.",
+        "The second reason is that most timestamp bugs are unit and timezone mistakes rather than wrong dates, and catching them needs several representations side by side. A converter that shows only one output hides the disagreement: ISO 8601 with a Z, a UTC string with an offset, and the local reading make the same instant look different enough that a one-hour error or a seconds-versus-milliseconds confusion stands out immediately. Seeing them together, with the interpretation named, is the whole diagnostic."
+      ],
+      "faqs": [
+        {
+          "q": "How do I know whether my value is seconds or milliseconds?",
+          "a": "Count the digits. Roughly ten digits is seconds and thirteen is milliseconds for any modern date, and the tool reads the magnitude, then prints how it interpreted the number so you can confirm rather than trust it."
+        },
+        {
+          "q": "Why is my converted date eight hours off?",
+          "a": "Almost always because a local-time value was stored as if it were UTC, or the reverse. Read the ISO 8601 line: a Z means the string claims UTC, and if the original was written by a person in a fixed offset, that offset needs to be applied before conversion."
+        },
+        {
+          "q": "Can it turn a date back into a timestamp?",
+          "a": "Yes. Paste a date, with a time and an offset if you have one, and the tool returns both Unix seconds and Unix milliseconds for that instant, which is what you need when filling a form, a config file or a test fixture."
+        },
+        {
+          "q": "Does it handle dates before 1970?",
+          "a": "Negative epoch values are valid and are read as moments before the start of 1970, which is how birth dates and historical records are stored in some systems. A large negative number usually means a subtraction bug rather than an ancient date, so check the distance line."
+        },
+        {
+          "q": "Which timezone does the local output use?",
+          "a": "Your computer's, the same one your clock shows, and the offset is printed next to it so you can see what was assumed. If you need another zone for comparison, [the world clock](world-clock) shows several at once."
+        }
+      ]
+    },
+    "static-qr-generator": {
+      "title": "Free QR Code Generator With Static Codes",
+      "desc": "Make a QR code for a link or text that never expires and cannot be edited later. Set error correction, size and colours, then download PNG or SVG.",
+      "h1": "Generate a static QR code that keeps working",
+      "lede": "A QR code printed for a menu, a badge or a machine label has to work in three years. A code that points at someone else's redirect service stops working when that account lapses, when the free tier changes, or when the company decides the old code needs a subscription. The [QR code generator](tool) writes your destination straight into the code, which is the only version of this that cannot be taken away from you.",
+      "steps": [
+        {
+          "h": "Choose Text or URL and paste the destination",
+          "p": "In [the generator](tool), pick the Text or URL content type and enter the full address, including the https:// prefix, because a scanned code does not guess one for you. A plain sentence, a phone number in tel form or an email address work the same way. The payload preview under the output shows what will be encoded, and it is worth reading once before printing a hundred copies."
+        },
+        {
+          "h": "Set error correction to match the conditions",
+          "p": "Four levels trade capacity against resilience: L takes about 7 percent damage, M about 15, Q about 25 and H about 30. Use H for anything that will be handled, stuck to a machine, printed on fabric or photographed in bad light, and L for a clean sheet on a screen. Higher levels mean a denser pattern, so if the code gets too dense to print small, that is the trade rather than a bug; a link that is too long for one code is reported outright instead of silently truncated."
+        },
+        {
+          "h": "Size the modules and the quiet zone",
+          "p": "Module size sets how many pixels each cell occupies, which controls how large you can print; a code going on a poster wants a bigger module value than one going on a business card. The quiet zone is the plain margin around the pattern, and the default of four modules is what scanners expect, so reducing it is the usual reason a printed code scans inconsistently. Foreground and background colours are yours, but keep strong contrast and never go light-on-dark for print."
+        },
+        {
+          "h": "Download PNG or SVG and test on a real phone",
+          "p": "PNG is the raster file for a slide or an email; SVG is vector, so it prints at any size from a label to a banner from the same file, and scales cleanly into print layouts. Test by scanning with at least one phone at the real distance and light before you commit to a print run. If the code needs shrinking to fit a printed card, [compress the image](compress-image) rather than resampling it down."
+        }
+      ],
+      "why": [
+        "Static means the data is the code. A service-issued QR is a short link to a redirect page the vendor controls: you cannot read it from the pattern, you cannot change the target without paying, and the printed object dies when the account behind it does. Generating the code yourself makes the payload visible and permanent, which is what you want for anything physical. It also means the tool is not a data collector: your URL is encoded in your browser, nothing is uploaded, nothing is logged, and no scan of your code reaches anybody.",
+        "The second reason is fit. A code printed small, on a curved surface, next to a logo or on a material that reflects light needs specific choices about density, margin and contrast, and those choices need to be made in the generator rather than after the fact. Adjusting error correction and module size locally, then scanning your own output to confirm it, takes a minute; reordering a print run because a code failed at the far end of a room does not."
+      ],
+      "faqs": [
+        {
+          "q": "Can a static QR code be changed later?",
+          "a": "No, and that is the point of choosing it. The data is printed into the pattern, so changing the destination means generating and reprinting a new code. If the target genuinely must change, put a stable URL in the code and let that page move instead of the label."
+        },
+        {
+          "q": "How much text fits in one code?",
+          "a": "It depends on the error level, because resilience spends capacity. A URL of a hundred characters or less is comfortable at M; long text, or a payload with a query string, should drop to L or be shortened to a link you control. Too much data for the chosen level is reported rather than cut off."
+        },
+        {
+          "q": "Why does my printed code not scan?",
+          "a": "The usual causes are a missing quiet zone, low contrast, a colour pair the phone cannot separate, or a code printed smaller than the modules can hold at that resolution. Increase the module size, keep dark marks on a light ground, and restore the margin around the pattern."
+        },
+        {
+          "q": "Is SVG better than PNG for print?",
+          "a": "For anything printed at an unusual size, yes: the vector file stays sharp from a badge to a banner and produces crisp edges, while a PNG has to be re-exported at a higher pixel size to do the same job. Keep both from the same settings so the on-screen and printed codes agree."
+        },
+        {
+          "q": "Does the generator track scans?",
+          "a": "There is nothing to track. The code contains your destination and nothing else, so a scan goes from the phone to the URL, never through this site or any analytics service. Your own web server will of course see the visit, as it does for any link."
+        }
+      ]
+    },
+    "wifi-qr-generator": {
+      "title": "WiFi QR Code Generator for Printing and Scanning",
+      "desc": "Encode your network name, password and security type into a QR guests can scan to join. Shows the exact payload, exports PNG or SVG, and uploads nothing.",
+      "h1": "Make a Wi-Fi QR code guests can scan to join",
+      "lede": "Reading a twenty-character password aloud to a guest, or typing it into a phone with two fingers, is the worst part of hosting a café, a workshop or a family weekend. A Wi-Fi QR code hands the phone the network name, the password and the security type in one scan. The [QR generator](tool) builds that code with the payload visible before you print it, and it never sees your router credentials at all.",
+      "steps": [
+        {
+          "h": "Switch the content type to Wi-Fi",
+          "p": "In [the QR generator](tool), set the content type from Text or URL to Wi-Fi, and the network fields appear: SSID, password, encryption and a hidden-network switch. Copy the values from your router page rather than from memory, because a network name that ends in a space or a password containing an ambiguous character is exactly what a printed code cannot forgive."
+        },
+        {
+          "h": "Match the security type to the network",
+          "p": "Choose WPA or WPA2 for a normal modern network, WEP only if the router is genuinely still on it, and Open when there is no password at all. Getting this wrong is the most common reason a code appears to work and the phone still refuses to join: the password is encoded correctly but the phone looks for it under the wrong security mode."
+        },
+        {
+          "h": "Tick hidden only if the SSID is not broadcast",
+          "p": "A network that does not advertise its name needs the hidden-network option so the phone knows which SSID to look for. Leave it off otherwise, since declaring a network hidden when it is visible adds a step some phones handle badly. Then read the payload preview: it shows the WIFI text record the code contains, so you can confirm the name and the escaping before printing."
+        },
+        {
+          "h": "Print it, and test with a second phone",
+          "p": "Download the SVG for anything you intend to enlarge onto a frame or a laminated card, or the PNG for a slide and an email. Give the code a wide quiet margin when you place it, and scan it yourself with a phone that has never joined the network, because a saved credential will silently succeed where a fresh device fails. If the same card also carries a link, print that code from [the same generator](qr-code-generator) so both share a module size and margin."
+        }
+      ],
+      "why": [
+        "Your Wi-Fi password is a credential that unlocks a network with your devices on it, so it should not travel to a server that does not need it. Generating the code is string formatting plus a QR library, both of which run in the browser: this page uploads nothing, stores nothing, and works offline once loaded. The same is true of the scanning side, which happens on the guest's phone rather than through any service.",
+        "The second reason is control over the printed result. A code that has to survive a café table, a hotel binder or a warehouse wall needs deliberate choices about error correction, module size and margin, and needs to be checked at the distance people will actually stand at. Doing it locally means you can regenerate at any size from the same settings, keep the SVG in the folder with your other brand files, and reprint a faded card years later without logging into an account that may no longer exist."
+      ],
+      "faqs": [
+        {
+          "q": "Do phones need an app to scan it?",
+          "a": "Recent iPhones and Android phones open a join prompt straight from the camera. Older devices need a QR reader or the network settings scanner, and some very old phones cannot read a Wi-Fi code at all, which is why the network name is still worth printing beside it."
+        },
+        {
+          "q": "What happens with a password full of odd characters?",
+          "a": "The payload format escapes the characters that would otherwise end a field, and the tool shows you the encoded record so you can see it happened. If a password contains semicolons, colons, commas or backslashes, scan-test on a fresh device before printing a batch."
+        },
+        {
+          "q": "Is this safe to leave on a table?",
+          "a": "It trades a password you control for a code anyone nearby can scan, so treat it as a shared credential: fine for guest internet, wrong for the network your laptops and cameras sit on. The safer arrangement is a separate guest SSID, which the router can usually offer."
+        },
+        {
+          "q": "Can I change the password without reprinting?",
+          "a": "No. The values are printed into the pattern, so a new password means generating a new code. That is the honest cost of a static code, and the reason to keep the settings written down beside the file."
+        },
+        {
+          "q": "Why does the code scan but not connect?",
+          "a": "Usually a mismatch in security type, a trailing space in the SSID, or a hidden-network flag that was not set. Re-check those three fields against the router page, then confirm with a phone that has never joined the network."
+        }
+      ]
+    },
+    "percentage-calculator": {
+      "title": "Percentage Calculator for Increases and Decreases",
+      "desc": "Four everyday percentage questions in one page: X percent of Y, what share one number is of another, change between two values, and the reverse of a discount.",
+      "h1": "Work out percentage change, shares and reverse discounts",
+      "lede": "Most percentage arguments in real life are about four questions, and people reach for the wrong one. Is 18 percent of 240 the number I need, or is the question what percent 18 is of 240? The [percentage calculator](tool) puts all four forms on one page, recalculates as you type, and shows the increase or decrease with its direction, so a drop cannot be read as a gain.",
+      "steps": [
+        {
+          "h": "Take the share question first",
+          "p": "What is X percent of Y answers the take-a-cut question: a tip, a deposit, a tax line, a coupon. Enter the percentage and the amount in [the calculator](tool), and the result shows both the number and the multiplication it came from, which is what you check when a receipt disagrees with you."
+        },
+        {
+          "h": "Flip it for the proportion question",
+          "p": "X is what percent of Y answers how big one number is inside another: how much of the budget went to shipping, what share of the list converted, how complete a project is. The two boxes are value and total, and the answer is a percentage rather than an amount, so it is the form to reach for when the question is about relative size rather than a cut."
+        },
+        {
+          "h": "Measure the change between two values",
+          "p": "The increase or decrease panel takes a From and a To and returns the signed change, so a fall comes back negative and a rise positive, along with the absolute difference between the two numbers. That second line is the reason to use the panel rather than mental arithmetic: it separates the point swing from the percentage swing, which is exactly where a 2 percent to 3 percent change becomes a 50 percent one."
+        },
+        {
+          "h": "Use reverse percentage to undo a discount",
+          "p": "If a price already includes a change and you need the figure before it, enter the after value and the percentage, using a negative number for a decrease. The panel returns the original and shows what percentage swing would bring it back, which is the question a 20-percent-off-then-20-percent-up tag is designed to obscure. For a full price comparison across currencies, [the discount calculator](discount-calculator) and [currency conversion](currency-converter) cover the rest."
+        }
+      ],
+      "why": [
+        "Percentage mistakes are rare in the arithmetic and common in the setup, because the hard part is knowing which of the four relationships a sentence describes. A page that shows all four side by side and updates every result while you type lets you test your reading of the question: put the numbers into the form that matches the sentence, then look at the other forms and watch which one becomes meaningless. That check costs seconds and catches the reversed numerator more reliably than rereading the problem.",
+        "Doing it in the browser rather than a search box also keeps the inputs private. A percentage question is frequently about money you did not publish yet: a margin, a salary, a quote, a conversion rate on a client account. There is no request here to log the numbers, no history kept, and the page works without a connection, which matters on a shop floor or at a market stall where the alternative is doing it on a phone with one bar of signal."
+      ],
+      "faqs": [
+        {
+          "q": "Why is a 2 percent to 3 percent rise a 50 percent change?",
+          "a": "Because the first is a difference in percentage points and the second is a relative change against the starting value. The increase panel reports both, which is the clearest way to keep them apart in a sentence you are about to write to someone else."
+        },
+        {
+          "q": "Is a 20 percent discount then a 20 percent increase neutral?",
+          "a": "No. A 20 percent cut takes a price to 80, and 20 percent of 80 is only 16, so the price lands below where it started. The reverse panel answers the actual question: what percentage gain is needed to return to the original."
+        },
+        {
+          "q": "Does it round the results?",
+          "a": "The displayed figures are rounded for reading, while the underlying multiplication is kept exact, so chaining the panels does not accumulate a rounding error. Quote the number of decimals your context needs rather than copying the display verbatim."
+        },
+        {
+          "q": "Can I use it for percentage point differences?",
+          "a": "Yes, by reading the absolute difference line beside the signed percentage. That pair is what a conversion-rate or test-score comparison usually wants: one number for how much bigger, one for how many percent bigger."
+        },
+        {
+          "q": "What if I have three values to compare?",
+          "a": "Compare them two at a time, in a consistent order, and keep the base value the same in each pairing. A percentage without a stated base is not a comparison, which is most of what makes three-way percentage tables confusing to read."
+        }
+      ]
+    },
+    "password-generator-16": {
+      "title": "Strong Random Password Generator, Sixteen or Longer",
+      "desc": "Generate passwords from your own character sets with entropy and crack-time estimates, and skip symbols when a form rejects them. Uses the browser crypto random source.",
+      "h1": "Generate a strong random password, with symbols or without",
+      "lede": "A password that satisfies a site is not the same as a password that survives a leak. Length and character variety decide the second, while the first is about whether the form accepts an apostrophe. The [password generator](tool) lets you set both: which character sets are in the pool, how long the result is, and how many you want to choose from, with the arithmetic shown.",
+      "steps": [
+        {
+          "h": "Set the length, then forget the defaults",
+          "p": "The [generator's](tool) length field starts at 16 and accepts anything from 4 to 128. Sixteen characters from a full pool is a strong password for ordinary accounts; the reason to push higher is not fashion but reuse, because a long unique password per account is what survives one site being breached. For an account holding money or your identity, go longer, and put the value in a password manager rather than a text file."
+        },
+        {
+          "h": "Choose the character sets deliberately",
+          "p": "Uppercase, lowercase and digits are on by default, and the symbols switch is there to be switched off, which is the answer to forms that reject punctuation. Turning symbols off costs very little at sixteen characters but a great deal at eight, so if a system will not take symbols, add length instead. The pool size is reported so you can see what your choices actually bought."
+        },
+        {
+          "h": "Read entropy and the crack-time line",
+          "p": "The result panel shows length, pool size, entropy in bits, and a strength word, alongside an estimate of how long the password resists an attacker making a trillion guesses a second. Entropy is the number worth understanding: it is what the character sets and length combine into, and it explains why four random words can beat a short password full of symbols."
+        },
+        {
+          "h": "Avoid lookalikes, generate a few, copy one",
+          "p": "The confusing-character option drops the pairs that blur in a printed or read-aloud password, which is what you want for a shared device or a Wi-Fi key, and costs entropy you probably do not need at sixteen characters. Ask for several at once, look at the list, and copy the one you like; regenerate replaces the whole set, and if the value has to reach a guest device, [a Wi-Fi QR code](qr-code-generator) spares everyone the read-aloud. The random values come from the browser's cryptographic generator, not from a timer."
+        }
+      ],
+      "why": [
+        "A generator that runs on a remote server has to see your password to give it to you, and a password it has seen is a secret in someone else's logs. Building the string in your own tab means the value exists only on your device: nothing is transmitted, nothing is stored, and the page works with the network disconnected. The randomness comes from the browser's cryptographic source rather than a predictable seed, which is the property that makes the result worth trusting.",
+        "The second reason to do it here is that you can see the trade-offs instead of being handed a green tick. Pool size, entropy and the guess-time estimate are shown together, so you can watch what happens when you strip symbols, enable the no-lookalike option, or add four more characters. Understanding that the length is doing most of the work changes how you set passwords for the accounts that matter, and it protects you from the rule many sites enforce: eight characters, one symbol, one digit, which is strength that only looks like strength."
+      ],
+      "faqs": [
+        {
+          "q": "Is sixteen characters actually enough?",
+          "a": "For an online account with rate limiting, a random sixteen-character password is far beyond what an attacker can try. Where it matters is against offline cracking of a stolen hash, which is why the estimate line is shown: pick a length you are willing to defend for the value of the account."
+        },
+        {
+          "q": "What if a site rejects symbols?",
+          "a": "Turn symbols off and add two or three characters instead. Length contributes more than the presence of punctuation, so a twenty-character password from letters and digits is stronger than a twelve-character one with two symbols in it."
+        },
+        {
+          "q": "Does it remember what I generated?",
+          "a": "No. The list is drawn in the page and is gone when the tab closes, which is the behaviour you want from a password tool. Copy the chosen value straight into your password manager rather than into a note or an email to yourself."
+        },
+        {
+          "q": "Can I use this for Wi-Fi or PIN codes?",
+          "a": "For a Wi-Fi key, yes, and the no-lookalike option is worth enabling because the value gets read aloud and typed. For a four-digit PIN, no: four digits is a small enough space that length is the whole problem, and a PIN gate should be protected by lockout instead."
+        },
+        {
+          "q": "Why should I not reuse one good password?",
+          "a": "Because the strong password stops being strong the moment it appears in two breach dumps, and you learn about that after the fact. Unique per account is the protection that actually holds, which is what generating a list of twenty and pasting them into a manager is for."
+        }
+      ]
     }
   }
 }

@@ -523,6 +523,556 @@
           "a": "Oui, avec l'outil de numérotation sur le document assemblé. Numéroter après l'assemblage est plus sûr que retoucher les images, car l'ordre des pages est déjà figé."
         }
       ]
+    },
+    "word-counter-guide": {
+      "title": "Compteur de mots et de caractères avec temps de lecture",
+      "desc": "Comptez mots, caractères, phrases et paragraphes pendant la frappe, avec le temps de lecture, le temps de parole et vos mots les plus répétés. Sans envoi ni compte.",
+      "h1": "Comptez les mots et les caractères pendant que vous écrivez",
+      "lede": "Une limite de rédaction, un tweet, un dossier de subvention, une fiche produit budgétée en 160 caractères : tout se vérifie avec les mêmes deux chiffres, et rien de tout cela n'a besoin d'un serveur qui copierait votre brouillon quelque part. Le [compteur de caractères](tool) dénombre chaque famille de caractères pendant l'écriture et ajoute les deux mesures que la plupart des compteurs oublient : le temps qu'il faut pour lire le texte et pour le dire à voix haute.",
+      "steps": [
+        {
+          "h": "Collez le brouillon entier",
+          "p": "Mettez tout le texte dans la zone plutôt qu'un extrait, ce sont les totaux qui servent. Si vous partez d'un PDF, extrayez d'abord le texte avec [l'extracteur de texte PDF](pdf-to-text), puis collez le résultat ; les en-têtes et les pieds de page comptent en général comme des mots que vous n'avez pas écrits."
+        },
+        {
+          "h": "Lisez les deux comptages de caractères séparément",
+          "p": "Le [compteur](tool) affiche les caractères avec espaces et les caractères sans espaces. La plupart des limites de formulaire portent sur le premier chiffre ; les budgets typographiques et les segments SMS portent plutôt sur le second. Les phrases, les lignes et les paragraphes s'alignent à côté, et c'est la façon la plus rapide de voir qu'un bloc de 500 mots fait en réalité quatre paragraphes qui ont perdu leurs sauts de ligne."
+        },
+        {
+          "h": "Regardez le temps, pas seulement la longueur",
+          "p": "Le temps de lecture suppose environ 200 mots par minute et le temps de parole environ 130 : une page de 900 mots demande donc environ quatre minutes et demie de lecture et près de sept minutes au pupitre. Si un script doit tenir dans un créneau, travaillez à partir du chiffre de la parole et coupez des phrases plutôt que des adjectifs."
+        },
+        {
+          "h": "Consultez les mots les plus employés",
+          "p": "Sous les compteurs, la liste de fréquence montre vos mots répétés avec leurs nombres et la part du texte qu'ils occupent. Un mot vide comme « très » ou « vraiment » placé tout en haut se corrige en deux minutes ; dans une fiche produit, c'est aussi la raison pour laquelle la page se classe sur la mauvaise expression. Reformez l'intitulé avec le [convertisseur de majuscules](case-converter) si la répétition vient d'un titre plutôt que d'une habitude."
+        }
+      ],
+      "why": [
+        "Coller son texte dans un compteur pris au hasard est une décision de confidentialité prise pour aucun bénéfice. Un compteur qui expédie votre texte vers une API peut le journaliser, et un brouillon contient parfois un nom, une adresse, un chiffre ou une idée client qui n'est pas à vous. Compter est une arithmétique sur des caractères : le navigateur la fait instantanément et le texte ne quitte pas l'onglet. Rien n'est téléversé et les chiffres se recalculent à chaque frappe, ce qui veut dire aussi qu'il n'y a pas de bouton d'envoi final à oublier.",
+        "La seconde raison de garder le comptage en local, c'est qu'une limite de mots ne parle presque jamais que de mots. Un portail qui annonce 1500 mots compte en général les blocs séparés par des espaces : un long composé avec un trait d'union, une citation ou une URL comptent pour un mot, et un tableau de chiffres isolés en compte beaucoup. Quand vous savez quelle règle s'applique, vous pouvez la jouer sciemment, couper là où le comptage coûte cher et garder la phrase vraiment nécessaire. Si la question est de savoir quel brouillon a changé, une [comparaison de versions](diff-checker) y répond mieux qu'un comptage de mots."
+      ],
+      "faqs": [
+        {
+          "q": "Comment un mot est-il défini ici ?",
+          "a": "Tout ce qui est séparé par un espace, donc un tiret encadré d'espaces compte comme son propre mot et un composé avec trait d'union compte pour un. C'est ce que comptent la plupart des formulaires de dépôt, et c'est pourquoi le chiffre peut sembler un ou deux plus élevé que celui d'un traitement de texte."
+        },
+        {
+          "q": "Comptez-vous les emoji et les lettres accentuées ?",
+          "a": "Oui. Le décompte porte sur les caractères tels que vous les voyez : une lettre accentuée vaut un caractère et un emoji est compté avec ses symboles visibles au lieu d'être ignoré. Un texte riche en emoji affichera donc plus de caractères que le nombre de mots ne le laisse penser."
+        },
+        {
+          "q": "Quelle vitesse de lecture est réaliste pour l'estimation ?",
+          "a": "Environ 200 mots par minute, la moyenne habituelle de lecture silencieuse dans sa propre langue. Une documentation technique dense, un vocabulaire peu familier ou un écran que vous faites défiler la ralentissent : prenez le chiffre comme un plancher plutôt que comme une promesse."
+        },
+        {
+          "q": "Mon texte est-il stocké quelque part ?",
+          "a": "Non. Pas de compte, pas de bouton d'envoi, pas de requête contenant votre brouillon : les compteurs sont calculés dans la page et disparaissent quand vous fermez l'onglet. La page fonctionne même sans réseau une fois chargée."
+        },
+        {
+          "q": "Pourquoi mon nombre de paragraphes est-il plus élevé que prévu ?",
+          "a": "Un simple saut de ligne termine un paragraphe pour le compteur. En collant depuis un PDF ou un mail, vous obtenez presque toujours une ligne par rangée visuelle, d'où un chiffre qui peut atteindre quarante pour un texte écrit en cinq blocs. Retirez les sauts dans un éditeur de texte brut et le comptage se stabilise."
+        }
+      ]
+    },
+    "title-case-converter": {
+      "title": "Conversions de casse : Title Case, MAJUSCULES, camelCase",
+      "desc": "Basculez un texte entre onze casses, du Title Case et MAJUSCULES à snake_case et camelCase. Les mots courts restent minuscules dans un titre, sans aucun envoi.",
+      "h1": "Adapter la casse d'un texte pour un titre, un slug ou un identifiant",
+      "lede": "Transformer une phrase en titre n'est pas le même travail que transformer une expression en nom de fichier, et crier chaque lettre en est un troisième. Le [transformateur de casse](tool) fait les trois depuis une seule zone : onze casses nommées, un résultat que vous copiez, et un Title Case qui sait qu'une préposition ne mérite pas de majuscule sous prétexte qu'elle se trouve dans un titre.",
+      "steps": [
+        {
+          "h": "Collez le texte à corriger",
+          "p": "Le [convertisseur](tool) accepte un mot, une ligne ou une page entière. Travaillez sur le passage que vous voulez vraiment modifier, car la conversion s'applique à tout ce qui se trouve dans le champ ; si vous n'avez qu'un titre à changer, isolez-le dans la zone. Les compteurs sous le résultat confirment que la longueur a survécu au changement."
+        },
+        {
+          "h": "Choisissez la casse dans le menu",
+          "p": "Title Case met une majuscule aux mots principaux et laisse minuscules les articles, les prépositions courtes et les conjonctions, sauf en tête ou en fin de ligne : c'est la règle que suivent la plupart des chartes typographiques et tous les grands guides de style. Every Word Here force chaque mot, et Sentence case vous rend une phrase normale à partir d'une liste hurlée. Vérifiez ensuite avec le [compteur de caractères](word-counter) si le titre dépasse encore son budget."
+        },
+        {
+          "h": "Réservez les casses développeur aux identifiants",
+          "p": "camelCase et PascalCase soudent les mots et suppriment les espaces pour le code et les noms de composants, tandis que snake_case et kebab-case gardent des séparateurs pour les noms de fichiers, les slugs et les variables d'environnement ; CONSTANT_CASE est le frère en majuscules de snake_case. aLtErNaTiNg et iNVERSE cASE existent pour les deux réparations qui leur ont donné leur nom : un texte arrivé caps lock enclenché, et une emphase qu'il faut retourner."
+        },
+        {
+          "h": "Copiez le résultat et relisez-le une fois",
+          "p": "La commande de copie sort le texte converti du navigateur en un clic. Lisez le premier et le dernier mot : ce sont les deux positions où une règle automatique peut contredire votre charte, parce que beaucoup de conventions prennent une majuscule pour un mot court en tête de titre. Recollez le tout et lancez Sentence case si la source avait des majuscules perdues à l'intérieur des mots."
+        }
+      ],
+      "why": [
+        "Tout convertisseur en ligne qui vous demande de coller un texte puis l'envoie est une petite fuite au grand rayon d'action. Un titre et un nom de fichier paraissent inoffensifs jusqu'au jour où l'un d'eux porte un nom de code projet, un client, une adresse ou le nom d'une personne. Changer la casse est une transformation pure de chaîne : cette page la fait dans l'onglet où vous êtes déjà, sans requête, sans file d'attente et sans quota journalier, et le résultat arrive aussi vite que votre sélection dans le menu.",
+        "L'autre raison de convertir la casse consciemment plutôt qu'en gardant la touche Maj enfoncée, c'est la cohérence. Un document avec trois titres en Title Case et deux avec chaque mot majuscule fait négligé même si l'écriture est bonne, et un dépôt qui mélange les styles de noms de fichiers casse les imports de façon pénible à tracer. Une règle appliquée par un outil donne le même résultat à chaque fois, ce qui est aussi ce que vous voulez quand une série de slugs devient des URL : décidez une fois si les séparateurs sont des tirets ou des underscores, laissez la conversion l'imposer ensuite."
+      ],
+      "faqs": [
+        {
+          "q": "Quels mots restent minuscules en Title Case ?",
+          "a": "Les articles, les prépositions courtes et les conjonctions, le même ensemble sur lequel s'accordent les guides de style. Ils prennent la majuscule en première ou en dernière position du titre, parce que ces places portent le poids de la ligne quelle que soit la classe du mot."
+        },
+        {
+          "q": "Puis-je ne convertir qu'une partie du texte ?",
+          "a": "Mettez cette partie seule dans la zone. La conversion s'applique à tout le champ, donc une sélection dans un bloc plus long ne restreint pas le changement ; séparer un document en ses titres et les coller ensemble va plus vite que de les éditer un à un."
+        },
+        {
+          "q": "Quelle différence entre camelCase et PascalCase ?",
+          "a": "Les deux suppriment les espaces et majusculent chaque mot après le premier, mais PascalCase majuscule aussi le tout premier mot. En pratique la première forme nomme les variables et la seconde les classes et les composants, ce qui explique que les deux soient proposées."
+        },
+        {
+          "q": "Va-t-il réparer un mail entièrement en majuscules ?",
+          "a": "Oui. Sentence case rend une ligne lisible en gardant la majuscule initiale et en baissant le reste, et c'est le chemin le plus court hors d'un paragraphe tapé caps lock enclenché. Passez-le avant de corriger les noms propres à la main."
+        },
+        {
+          "q": "Gère-t-il les caractères accentués ou non latins ?",
+          "a": "Les lettres latines accentuées sont traitées comme des caractères entiers : une majuscule accentuée devient sa minuscule sans perdre l'accent. Les écritures sans casse passent telles quelles, puisqu'il n'y a pas de casse à convertir."
+        }
+      ]
+    },
+    "text-diff-checker": {
+      "title": "Comparer deux textes ligne par ligne et voir l'écart",
+      "desc": "Collez deux versions côte à côte et voyez quelles lignes ont été ajoutées, supprimées ou inchangées. Ignorez la casse et les espaces de bord. Tout se fait sans envoi.",
+      "h1": "Voir réellement ce qui a changé entre deux versions d'un texte",
+      "lede": "Un contrat revient modifié, une page traduite a dérivé de sa source, un fichier de configuration a cessé de fonctionner après qu'on y a touché. Dans les trois cas la question est la même, et relire les deux fichiers deux fois n'y répond pas : quelles lignes ont changé. La [comparaison de versions](tool) place les deux textes côte à côte et marque chaque ajout et chaque suppression, avec des compteurs pour dire l'ampleur de la retouche avant d'en avoir lu un mot.",
+      "steps": [
+        {
+          "h": "L'ancienne version à gauche",
+          "p": "Collez le texte le plus ancien dans le panneau Original de [l'outil de comparaison](tool) et le plus récent dans le panneau Modifié, puis gardez cet ordre pour que les marques se lisent comme des ajouts plutôt que comme des pertes. Si vous comparez un fichier que vous avez encore, passez d'abord par [l'extracteur de texte PDF](pdf-to-text) : l'outil travaille sur du texte brut, un document mis en forme doit donc perdre sa mise en forme avant d'arriver ici."
+        },
+        {
+          "h": "Coupez le bruit qui ne vous intéresse pas",
+          "p": "Trois interrupteurs décident ce qui compte comme un changement. « Ignorer les espaces de début et de fin » empêche une retouche d'indentation ou un espace de fin de ligne d'apparaître comme du contenu neuf, et « Ignorer la casse » convient pour comparer un titre ou une liste de mots-clés qui a changé de casse. Laissez les deux désactivés quand l'espace est justement le changement que vous cherchez, ce qui est le cas habituel dans le code et la configuration."
+        },
+        {
+          "h": "Lisez les compteurs avant le texte",
+          "p": "Le résumé au-dessus du diff annonce les lignes modifiées avec les ajouts et les suppressions séparés, plus le nombre de lignes identiques. Deux cents lignes identiques et quatre modifiées, c'est une retouche ciblée ; quatre-vingts lignes modifiées dans un document où vous attendiez une simple remise en forme, c'est une raison de demander ce qui s'est passé avant de fusionner quoi que ce soit."
+        },
+        {
+          "h": "N'affichez que les lignes changées",
+          "p": "Sur un document long, « Montrer seulement les lignes modifiées » réduit la sortie aux passages qui diffèrent, la façon la plus rapide de relire une liste de retouches, un ensemble de termes ou un fichier traduit. Quand les deux panneaux concordent, l'outil le dit franchement au lieu d'afficher une zone vide : un résultat vierge ne laisse donc place à aucune ambiguïté."
+        }
+      ],
+      "why": [
+        "Comparer, c'est normalement le moment où deux documents quittent la machine. Un service de diff en ligne gratuit reçoit les deux textes, ce qui pour un contrat, un manuscrit ou la configuration d'un client revient à téléverser la moitié confidentielle d'une relation de travail chez un tiers. La comparaison de lignes n'a besoin d'aucun serveur : le navigateur a les deux textes et l'algorithme, alors cette page fait le travail en local, n'envoie jamais l'un ou l'autre panneau, et reste utilisable en avion.",
+        "L'autre avantage est que vous pouvez comparer le texte que vous avez sous les yeux, sans préparer un dépôt, une branche ni un commit. Deux versions d'un mail, une pièce jointe enregistrée, un paragraphe dans une fenêtre de discussion et un fichier sur le bureau se collent et se comparent en quelques secondes, ce qui est la façon dont les vrais changements de texte arrivent dans le travail ordinaire. Pour un fichier qui vous appartient, c'est plus léger qu'un contrôle de version et bien plus rapide que de relire deux fois ; quand l'historique doit exister quand même, utilisez cette page en plus du dépôt, pas à sa place."
+      ],
+      "faqs": [
+        {
+          "q": "Comparez-vous les mots ou les lignes ?",
+          "a": "Les lignes. Une ligne différente quelque part est marquée comme supprimée à gauche et ajoutée à droite, la façon dont Git, les outils de diff et les fichiers de patch présentent les changements. Un seul mot retouché dans un long paragraphe affiche donc toute la ligne comme modifiée."
+        },
+        {
+          "q": "Pourquoi mon fichier ré-indenté paraît-il entièrement changé ?",
+          "a": "Parce que l'indentation est du contenu pour une comparaison de lignes. Activez « Ignorer les espaces de début et de fin » et une remise en forme pure se réduit à un diff vide, il ne reste que les lignes dont les mots ont vraiment bougé."
+        },
+        {
+          "q": "Y a-t-il une limite de taille ?",
+          "a": "Pratique plutôt qu'imposée : la comparaison tourne dans votre onglet, la limite est donc votre mémoire, et un document de quelques milliers de lignes se compare instantanément. Les entrées très grandes se relisent plus vite par morceaux, et coller du texte coûte moins de mémoire que charger un fichier."
+        },
+        {
+          "q": "Les deux textes sont-ils téléversés ?",
+          "a": "Non. Pas de requête et pas de compte : les deux panneaux restent dans la page jusqu'à ce que vous la fermiez. Si l'onglet se ferme, la comparaison disparaît, alors recopiez dans votre propre éditeur ce que vous voulez garder."
+        },
+        {
+          "q": "Puis-je vérifier que deux versions sont identiques ?",
+          "a": "Oui, et l'outil répond directement : quand rien ne diffère, il annonce l'absence de différences au lieu d'un résultat vide, donc un feu vert se lit en une ligne. Pour deux fichiers que vous gardez, c'est un moyen rapide de prouver qu'ils ont dérivé avant de commencer un rapprochement."
+        }
+      ]
+    },
+    "remove-duplicate-lines": {
+      "title": "Supprimer les doublons d'une liste, sans téléverser",
+      "desc": "Nettoyez une liste d'adresses, de SKU ou de mots-clés : lignes répétées retirées, espaces rognés, casse ignorée, tri et exemplaire gardé. Gratuit, dans le navigateur.",
+      "h1": "Dédoublonner une liste de lignes sans ouvrir de tableur",
+      "lede": "Trois exports, deux CSV et une colonne tapée à la main, et la liste a quarante lignes de trop parce que la même adresse revient deux fois avec deux capitales différentes. Supprimer les doublons à l'œil est lent, et c'est le genre de tâche où une erreur reste invisible. Le [nettoyeur de lignes](tool) prend la liste, garde un exemplaire de chaque ligne et dit combien il en a retiré.",
+      "steps": [
+        {
+          "h": "Collez un élément par ligne",
+          "p": "Le [dédoublonneur](tool) attend un élément par ligne : collez donc la colonne telle quelle depuis un tableur ou un CSV, au lieu de séparer les éléments par des virgules. Si vos doublons ne diffèrent que par des espaces perdus, laissez-les tels quels pour l'instant ; la rognure est un interrupteur à l'étape suivante et elle fusionne d'habitude plus de lignes que le tri à la main."
+        },
+        {
+          "h": "Décidez ce qui compte comme doublon",
+          "p": "« Ignorer la casse » fait de Ada@example.com et ADA@EXAMPLE.COM la même entrée, ce qui est la bonne réponse pour des adresses mail et la plupart des identifiants. « Rogner les espaces » est activé par défaut pour qu'un espace de fin accidentel ne crée pas un second exemplaire d'une valeur propre, et « Retirer les lignes vides » débarrasse les lignes blanches qu'un collage amène toujours."
+        },
+        {
+          "h": "Choisissez l'exemplaire gardé et l'ordre final",
+          "p": "« Garder le premier » conserve l'ordre du collage ; « Garder le dernier » convient quand l'entrée la plus récente est au bas de l'export et que la précédente est périmée. Le tri ensuite laisse l'ordre tranquille, range de A à Z ou de Z à A, ou met les valeurs les plus fréquentes en tête, ce qui transforme la même zone en rapport de fréquence rapide. Le nombre d'éléments retirés s'affiche à côté des totaux de lignes, et les valeurs répétées paraissent en badges pour que vous voyiez ce qui entrait en collision."
+        },
+        {
+          "h": "Copiez ou téléchargez la liste propre",
+          "p": "La copie emporte le résultat dans votre outil suivant ; la sortie téléchargée s'écrit dans clean-lines.txt, plus commode à transmettre qu'une capture d'une colonne, et les totaux restent lisibles ensuite avec le [compteur de caractères](word-counter). Si le nombre vous paraît faux, l'annulation est simplement le collage précédent : relancez avec « Ignorer la casse » désactivé avant d'accuser l'outil sur vos données."
+        }
+      ],
+      "why": [
+        "Une liste de diffusion ou un export de contacts est précisément le contenu qu'il ne faut pas téléverser dans un utilitaire gratuit, parce que c'est la donnée d'autres personnes : leurs adresses, leurs noms, parfois leurs numéros. Dédoublonner est une comparaison de chaînes, sa place est donc dans votre navigateur. Cette page n'envoie rien, n'en garde aucune copie et tourne réseau coupé, ce qui veut dire aussi aucun plafond de lignes et aucun quota journalier sur le nombre de listes nettoyées.",
+        "La seconde raison est que la partie fastidieuse n'est pas de retirer les doublons, c'est de décider quelles lignes en sont. Espaces de fin, casse mélangée, un guillemet perdu, une ligne vide entre deux blocs : voilà pourquoi votre formule de tableur affirmait qu'il n'y avait aucun doublon alors que la liste en regorge. Traiter en local permet d'activer « Ignorer la casse », de lire le compteur, de le retirer, et de comprendre vos données en une minute au lieu de croire une formule écrite dans la presse."
+      ],
+      "faqs": [
+        {
+          "q": "Gardez-vous la première ou la dernière occurrence ?",
+          "a": "Vous choisissez. « Garder le premier » est le réglage par défaut et préserve l'ordre d'origine de la liste ; « Garder le dernier » laisse le plus récent debout, ce qui convient à un export dont la ligne la plus fraîche est en bas."
+        },
+        {
+          "q": "Pourquoi « Ada London » et « ada london » sont-ils encore tous les deux ?",
+          "a": "Parce qu'une comparaison sensible à la casse les traite comme deux valeurs distinctes. Activez « Ignorer la casse » et ils se regroupent en un seul, l'exemplaire gardé prenant l'orthographe que le réglage de conservation a choisie."
+        },
+        {
+          "q": "Puis-je trier la liste en même temps ?",
+          "a": "Oui. A à Z, Z à A et les plus fréquents d'abord sont tous disponibles au même passage, donc une liste nettoyée et ordonnée ressort en une seule opération. Laisser le tri sur l'ordre d'origine est le choix quand la séquence porte du sens, par exemple un plan numéroté."
+        },
+        {
+          "q": "Que deviennent les lignes vides et les espaces ?",
+          "a": "Les lignes vides sont retirées par défaut et chaque ligne est rognée par défaut, donc une valeur qui ne diffère de sa jumelle que par du padding compte comme la même entrée. Désactivez la rognure si l'indentation compte pour vous, par exemple dans un extrait de code."
+        },
+        {
+          "q": "Y a-t-il une longueur maximale de liste ?",
+          "a": "Aucun quota et aucun compte, car le travail se fait dans l'onglet. Les vraies limites sont la mémoire et votre patience : une très grande liste s'examine plus facilement par morceaux, et le compteur de retraits est par morceau, donc nettoyez en deux passes et additionnez les chiffres."
+        }
+      ]
+    },
+    "json-formatter-validator": {
+      "title": "Mettre en forme et valider du JSON sans l'envoyer",
+      "desc": "Affichez, minifiez ou validez un JSON et voyez le nombre de clés ainsi que la ligne exacte d'une erreur de syntaxe. Collez une réponse d'API, rien ne quitte l'onglet.",
+      "h1": "Formater et valider un JSON sans le coller dans une API",
+      "lede": "Une réponse d'API arrive sur une seule ligne continue, et le bug est quelque part dedans. La [mise en forme JSON](tool) transforme cette ligne en structure indentée et lisible, dit si le document est valide, et quand il ne l'est pas, pointe la ligne où l'analyseur a abandonné. La minification, le tri des clés et le comptage de la charge utile sont inclus, et rien de tout cela n'exige d'envoyer vos données à quelqu'un.",
+      "steps": [
+        {
+          "h": "Collez la charge utile dans la zone JSON",
+          "p": "Tout ce qui se trouve entre la première accolade et la dernière fonctionne, y compris un corps copié depuis un terminal, un panneau réseau du navigateur ou une ligne de log. Si ce que vous avez est un CSV, convertissez-le d'abord avec [CSV vers JSON](csv-to-json), puis ramenez le résultat ici ; coller une réponse qui garde une invite de shell ou une virgule de trop sur le bord est la première cause d'échec de la toute première lecture."
+        },
+        {
+          "h": "Choisissez l'indentation dans laquelle vous lisez",
+          "p": "Deux espaces, c'est ce que la plupart des dépôts et des guides de style emploient ; quatre sont plus confortables sur papier, et une tabulation est ce que votre éditeur exige parfois. Le choix ne touche que les espaces, jamais les données, alors prenez ce qui rend la profondeur de nidage visible : le but d'un affichage indenté est de voir à quel objet appartient une valeur."
+        },
+        {
+          "h": "Lisez la ligne de validité et les compteurs",
+          "p": "Un document valide se déclare valide, avec le nombre de clés et de tableaux qu'il contient, un test de cohérence rapide quand une réponse a perdu un objet attendu. Quand le JSON est cassé, le message nomme le problème et la ligne approximative, puis affiche cette ligne avec un repère sous le caractère en cause : la virgule manquante ou le guillemet perdu se trouvent au lieu d'être cherchés."
+        },
+        {
+          "h": "Tri ou minification avant d'expédier",
+          "p": "Trier les clés remet chaque objet dans l'ordre alphabétique, ce qui permet de comparer deux réponses à l'œil et de garder un fichier de configuration relisible dans un commit. Minifier fait l'inverse : les espaces non significatifs disparaissent et la charge utile tient au plus petit pour une étape de build ou un corps de requête. L'une ou l'autre sortie se copie depuis [le formateur](tool), ou s'écrit dans formatted.json."
+        }
+      ],
+      "why": [
+        "Mettre en forme est la tâche où l'on colle le texte le plus sensible dans un site pris au hasard : une réponse de production, une fiche utilisateur, une configuration avec des identifiants dedans. Analyser et imprimer du JSON est de l'arithmétique sur une chaîne, il n'y a donc aucune raison que cela quitte l'onglet, ni aucune raison de croire un site qui dit le contraire. Cette page ne retient rien, ne téléverse rien et fonctionne réseau coupé : une clé d'API dans un corps collé reste sur votre machine.",
+        "La seconde raison est la vitesse d'itération. Débugger une charge utile est presque toujours une boucle de petites questions — ce tableau est-il vide, le champ a-t-il changé de nom, jusqu'où cela niche-t-il —, et chacune se pose plus vite en local qu'au prix d'un aller-retour serveur. La validation surtout veut être instantanée : dès que le texte collé est à l'écran vous savez si vous lisez des données ou si vous réparez de la syntaxe, et le pointeur de ligne fait passer la correction de quelques minutes à quelques secondes."
+      ],
+      "faqs": [
+        {
+          "q": "Que fait-il d'un document invalide ?",
+          "a": "Il dit l'échec d'analyse en mots, donne la ligne autour de laquelle cela a cassé, et affiche cette ligne avec un repère sous le caractère où l'analyseur s'est arrêté. Le collage d'origine reste intact, vous pouvez donc le corriger et réessayer tout de suite."
+        },
+        {
+          "q": "Trier les clés change-t-il le sens ?",
+          "a": "Pas pour un consommateur qui lit le JSON comme un objet, parce que l'ordre des clés ne fait pas partie du modèle de données. Cela change en revanche les octets : évitez le tri si vous comparez des empreintes d'une charge utile ou si vous la signez, car un document réordonné ne correspond plus à l'empreinte d'origine."
+        },
+        {
+          "q": "Puis-je m'en servir pour rétrécir un fichier destiné à une requête ?",
+          "a": "Oui. Minifier retire les espaces non significatifs et laisse les valeurs tranquilles, la plus petite réduction sûre pour un corps JSON. Si vous avez besoin de plus petit encore, le gain est dans les données et non dans la mise en forme."
+        },
+        {
+          "q": "Une très grosse réponse pose-t-elle problème ?",
+          "a": "Cela dépend de la mémoire de votre navigateur et non d'un quota, et les documents de plusieurs mégaoctets se formatent vite. Une réponse assez grosse pour sembler lente s'examine mieux en resserrant la requête, ou en collant un seul objet sorti du tableau."
+        },
+        {
+          "q": "Valide-t-il un JSON Schema ?",
+          "a": "Non. Il vérifie que le texte est un JSON bien formé et rend la structure trouvée, ce qui répond à la question de savoir si le document s'analyse. Confronter un document à un schéma est une autre question et demande le schéma lui-même."
+        }
+      ]
+    },
+    "base64-utf8-codec": {
+      "title": "Encoder et décoder le Base64 avec un vrai UTF-8",
+      "desc": "Convertissez un texte en Base64 et en sens inverse avec une vraie gestion de UTF-8, une variante sûre pour les URL et un découpage à 76 caractères. Local et gratuit.",
+      "h1": "Encoder et décoder du Base64 sans perdre accents, emoji ni URL",
+      "lede": "Le Base64 est l'encodage qui casse en silence dès que votre texte n'est pas de l'anglais simple. Collez un prénom avec un accent ou un emoji dans un convertisseur naïf et vous récupérez des points d'interrogation. La [conversion Base64](tool) passe par les octets UTF-8 dans les deux sens, propose l'alphabet sûr pour les URL et peut découper la sortie à la longueur de ligne qu'un format attend.",
+      "steps": [
+        {
+          "h": "Dites dans quel sens vous allez",
+          "p": "Le réglage de sens choisit texte vers Base64 ou Base64 vers texte. Le fixer en premier évite le résultat le plus déroutant de ce coin de programmation : une chaîne déjà encodée que l'on décode comme si c'était une entrée, ce qui produit du non-sens au lieu d'une erreur. Les compteurs de caractères sous la zone montrent de combien la forme encodée est plus grande, ce qui est normal : Base64 coûte environ un tiers."
+        },
+        {
+          "h": "Collez votre texte ou votre chaîne encodée",
+          "p": "Le texte ordinaire va directement dans [l'encodeur](tool), accents, grec, cyrillique et emoji compris, parce que la conversion passe par les octets UTF-8 avant l'encodage au lieu de traiter chaque caractère comme un octet unique. Pour décoder, collez la charge utile seule : une sortie copiée arrive souvent avec des sauts de ligne et un en-tête Content-Transfer-Encoding autour, et cela est retiré avant le décodage."
+        },
+        {
+          "h": "Activez le mode sûr pour les URL quand la chaîne entre dans un lien",
+          "p": "Le Base64 standard utilise le plus et la barre oblique, qui veulent dire autre chose dans une chaîne de requête : les jetons intégrés dans un chemin sont abîmés. La variante sûre pour les URL leur substitue un tiret et un underscore et retire les signes de bourrage, la forme employée par les JWT, les jetons d'API et les noms de fichiers. Si une valeur ne fait pas l'aller-retour dans un lien, c'est généralement cet interrupteur qui répare, et [l'encodage d'URL](url-encode-decode) est l'autre."
+        },
+        {
+          "h": "Découpez à 76 pour les formats qui l'exigent",
+          "p": "Les certificats PEM, certains en-têtes de mail et une bonne partie de la configuration héritée attendent des lignes de 76 caractères au plus. Activez le découpage et la sortie est coupée à cette longueur ; laissez-le désactivé si vous collez dans un champ JSON ou une variable d'environnement, où les sauts de ligne en trop sont justement le bug. La copie sort le résultat en un clic."
+        }
+      ],
+      "why": [
+        "Encoder est un prétexte courant pour coller quelque chose de privé dans un site, et c'est la pire sorte : un jeton, une clé d'API, un bloc d'identifiants, un enregistrement personnel dans une URI de données. Tout cela est une transformation locale de chaîne, alors cette page la fait dans votre navigateur et n'envoie rien nulle part. Aucune requête à journaliser, aucun quota à atteindre, aucun serveur qui pourrait garder la valeur, et si un secret a fuité, vous savez qu'il n'est pas passé par ici.",
+        "La seconde raison tient à l'exactitude plutôt qu'à la confidentialité. Les implémentations naïves de Base64 passent par une chaîne binaire à un octet par caractère, si bien qu'un texte UTF-8 ne survit que tant que chaque caractère tient dans un octet. Les lettres accentuées, les symboles monétaires et les emoji sont exactement l'endroit où cette hypothèse lâche, et la casse apparaît plus tard en mojibake dans un système qui faisait confiance à l'encodage. Passer par des octets UTF-8 explicites dans les deux sens fait de l'aller-retour le résultat normal, non un coup de chance."
+      ],
+      "faqs": [
+        {
+          "q": "Pourquoi des points d'interrogation ou des cadres au décodage ?",
+          "a": "Presque toujours parce que la chaîne a été encodée en UTF-8 par un outil et relue comme un format hérité à un octet par un autre, ou l'inverse. Décoder avec un outil conscient de UTF-8 rend le texte ; si la source est déjà abîmée, les octets étaient perdus avant d'arriver jusqu'à vous."
+        },
+        {
+          "q": "Puis-je encoder une image ?",
+          "a": "Cette zone travaille sur du texte, une image a donc son chemin propre : [convertir une image en URI de données](image-to-base64) produit le préfixe complet à coller dans du HTML ou du CSS, et le sens inverse transforme une image Base64 en fichier téléchargeable."
+        },
+        {
+          "q": "Que veut dire le signe de bourrage à la fin ?",
+          "a": "Il indique de combien d'octets le dernier groupe était court par rapport à trois pleins. Le bourrage est obligatoire dans certains formats et interdit dans d'autres, c'est pourquoi l'option sûre pour les URL le retire au lieu de toujours le garder ou de toujours l'enlever."
+        },
+        {
+          "q": "Le Base64 sert-il à chiffrer des données ?",
+          "a": "Non, et le prendre pour tel est une cause récurrente de fuites : c'est un encodage, réversible par n'importe qui et sans clé. Si une valeur doit être illisible plutôt que simplement déguisée, chiffrez-la d'abord, par exemple avec [le chiffrement de texte](encrypt-decrypt)."
+        },
+        {
+          "q": "Pourquoi le décodage a-t-il échoué avec un message de caractère restant ?",
+          "a": "Un corps Base64 doit se décoder en octets entiers : une longueur qui laisse un caractère de trop veut dire que la chaîne est tronquée ou qu'un caractère s'ajoute à la fin. L'outil le signale au lieu de rendre des données partiellement fausses, et c'est le plus rapide pour repérer une copie qui s'est arrêtée en route."
+        }
+      ]
+    },
+    "unix-timestamp-converter": {
+      "title": "Horodatage Unix converti en secondes ou millisecondes",
+      "desc": "Collez un nombre d'epoch ou une date et obtenez l'heure locale, ISO 8601, UTC, les deux formes Unix et votre décalage, à copier d'un clic. Lit 10 et 13 chiffres.",
+      "h1": "Passer d'un horodatage Unix à une date lisible, et l'inverse",
+      "lede": "Une ligne de log indique 1735689600000 et un ticket dit que la panne a eu lieu la nuit, dans un fuseau. Le lire demande de garder l'epoch en tête, ce que personne ne fait. Le [convertisseur de temps Unix](tool) prend le nombre ou une date écrite et rend le même instant sous toutes les formes dont vous pouvez avoir besoin, en disant s'il a lu la valeur en secondes ou en millisecondes.",
+      "steps": [
+        {
+          "h": "Collez le nombre, ou la date que vous avez",
+          "p": "Les deux sens partent de la même zone : un entier d'epoch devient un instant au calendrier, et une date écrite devient les nombres qu'un système attend. Rien n'est validé en cachette : si la valeur n'est ni un horodatage reconnaissable ni une date analysable, l'outil le dit au lieu de deviner une année à votre place."
+        },
+        {
+          "h": "Contrôlez l'unité qui a été lue",
+          "p": "Dix chiffres, ce sont des secondes, treize ce sont des millisecondes, et [le convertisseur](tool) décide par ordre de grandeur puis écrit son interprétation sur le résultat. Cette seule ligne fait la différence entre une date de ce siècle et une date de 1970, le symptôme classique d'une valeur JavaScript en millisecondes rangée dans un champ Go ou PostgreSQL qui attendait des secondes."
+        },
+        {
+          "h": "Lisez les formes dont votre étape suivante a besoin",
+          "p": "La sortie énumère l'heure locale écrite en clair, ISO 8601 avec son suffixe Z, la chaîne UTC de type RFC, les secondes Unix, les millisecondes Unix, et votre propre fuseau avec son décalage chiffré. Chaque valeur a sa commande de copie, donc la chaîne exacte qu'un analyseur de log ou un corps d'API réclame est à un clic au lieu d'un recopiage raté. Le numéro de semaine et le quantième de l'année sont là pour les rapports."
+        },
+        {
+          "h": "Servez-vous de la distance pour débugger",
+          "p": "À côté de la date absolue, l'outil montre de combien l'instant est loin de maintenant, en secondes, minutes, heures, jours ou années selon le cas. C'est le plus rapide pour repérer un horodatage décalé d'une heure, une valeur dans vingt ans, ou un enregistrement dont la date de création a été écrite en heure locale et stockée comme si c'était UTC. Pour des durées que vous calculez exprès, [l'arithmétique de dates](date-calculator) est le meilleur outil."
+        }
+      ],
+      "why": [
+        "Les horodatages sont l'endroit où l'on colle encore des données internes dans un utilitaire tiers, et ce sont des données à empreinte : des lignes de log de production, des enregistrements utilisateurs, un export avec un fil d'événements. Convertir un entier en date est de l'arithmétique, alors cette page la fait dans l'onglet, ne téléverse rien et fonctionne dans un train. La ligne d'heure locale vient du fuseau de votre machine plutôt que d'un serveur qui en devine un, ce qui veut dire aussi qu'elle correspond à ce que montre votre terminal.",
+        "La seconde raison est que la plupart des bogues d'horodatage sont des erreurs d'unité et de fuseau plutôt que de fausses dates, et les attraper demande plusieurs représentations côte à côte. Un convertisseur qui n'affiche qu'une sortie cache le désaccord : ISO 8601 avec un Z, une chaîne UTC avec un décalage, et la lecture locale font paraître le même instant assez différent pour qu'une heure d'écart ou une confusion secondes contre millisecondes saute aux yeux tout de suite. Les voir ensemble, avec l'interprétation nommée, c'est tout le diagnostic."
+      ],
+      "faqs": [
+        {
+          "q": "Comment savoir si ma valeur est en secondes ou en millisecondes ?",
+          "a": "Comptez les chiffres. Environ dix chiffres pour des secondes et treize pour des millisecondes sur toute date moderne, et l'outil lit l'ordre de grandeur puis affiche comment il a interprété le nombre, pour que vous confirmiez au lieu de croire."
+        },
+        {
+          "q": "Pourquoi ma date convertie est-elle décalée de huit heures ?",
+          "a": "Presque toujours parce qu'une valeur en heure locale a été stockée comme si elle était en UTC, ou l'inverse. Lisez la ligne ISO 8601 : un Z veut dire que la chaîne se déclare UTC, et si l'origine a été écrite par une personne dans un décalage fixe, ce décalage doit être appliqué avant la conversion."
+        },
+        {
+          "q": "Peut-il transformer une date en horodatage ?",
+          "a": "Oui. Collez une date, avec une heure et un décalage si vous en avez un, et l'outil rend les secondes Unix et les millisecondes Unix de cet instant, ce qu'il faut pour remplir un formulaire, un fichier de configuration ou un jeu de test."
+        },
+        {
+          "q": "Traite-t-il les dates avant 1970 ?",
+          "a": "Les valeurs d'epoch négatives sont valides et lues comme des instants avant le début de 1970, la façon dont certains systèmes rangent les dates de naissance et les archives historiques. Un grand nombre négatif signale plutôt un bogue de soustraction qu'une date ancienne : vérifiez la ligne de distance."
+        },
+        {
+          "q": "Quel fuseau utilise la sortie locale ?",
+          "a": "Celui de votre ordinateur, le même que votre horloge, et le décalage est imprimé à côté pour que vous voyiez ce qui a été supposé. Si vous avez besoin d'un autre fuseau pour comparer, l'[horloge des fuseaux](world-clock) en affiche plusieurs d'un coup."
+        }
+      ]
+    },
+    "static-qr-generator": {
+      "title": "QR code statique gratuit, sans expiration ni compte",
+      "desc": "Créez un QR code pour un lien ou un texte qui n'expire pas et ne se modifiera plus. Réglez la correction d'erreurs, la taille et les couleurs, puis PNG ou SVG.",
+      "h1": "Générer un QR code statique qui fonctionnera encore dans trois ans",
+      "lede": "Un QR code imprimé pour une carte de restaurant, un badge ou une étiquette de machine doit encore fonctionner dans trois ans. Un code qui pointe vers le service de redirection de quelqu'un d'autre cesse de fonctionner quand le compte tombe, quand l'offre gratuite change, ou quand l'entreprise décide que l'ancien code mérite un abonnement. La [génération de QR code](tool) écrit votre destination directement dans le code, la seule version dont on ne peut pas vous déposséder.",
+      "steps": [
+        {
+          "h": "Choisissez Texte ou URL et collez la destination",
+          "p": "Dans le [générateur](tool), prenez le type de contenu Texte ou URL et saisissez l'adresse complète, préfixe https:// inclus, parce qu'un code scanné n'en devine pas un. Une phrase simple, un numéro au format tel ou une adresse mail fonctionnent pareil. L'aperçu de la charge utile sous la sortie montre ce qui sera encodé, et il mérite une lecture avant cent exemplaires imprimés."
+        },
+        {
+          "h": "Réglez la correction d'erreurs sur les conditions réelles",
+          "p": "Quatre niveaux dépensent de la capacité contre de la résistance : L supporte environ 7 % de damage, M environ 15, Q environ 25 et H environ 30. Prenez H pour ce qui sera manipulé, collé sur une machine, imprimé sur du tissu ou photographié mal éclairé, et L pour une feuille propre sur un écran. Un niveau plus haut donne un motif plus dense : un code trop dense pour s'imprimer petit est l'échange consenti, pas un bogue. Un lien trop long pour un seul code est annoncé au lieu d'être coupé en silence."
+        },
+        {
+          "h": "Dimensionnez les modules et la zone de calme",
+          "p": "La taille de module fixe combien de pixels occupe chaque cellule, donc jusqu'à quelle grandeur vous pouvez imprimer : une affiche demande une valeur plus grande qu'une carte de visite. La zone de calme est la marge unie autour du motif, et les quatre modules par défaut sont ce que les scanners attendent : la réduire est la cause habituelle d'un code qui se scanne par intermittence. Les couleurs vous appartiennent, mais gardez un contraste fort et ne partez jamais en clair sur foncé pour de l'impression."
+        },
+        {
+          "h": "Téléchargez PNG ou SVG et testez sur un vrai téléphone",
+          "p": "PNG est le fichier matrice pour une diapositive ou un mail ; SVG est vectoriel, il s'imprime donc de l'étiquette à la banderole depuis le même fichier et se range proprement dans une mise en page. Testez en scannant avec au moins un téléphone, à la distance réelle et sous la lumière réelle, avant de lancer le tirage. Si le code doit rétrécir pour tenir sur une carte imprimée, passez par la [compression d'image](compress-image) plutôt que de le rééchantillonner."
+        }
+      ],
+      "why": [
+        "Statique veut dire que la donnée est le code. Un QR livré par un service est un lien court vers une page de redirection que le vendeur contrôle : vous ne la lisez pas dans le motif, vous ne changez pas la cible sans payer, et l'objet imprimé meurt avec le compte qui le porte. Générer le code soi-même rend la charge utile visible et définitive, ce qu'on veut pour tout ce qui est physique. L'outil ne collecte rien non plus : votre URL est encodée dans votre navigateur, rien n'est téléversé, rien n'est journalisé, et aucun scan n'atteint qui que ce soit.",
+        "La seconde raison est l'adéquation. Un code imprimé petit, sur une surface courbe, à côté d'un logo ou sur un matériau réfléchissant demande des choix précis de densité, de marge et de contraste, et ces choix se font dans le générateur, pas après coup. Ajuster la correction d'erreurs et la taille de module en local, puis scanner votre propre sortie pour confirmer, prend une minute ; relancer un tirage parce qu'un code échouait au fond de la salle prend bien plus de temps."
+      ],
+      "faqs": [
+        {
+          "q": "Un QR code statique peut-il être modifié ensuite ?",
+          "a": "Non, et c'est la raison de le choisir. La donnée est imprimée dans le motif, donc changer la destination oblige à régénérer et réimprimer un code. Si la cible doit vraiment bouger, mettez une URL stable dans le code et laissez cette page bouger plutôt que l'étiquette."
+        },
+        {
+          "q": "Combien de texte tient dans un code ?",
+          "a": "Cela dépend du niveau de correction, parce que la résistance dépense de la capacité. Une URL de cent caractères ou moins est à l'aise en M ; un texte long ou une charge utile avec une chaîne de requête devrait descendre en L ou se raccourcir vers un lien que vous contrôlez. Trop de données pour le niveau choisi est signalé au lieu d'être élagué."
+        },
+        {
+          "q": "Pourquoi mon code imprimé ne se scanne-t-il pas ?",
+          "a": "Les causes habituelles sont une zone de calme absente, un contraste faible, un couple de couleurs que le téléphone ne sépare pas, ou un code imprimé plus petit que ses modules ne le permettent. Augmentez la taille de module, gardez des marques foncées sur un fond clair, et remettez la marge autour du motif."
+        },
+        {
+          "q": "SVG vaut-il mieux que PNG pour l'impression ?",
+          "a": "Pour tout ce qui s'imprime à une grandeur inhabituelle, oui : le vectoriel reste net du badge à la banderole avec des bords francs, alors qu'un PNG doit être réexporté avec plus de pixels pour le même travail. Gardez les deux depuis les mêmes réglages pour que l'écran et l'impression concordent."
+        },
+        {
+          "q": "Le générateur suit-il les scans ?",
+          "a": "Il n'y a rien à suivre. Le code contient votre destination et rien d'autre : un scan va du téléphone vers l'URL, jamais par ce site ni par un service de mesure d'audience. Votre propre serveur verra la visite, comme pour n'importe quel lien."
+        }
+      ]
+    },
+    "wifi-qr-generator": {
+      "title": "QR code Wi-Fi à imprimer pour vos invités",
+      "desc": "Encodez le nom du réseau, le mot de passe et le type de sécurité dans un QR code à scanner pour rejoindre. Charge utile visible, sortie PNG ou SVG, aucun envoi.",
+      "h1": "Créer un QR code Wi-Fi que vos invités scannent pour se connecter",
+      "lede": "Lire à voix haute un mot de passe de vingt caractères à un invité, ou le taper sur un téléphone avec deux pouces, est le plus désagréable d'un café, d'un atelier ou d'un week-end en famille. Un QR code Wi-Fi donne au téléphone le nom du réseau, le mot de passe et le type de sécurité en un seul scan. La [génération d'un code Wi-Fi](tool) construit ce code avec la charge utile visible avant l'impression, et n'a jamais accès aux identifiants de votre routeur.",
+      "steps": [
+        {
+          "h": "Passez le type de contenu sur Wi-Fi",
+          "p": "Dans le [générateur de code](tool), changez le type de contenu de Texte ou URL vers Wi-Fi et les champs réseau apparaissent : SSID, mot de passe, chiffrement et un interrupteur réseau masqué. Recopiez les valeurs depuis la page de votre routeur plutôt que de mémoire, parce qu'un nom de réseau qui finit par un espace ou un mot de passe avec un caractère ambigu est précisément ce qu'un code imprimé ne pardonne pas."
+        },
+        {
+          "h": "Faites correspondre le type de sécurité au réseau",
+          "p": "Choisissez WPA ou WPA2 pour un réseau moderne normal, WEP seulement si le routeur y est encore vraiment, et Ouvert quand il n'y a aucun mot de passe. Se tromper est la première raison pour laquelle un code semble fonctionner et le téléphone refuse de rejoindre : le mot de passe est encodé correctement, mais le téléphone le cherche sous le mauvais mode de sécurité."
+        },
+        {
+          "h": "Cochez le réseau masqué seulement si le SSID n'est pas diffusé",
+          "p": "Un réseau qui ne diffuse pas son nom a besoin de l'option réseau masqué pour que le téléphone sache quel SSID chercher. Laissez-la décochée sinon, car déclarer caché un réseau visible ajoute une étape que certains téléphones gèrent mal. Lisez ensuite l'aperçu de la charge utile : il montre l'enregistrement WIFI que le code contient, donc vous confirmez le nom et l'échappement avant d'imprimer."
+        },
+        {
+          "h": "Imprimez, et testez avec un second téléphone",
+          "p": "Téléchargez le SVG pour tout ce que vous agrandirez sur un cadre ou une carte plastifiée, le PNG pour une diapositive ou un mail. Laissez une large zone de calme autour du code quand vous le placez, et scannez-le vous-même avec un téléphone qui n'a jamais rejoint le réseau, parce qu'un identifiant enregistré réussira en silence là où un appareil vierge échoue. Si la même carte porte aussi un lien, imprimez ce code depuis le [générateur de lien](qr-code-generator) pour que les deux partagent une taille de module et une marge."
+        }
+      ],
+      "why": [
+        "Votre mot de passe Wi-Fi est un identifiant qui ouvre un réseau sur lequel sont vos appareils, il ne doit donc pas voyager vers un serveur qui n'en a pas besoin. Fabriquer le code est du formatage de chaîne plus une bibliothèque QR, et les deux se font dans le navigateur : cette page ne téléverse rien, ne stocke rien, et fonctionne hors ligne une fois chargée. Le côté scan est identique, il se passe sur le téléphone de l'invité et non par un service.",
+        "La seconde raison est la maîtrise du résultat imprimé. Un code qui doit survivre à une table de café, à un classeur d'hôtel ou à un mur d'entrepôt demande des choix délibérés de correction d'erreurs, de taille de module et de marge, et doit être vérifié à la distance où les gens se tiendront vraiment. Le faire en local permet de régénérer à n'importe quelle grandeur depuis les mêmes réglages, de garder le SVG dans le dossier avec vos fichiers de marque, et de réimprimer une carte délavée des années plus tard sans se connecter à un compte qui n'existe peut-être plus."
+      ],
+      "faqs": [
+        {
+          "q": "Faut-il une application pour scanner le code ?",
+          "a": "Les iPhone et Android récents ouvrent une proposition de connexion directement depuis l'appareil photo. Les appareils plus anciens ont besoin d'un lecteur de QR ou du scanner des réglages réseau, et certains téléphones très vieux ne lisent pas du tout un code Wi-Fi : c'est pourquoi imprimer le nom du réseau à côté reste utile."
+        },
+        {
+          "q": "Que se passe-t-il avec un mot de passe plein de caractères bizarres ?",
+          "a": "Le format de charge utile échappe les caractères qui autrement termineraient un champ, et l'outil montre l'enregistrement encodé pour que vous voyiez que cela a eu lieu. Si un mot de passe contient des points-virgules, des deux-points, des virgules ou des antislashs, faites un test de scan sur un appareil vierge avant d'imprimer en série."
+        },
+        {
+          "q": "Est-ce raisonnable de laisser ce code sur une table ?",
+          "a": "Vous échangez un mot de passe que vous contrôlez contre un code que n'importe qui à proximité peut scanner : traitez-le comme un identifiant partagé, très bien pour Internet invité, mauvais pour le réseau où sont vos ordinateurs portables et vos appareils photo. Le montage plus sûr est un SSID invité séparé, que le routeur propose presque toujours."
+        },
+        {
+          "q": "Puis-je changer le mot de passe sans réimprimer ?",
+          "a": "Non. Les valeurs sont imprimées dans le motif, donc un mot de passe neuf exige un code neuf. C'est le coût honnête d'un code statique, et la raison de garder les réglages écrits à côté du fichier."
+        },
+        {
+          "q": "Pourquoi le code se scanne mais ne connecte pas ?",
+          "a": "Presque toujours un type de sécurité qui ne correspond pas, un espace de fin dans le SSID, ou l'option réseau masqué non cochée. Revérifiez ces trois champs contre la page du routeur, puis confirmez avec un téléphone qui n'a jamais rejoint le réseau."
+        }
+      ]
+    },
+    "percentage-calculator": {
+      "title": "Pourcentages : part, hausse, baisse et remise inversée",
+      "desc": "Quatre questions de pourcentage courantes sur une page : X % de Y, quelle part un nombre représente, la variation entre deux valeurs et l'inverse d'une remise.",
+      "h1": "Calculer une variation en pourcentage, une part et un prix d'avant",
+      "lede": "La plupart des disputes sur un pourcentage dans la vraie vie tournent autour de quatre questions, et les gens attrapent la mauvaise. 18 % de 240 est-il le nombre qu'il me faut, ou la question est-elle quel pourcentage 18 représente-t-il sur 240 ? L'[outil de pourcentage](tool) réunit les quatre formes sur une page, recalcule pendant la frappe, et affiche la hausse ou la baisse avec son sens, pour qu'une chute ne puisse pas se lire comme un gain.",
+      "steps": [
+        {
+          "h": "Commencez par la question de la part",
+          "p": "« Quel est X % de Y ? » répond à la question de la tranche à prendre : un pourboire, un acompte, une ligne de taxe, un coupon. Saisissez le pourcentage et le montant dans le [calculateur](tool), et le résultat montre le nombre et la multiplication dont il vient, exactement ce que l'on vérifie quand un reçu ne tombe pas d'accord avec vous."
+        },
+        {
+          "h": "Retournez-la pour la question de proportion",
+          "p": "« X représente quel pourcentage de Y ? » répond à la taille d'un nombre à l'intérieur d'un autre : quelle part du budget est partie en livraison, quelle part de la liste a converti, où en est un projet. Les deux zones sont une valeur et un total, et la réponse est un pourcentage plutôt qu'un montant : c'est la forme à prendre quand la question porte sur une taille relative et non sur une tranche."
+        },
+        {
+          "h": "Mesurez la variation entre deux valeurs",
+          "p": "Le panneau hausse ou baisse reçoit un De et un À et rend la variation signée, donc une chute revient négative et une montée positive, avec la différence absolue entre les deux nombres. Cette seconde ligne est la raison d'utiliser le panneau plutôt que le calcul mental : elle sépare l'écart en points de l'écart en pourcentage, exactement l'endroit où un changement de 2 % à 3 % devient un changement de 50 %."
+        },
+        {
+          "h": "Inversez le pourcentage pour défaire une remise",
+          "p": "Si un prix inclut déjà une variation et qu'il vous faut le chiffre d'avant, saisissez la valeur après et le pourcentage, avec un nombre négatif pour une baisse. Le panneau rend l'original et indique quelle variation le ramènerait, la question qu'une étiquette « moins 20 % puis plus 20 % » est faite pour brouiller. Pour comparer des prix dans plusieurs devises, [l'outil de remise](discount-calculator) et [la conversion de devises](currency-converter) couvrent le reste."
+        }
+      ],
+      "why": [
+        "Les erreurs de pourcentage sont rares dans l'arithmétique et fréquentes dans la mise en équation, parce que le difficile est de savoir laquelle des quatre relations une phrase décrit. Une page qui montre les quatre côte à côte et met chaque résultat à jour pendant la frappe permet de tester votre lecture de l'énoncé : mettez les nombres dans la forme qui correspond à la phrase, puis regardez les autres et voyez laquelle devient dénuée de sens. Ce contrôle coûte quelques secondes et attrape le numérateur inversé plus sûrement que relire l'énoncé.",
+        "Le faire dans le navigateur plutôt que dans une barre de recherche garde aussi les entrées privées. Une question de pourcentage porte souvent sur de l'argent pas encore publié : une marge, un salaire, un devis, un taux de conversion sur un compte client. Ici aucune requête ne journalise les nombres, aucun historique n'est gardé, et la page fonctionne sans connexion, ce qui compte sur une surface de vente ou à un marché où l'alternative est de le faire sur un téléphone avec une seule barre de réseau."
+      ],
+      "faqs": [
+        {
+          "q": "Pourquoi une montée de 2 % à 3 % est-elle un changement de 50 % ?",
+          "a": "Parce que le premier est un écart en points de pourcentage et le second une variation relative par rapport à la valeur de départ. Le panneau de hausse rend les deux, la façon la plus claire de ne pas les confondre dans une phrase que vous allez écrire à quelqu'un d'autre."
+        },
+        {
+          "q": "Une remise de 20 % puis une hausse de 20 % reviennent-elles au même ?",
+          "a": "Non. Une baisse de 20 % amène un prix à 80, et 20 % de 80 ne fait que 16 : le prix finit sous son point de départ. Le panneau inverse répond à la vraie question, à savoir quel gain en pourcentage est nécessaire pour revenir à l'original."
+        },
+        {
+          "q": "Arrondit-il les résultats ?",
+          "a": "Les chiffres affichés sont arrondis pour la lecture, tandis que la multiplication de fond reste exacte, donc enchaîner les panneaux n'accumule pas d'erreur d'arrondi. Citez le nombre de décimales que votre contexte demande au lieu de recopier l'affichage tel quel."
+        },
+        {
+          "q": "Puis-je m'en servir pour des écarts en points de pourcentage ?",
+          "a": "Oui, en lisant la ligne de différence absolue à côté du pourcentage signé. C'est cette paire qu'une comparaison de taux de conversion ou de notes cherche d'habitude : un nombre pour dire de combien plus grand, un autre pour dire combien de pourcents plus grand."
+        },
+        {
+          "q": "Et si j'ai trois valeurs à comparer ?",
+          "a": "Comparez-les deux par deux, dans un ordre constant, et gardez la même valeur de base dans chaque couple. Un pourcentage sans base énoncée n'est pas une comparaison, ce qui explique presque toute la confusion des tableaux de pourcentages à trois colonnes."
+        }
+      ]
+    },
+    "password-generator-16": {
+      "title": "Mots de passe forts et aléatoires, seize caractères ou plus",
+      "desc": "Fabriquez des mots de passe avec vos jeux de caractères, avec entropie et estimation de cassage, et sans symboles si un formulaire les refuse. Hasard du navigateur.",
+      "h1": "Créer un mot de passe aléatoire solide, avec ou sans symboles",
+      "lede": "Un mot de passe qui satisfait un site n'est pas un mot de passe qui survit à une fuite. La longueur et la variété des caractères décident de la seconde, la première dépend de savoir si le formulaire accepte une apostrophe. Le [créateur de mots de passe](tool) vous laisse régler les deux : quels jeux de caractères entrent dans le réservoir, combien de temps fait le résultat, et combien vous en voulez pour choisir, avec l'arithmétique affichée.",
+      "steps": [
+        {
+          "h": "Réglez la longueur, puis oubliez les valeurs par défaut",
+          "p": "Le champ de longueur du [générateur](tool) part de 16 et accepte tout ce qui va de 4 à 128. Seize caractères pris dans un réservoir complet forment un mot de passe fort pour un compte ordinaire ; la raison de monter n'est pas la mode mais la réutilisation, car un mot de passe long et unique par compte est ce qui survit à la fuite d'un site. Pour un compte qui porte de l'argent ou votre identité, allez plus loin, et rangez la valeur dans un gestionnaire plutôt que dans un fichier texte."
+        },
+        {
+          "h": "Choisissez les jeux de caractères exprès",
+          "p": "Majuscules, minuscules et chiffres sont activés par défaut, et l'interrupteur des symboles est là pour être désactivé, ce qui répond aux formulaires qui refusent la ponctuation. Retirer les symboles coûte très peu à seize caractères mais énormément à huit : si un système n'en veut pas, ajoutez de la longueur. La taille du réservoir est affichée pour que vous voyiez ce que vos choix ont réellement acheté."
+        },
+        {
+          "h": "Lisez l'entropie et la ligne de temps de cassage",
+          "p": "Le panneau de résultat donne la longueur, la taille du réservoir, l'entropie en bits et un qualificatif de force, avec une estimation du temps de résistance face à un adversaire qui tenterait mille milliards d'hypothèses par seconde. L'entropie est le nombre à comprendre : c'est ce que les jeux de caractères et la longueur produisent ensemble, et elle explique pourquoi quatre mots au hasard battent un mot de passe court saturé de symboles."
+        },
+        {
+          "h": "Évitez les caractères ambigus, générez-en plusieurs, copiez-en un",
+          "p": "L'option des caractères confus retire les paires qui se ressemblent dans un mot de passe imprimé ou lu à voix haute, ce qu'on veut pour un appareil partagé ou une clé Wi-Fi ; elle coûte de l'entropie dont vous n'avez probablement pas besoin à seize caractères. Demandez-en plusieurs d'un coup, regardez la liste, copiez celui qui vous va ; régénérer remplace tout l'ensemble. Si la valeur doit rejoindre un appareil d'invité, [un code QR de Wi-Fi](qr-code-generator) évite la lecture à voix haute. Les valeurs viennent du générateur cryptographique du navigateur, pas d'un chronomètre."
+        }
+      ],
+      "why": [
+        "Un générateur qui tourne sur un serveur distant doit voir votre mot de passe pour vous le donner, et un mot de passe qu'il a vu est un secret dans les journaux de quelqu'un d'autre. Construire la chaîne dans votre onglet veut dire que la valeur n'existe que sur votre appareil : rien n'est transmis, rien n'est stocké, et la page fonctionne connexion coupée. L'aléa vient de la source cryptographique du navigateur, non d'une graine prévisible, la propriété qui rend le résultat digne de confiance.",
+        "La seconde raison de le faire ici est que vous voyez les échanges au lieu de recevoir une coche verte. Réservoir, entropie et estimation de temps sont affichés ensemble, donc vous regardez ce qui se passe quand vous retirez les symboles, activez l'option sans caractères ambigus ou ajoutez quatre caractères. Comprendre que la longueur fait l'essentiel du travail change la façon dont vous réglez les comptes qui comptent, et vous protège de la règle que beaucoup de sites imposent : huit caractères, un symbole, un chiffre, une force qui n'en a que l'air."
+      ],
+      "faqs": [
+        {
+          "q": "Seize caractères suffisent-ils vraiment ?",
+          "a": "Pour un compte en ligne avec limitation de débit, un mot de passe aléatoire de seize caractères est très au-delà de ce qu'un attaquant peut essayer. Ce qui compte est le cassage hors ligne d'une empreinte volée, d'où la ligne d'estimation affichée : prenez une longueur que vous acceptez de défendre pour la valeur du compte."
+        },
+        {
+          "q": "Et si un site refuse les symboles ?",
+          "a": "Désactivez les symboles et ajoutez deux ou trois caractères. La longueur rapporte plus que la présence de ponctuation, donc un mot de passe de vingt caractères pris dans les lettres et les chiffres est plus fort qu'un de douze avec deux symboles dedans."
+        },
+        {
+          "q": "Retient-il ce que j'ai généré ?",
+          "a": "Non. La liste est dessinée dans la page et disparaît à la fermeture de l'onglet, le comportement qu'on attend d'un outil de mot de passe. Copiez la valeur choisie directement dans votre gestionnaire, pas dans une note ni dans un mail que vous vous envoyez."
+        },
+        {
+          "q": "Puis-je l'utiliser pour une clé Wi-Fi ou un code PIN ?",
+          "a": "Pour une clé Wi-Fi, oui, et l'option sans caractères ambigus mérite d'être activée parce que la valeur est lue à voix haute puis tapée. Pour un code PIN à quatre chiffres, non : l'espace est assez petit pour que la longueur soit tout le problème, et une porte à PIN se protège par un verrouillage plutôt que par la combinatoire."
+        },
+        {
+          "q": "Pourquoi ne pas réutiliser un seul bon mot de passe ?",
+          "a": "Parce que le mot de passe fort cesse de l'être à l'instant où il apparaît dans deux lots de fuite, et vous l'apprenez après coup. L'unicité par compte est la protection qui tient vraiment, et c'est le sens de générer une liste de vingt valeurs et de les recoller dans un gestionnaire."
+        }
+      ]
     }
   }
 }

@@ -78,10 +78,10 @@ posted anywhere except to `/_sources/` in your own browser.
 
 Long-form "how to do X with Y" pages that point at a tool. They are the only part of the site that
 arrives over time instead of all at once, and the schedule is data, not a cron memory: 13 pages live
-across 9 routes × 4 built locales (`en de es fr`), 27 waiting for their slot.
+across 9 routes × 4 built locales (`en de es fr`), 71 waiting for their slot.
 
 ```
-src/data/guides/_map.json        audited workbook route -> tool id, status per route (25 routes)
+src/data/guides/_map.json        audited workbook route -> tool id, status per route (37 routes)
 src/data/guides/<locale>.json    the copy: title, intro, steps, faqs, notes (4 locales)
 src/data/guides.json             the registry build.mjs turns into pages  ← status "live" rows only
 data/guides-manifest.json        the ledger: one <route>|<lang> row, dedup truth + publishedAt/updatedAt
@@ -99,7 +99,7 @@ scripts/check-guides-delivery.mjs the gate: dead links, dup title/h1, JSON-LD, s
 | once a day | `npm run guides:daily-refill` | claims the next 10 Pending keywords (P0 → P1 → P2) and books their slots 20–60 min apart; skips when the queue already holds ≥ 10 waiting pages or when today's batch is claimed |
 | every 15–20 min | `npm run guides:release` | releases one page whose `publishAt` has passed; if none is due it prints a line and exits |
 | after either | `npm run guides:verify` | rebuilds and runs the delivery gate |
-| before a push | `npm run guides:selftest` | the four selftest bundles (6 + 12 + 5 + 20 sabotage cases) |
+| before a push | `npm run guides:selftest` | the four selftest bundles (7 + 12 + 5 + 20 sabotage cases) |
 
 The refill is a normal scan with two extra rules, so reading it takes one command: `--threshold 10`
 is the queue buffer (raise it to keep more pages staged, `--always` ignores it), `--count 10` is the
@@ -137,13 +137,18 @@ token comes from `GUIDES_PUSH_TOKEN` for that one invocation, is masked in every
 written to `.git/config` or committed. The repo has no `origin` by design — pushing is always an
 explicit, single-use URL.
 
-### Two guards worth knowing
+### Three guards worth knowing
 
 **A row is claimed per locale, and an untranslated placeholder is refused.** If the French doc is
 byte-identical to the English one it is not queued and not labelled "missing": it is reported as an
 untranslated placeholder, because publishing English under `hreflang="fr"` and a `/fr/` URL is worse
 than not shipping it. A route whose weak locale is `en` cannot ship its translations either — the
 default-locale row goes live first, since `x-default` points at `/en/`.
+
+**A translation keeps the English link structure.** `[label](tool)` and `[label](guide:<route>)` are
+resolved into locale-prefixed URLs by `src/templates.mjs`, so the set of targets — not the anchor text —
+is the site graph. A German doc that drops a cross-link or invents one is refused for that locale while
+en/es/fr still ship, and the reason (with both marker sets) lands in the route's `partial` entry.
 
 **Published timestamps are write-once.** `publishedAt` never moves; `updatedAt` moves only where the
 copy hash actually changed (`guides-queue --touch`). Rebooking the queue touches waiting slots only,
@@ -158,12 +163,13 @@ snapshot is); the second is the authoring to-do list; the third is today's marke
 the machine path it sits on have no business in a public repo, so no path to it is ever stored — each
 run resolves it from `--xlsx`, `$GUIDES_XLSX`, then the repo and the home-directory candidates.
 
-`data/guides-review.json` is the output that matters when the pool has nothing claimable — which is
-the normal state between authoring passes. Right now it says: 11 routes need copy written into
-`src/data/guides/<locale>.json` under `docs["<slug>"]` (the exact file and key per missing locale),
-74 `Tool_Slug` values still need auditing into `_map.json`, and 4 routes stay off the site (3 with no
-matching tool, 1 whose browser behaviour is unverified). Refill prints the same list rather than
-reporting "0 claimed" and nothing else.
+`data/guides-review.json` is the output that matters on any day the refill has nothing to claim —
+which is the normal state while the buffer is full or the pool is thin. Right now it says: 12 routes
+are mapped in `_map.json` but still need copy written into `src/data/guides/<locale>.json` under
+`docs["<slug>"]` (the exact file and key per missing locale), 62 `Tool_Slug` values still need
+auditing into `_map.json`, and 4 routes stay off the site (3 with no matching tool, 1 whose browser
+behaviour is unverified). Refill prints the same list rather than reporting "0 claimed" and nothing
+else.
 
 ## Before you go live
 
@@ -192,7 +198,7 @@ translated (chrome, tool copy, widget labels and SEO). The full `npm run check` 
 translation parity, the SEO gates (`check:tkd`, `check:toolseo`, `check:seotags`, `check:serp`),
 fixtures, and the headless smoke + per-locale mounts — exits 0.
 
-The guides pipeline is live on the site and drips on its own: 13 pages released, 27 booked, one
+The guides pipeline is live on the site and drips on its own: 13 pages released, 71 booked, one
 claimable batch a day (`npm run guides:daily-refill`) and one release per 20 minutes
 (`npm run guides:release`).
 
@@ -204,8 +210,8 @@ Still open, deliberately:
   (`https://clearlighttools.com`), but a push is always an explicit one-time
   `https://<token>@github.com/…` URL, so the credential never reaches `.git/config` or a commit.
 - **Guides authoring backlog** — the pool only yields what has copy. `data/guides-review.json`
-  currently names 11 routes needing locale copy and 74 `Tool_Slug` values to audit into `_map.json`;
-  the daily refill runs clean either way and prints that list instead of "0 claimed".
+  currently names 12 mapped routes needing locale copy and 62 `Tool_Slug` values to audit into
+  `_map.json`; the daily refill runs clean either way and prints that list instead of "0 claimed".
 - **compress-video** is implemented but untested: there is no video fixture.
 - **html-to-pdf** works, but its final step is the browser print dialog, which no script can
   press. The automated sweep checks the preview render only.

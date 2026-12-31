@@ -37,12 +37,14 @@
 //     today's batch has not been claimed already (data/guides-refill.json); a pass that claimed nothing does
 //     not consume the day, so a human filling copy at noon is picked up by the next run;
 //   * it orders the pool P0 -> P1 -> P2 instead of filtering to one priority, and queues per locale: a route
-//     whose French copy is thin still ships en/de/es and lands in the partial list;
+//     whose French copy is thin (or absent) still ships en/de/es and lands in the partial list with the exact
+//     doc keys the missing locales need — it is never queued with English text standing in for a translation,
+//     and never counted as needing copy, because that would give one route two next actions;
 //   * it writes data/guides-review.json (gitignored, local): per route, either "claimed + slots", or the
 //     exact file and doc key the authoring pass must fill, or the Tool_Slug to audit into _map.json.
 //
 //   node scripts/build-guides.mjs --export-roadmap          snapshot Keywords_Master to data/guides-roadmap.json
-//   node scripts/build-guides.mjs --selftest                refill gate / placeholder guard / export / argv tests
+//   node scripts/build-guides.mjs --selftest                refill guards; prints the case list it covers
 //
 // The workbook itself is deliberately NOT in the repo: it is the owner's keyword roadmap (and a public
 // repo is a bad place for it, or for the machine path it lives on). It is found per run as: --xlsx <path>
@@ -60,13 +62,16 @@ import { ROOT } from './lib-node.mjs';
 import { readWorkbook, toObjects } from './lib-xlsx.mjs';
 
 const argv = process.argv.slice(2);
-// "--count 10" and "--count=10" both read. The "=" form is a correctness fix, not sugar: with positional-only
-// parsing, "--xlsx=C:\pool\file.xlsx" matched no option and was not rejected either, so an explicit pool path
-// was silently ignored and the run claimed from whichever workbook it happened to auto-find.
+// "--count 10" and "--count=10" both read, and the last one wins. The "=" form is a correctness fix, not
+// sugar: with positional-only parsing, "--xlsx=<path>" matched no option and was not rejected either, so an
+// explicit pool path was silently ignored and the run claimed from whichever workbook it happened to find.
+// Last-occurrence-wins is the other half: `npm run guides:daily-refill -- --count 3` appends after the
+// --count 10 baked into the script, and an override typed at the prompt has to beat the baked default.
 export function argOpt(list, n, d = null) {
-  const i = list.indexOf('--' + n);
+  const i = list.lastIndexOf('--' + n);
+  const j = list.findLastIndex(a => a.startsWith(`--${n}=`));
+  if (j > i) return list[j].slice(n.length + 3) || d;
   if (i >= 0) { const v = list[i + 1]; if (v && !v.startsWith('--')) return v; }
-  const j = list.findIndex(a => a.startsWith(`--${n}=`));
   return j >= 0 ? (list[j].slice(n.length + 3) || d) : d;
 }
 const opt = (n, d = null) => argOpt(argv, n, d);
@@ -198,21 +203,51 @@ export function judgeUntranslated({ lang, defaultLocale, sum, refSum }) {
   if (lang === defaultLocale || !refSum) return null;
   return sum === refSum ? `copy is byte-identical to ${defaultLocale} — an untranslated placeholder, not a translation` : null;
 }
+// The marker set IS the link structure: src/templates.mjs turns [label](tool) and [label](guide:<route>)
+// into locale-prefixed URLs, so a translation that adds, drops or retargets a marker gives that language a
+// different site graph from the rest — and a link to a route that may not be live in that locale. Anchor
+// text is free to differ; the targets are not. Same rule the locale _note files promise.
+export function judgeMarkers({ lang, defaultLocale, marks, refMarks }) {
+  if (lang === defaultLocale || !refMarks) return null;
+  const got = [...marks].sort().join(' '), want = [...refMarks].sort().join(' ');
+  return got === want ? null : `link markers differ from ${defaultLocale} — expected ${want.split(' ').join(', ')}, found ${got.split(' ').join(', ') || 'none'}`;
+}
 // The authoring to-do list, one entry per route, from the buckets the scan already built. Kept separate from
 // the claim path so --dry-run and a pass that claims nothing still produce it.
 export function reviewOf({ day = today, source = null, locales = [], ready = [], copyPending = [], noCopyLocale = [],
   unmapped = [], blocked = [], browserUncertain = [], staleTool = [], rejected = [], partial = [], claimed = [] } = {}) {
-  const needsCopy = [
-    ...copyPending.map(x => ({ slug: x.slug, tool: x.tool, have: [], missing: [...locales] })),
-    ...noCopyLocale.map(x => ({ slug: x.slug, tool: x.tool, have: [...x.have], missing: [...x.missing] }))
-  ].map(x => ({ ...x, docs: x.missing.map(l => `src/data/guides/${l}.json -> docs["${x.slug}"]`) }));
+  const docPointer = (slug, l) => `src/data/guides/${l}.json -> docs["${slug}"]`;
+  const claimedLocales = new Map(claimed.map(x => [x.slug, x.locales || []]));
+  const needsCopy = [], shippedPartial = [];
+  for (const x of [...copyPending.map(y => ({ slug: y.slug, tool: y.tool, have: [], missing: [...locales] })),
+    ...noCopyLocale.map(y => ({ slug: y.slug, tool: y.tool, have: [...y.have], missing: [...y.missing] }))]) {
+    if (!claimedLocales.has(x.slug)) { needsCopy.push({ ...x, docs: x.missing.map(l => docPointer(x.slug, l)) }); continue; }
+    // The route goes out this run in the languages that have copy, so it does not "need copy" as a whole — it
+    // owes the rest. Reporting it as needsCopy too would put one route in two buckets, and the whole refill
+    // would abort on the first en-only batch instead of shipping the page that is ready.
+    shippedPartial.push({
+      slug: x.slug, tool: x.tool, queued: claimedLocales.get(x.slug),
+      reasons: x.missing.map(l => `${l}: no copy in src/data/guides/${l}.json`),
+      docs: x.missing.map(l => docPointer(x.slug, l))
+    });
+  }
+  // one line per route even when a locale was both missing and rejected by its own check
+  const bySlug = new Map();
+  for (const p of [...partial, ...shippedPartial]) {
+    const cur = bySlug.get(p.slug);
+    if (!cur) { bySlug.set(p.slug, { ...p, queued: [...p.queued], reasons: [...p.reasons], docs: [...(p.docs || [])] }); continue; }
+    cur.queued = [...new Set([...cur.queued, ...p.queued])];
+    cur.reasons = [...new Set([...cur.reasons, ...p.reasons])];
+    cur.docs = [...new Set([...(cur.docs || []), ...(p.docs || [])])];
+  }
+  const merged = [...bySlug.values()];
   const notBuildable = [
     ...blocked.map(x => ({ slug: x.slug, status: 'blocked', why: x.why })),
     ...browserUncertain.map(x => ({ slug: x.slug, status: 'browser-uncertain', why: x.why })),
     ...staleTool.map(x => ({ slug: x.slug, status: 'stale-tool', why: x.why }))
   ];
-  // A route owes exactly one next action, except one that ships in some languages and still owes others: that
-  // one is legitimately claimed AND partial, so `partial` stays outside the uniqueness net on purpose.
+  // A route owes exactly one next action. `partial` stays outside the net on purpose: a route that ships in
+  // some languages and owes others is legitimately claimed AND still on the authoring list.
   const seen = new Set();
   for (const b of [needsCopy, unmapped, notBuildable, rejected, claimed]) for (const x of b) {
     if (seen.has(x.slug)) qfail(`review: ${x.slug} landed in two buckets — one route must have exactly one next action`);
@@ -220,10 +255,10 @@ export function reviewOf({ day = today, source = null, locales = [], ready = [],
   }
   return {
     day, source, locales, claimed, needsCopy, needsAudit: unmapped.map(x => ({ slug: x.slug, toolSlug: x.toolSlug })),
-    refused: rejected, partial, notBuildable,
+    refused: rejected, partial: merged, notBuildable,
     counts: {
       claimed: claimed.length, needsCopy: needsCopy.length, needsAudit: unmapped.length, refused: rejected.length,
-      partial: partial.length, notBuildable: notBuildable.length, readyUnclaimed: ready.length
+      partial: merged.length, notBuildable: notBuildable.length, readyUnclaimed: ready.length
     }
   };
 }
@@ -392,7 +427,8 @@ export function enqueueItems(q, entries, { now = Date.now(), anchorFirst = false
 // guard that stops working is a failing selftest rather than a queue that silently stops refilling.
 function selftestRefill() {
   let pass = 0; const fails = [];
-  const t = (name, fn) => { try { fn(); pass++; } catch (e) { fails.push(`${name}: ${e.message}`); } };
+  const titles = [];
+  const t = (name, fn) => { titles.push(name); try { fn(); pass++; } catch (e) { fails.push(`${name}: ${e.message}`); } };
   const need = (c, m) => { if (!c) throw new Error(m); };
   const claimedMark = { day: '2026-12-30', at: '2026-12-30T07:00:00Z', claimed: ['a|en', 'a|de'] };
   const skippedMark = { day: '2026-12-30', at: '2026-12-30T07:00:00Z', claimed: [] };
@@ -421,7 +457,19 @@ function selftestRefill() {
     need(judgeUntranslated({ lang: 'en', defaultLocale: 'en', sum: 'aa', refSum: 'aa' }) === null, 'the default locale was accused of being English');
     need(judgeUntranslated({ lang: 'de', defaultLocale: 'en', sum: 'aa', refSum: null }) === null, 'a route with no en copy was refused on a comparison it cannot make');
   });
-  t('the review list gives every deferred route exactly one next action', () => {
+  t('a translation keeps the link structure of the default locale', () => {
+    const mk = body => docMarkers({ lede: body, steps: [], why: [], faqs: [] });
+    need(judgeMarkers({ lang: 'en', defaultLocale: 'en', marks: mk('a [x](tool)'), refMarks: mk('a [x](tool)') }) === null, 'the default locale was compared with itself');
+    need(judgeMarkers({ lang: 'de', defaultLocale: 'en', marks: mk('[a](tool)'), refMarks: null }) === null, 'a route with no en copy was refused on a comparison it cannot make');
+    need(judgeMarkers({ lang: 'de', defaultLocale: 'en', marks: mk('[e](tool) [w](word-counter)'), refMarks: mk('[w](word-counter) [e](tool)') }) === null, 'the same markers in another sentence order were refused');
+    const drift = judgeMarkers({ lang: 'de', defaultLocale: 'en', marks: mk('[e](tool)'), refMarks: mk('[e](tool) [c](compress-image)') });
+    need(drift && /differ from en/.test(drift), `a dropped cross-link passed: ${drift}`);
+    need(drift.includes('expected compress-image, tool') && drift.includes('found tool'), `the message did not show both marker sets: ${drift}`);
+    const invented = judgeMarkers({ lang: 'fr', defaultLocale: 'en', marks: mk('[e](tool) [x](not-a-live-route)'), refMarks: mk('[e](tool)') });
+    need(invented && /not-a-live-route/.test(invented), 'a link the English doc does not have was accepted');
+    need(docBody({ lede: 'a', steps: [{ h: 'heading (tool)', p: 'body [x](tool)' }], why: ['w'], faqs: [{ q: 'q', a: 'a [y](other)' }] }) === 'a body [x](tool) w a [y](other)', 'docBody leaked a step heading into the marker scan');
+  });
+  t('the review list gives every deferred route exactly one next action, and demotes a partly shipped one to partial', () => {
     const r = reviewOf({
       day: '2026-12-30', source: { kind: 'export', path: 'data/guides-roadmap.json', day: '2026-12-20' }, locales: ['en', 'de', 'es', 'fr'],
       copyPending: [{ slug: 'no-copy', tool: 'word-counter' }],
@@ -432,6 +480,13 @@ function selftestRefill() {
       partial: [{ slug: 'fresh', locales: ['fr'], reasons: ['fr: only 2 FAQs (need >=3)'], queued: ['en', 'de', 'es'] }],
       claimed: [{ slug: 'fresh', locales: ['en', 'de', 'es'] }]
     });
+    const r2 = reviewOf({
+      day: '2026-12-30', locales: ['en', 'de', 'es', 'fr'],
+      noCopyLocale: [{ slug: 'en-only', tool: 'json-formatter', have: ['en'], missing: ['de', 'es', 'fr'] },
+        { slug: 'fresh', tool: 'case-converter', have: ['en', 'de', 'es'], missing: ['fr'] }],
+      claimed: [{ slug: 'en-only', locales: ['en'] }, { slug: 'fresh', locales: ['en', 'de', 'es'] }],
+      partial: [{ slug: 'fresh', locales: ['fr'], reasons: ['fr: only 2 FAQs (need >=3)'], queued: ['en', 'de', 'es'] }]
+    });
     need(r.counts.needsCopy === 2, `needsCopy came out ${r.counts.needsCopy}`);
     need(r.needsCopy[0].missing.join(',') === 'en,de,es,fr', 'a route with no copy at all must list every locale');
     need(r.needsCopy[1].docs.join(' ') === 'src/data/guides/es.json -> docs["partial"] src/data/guides/fr.json -> docs["partial"]', `doc pointers are wrong: ${JSON.stringify(r.needsCopy[1].docs)}`);
@@ -439,9 +494,23 @@ function selftestRefill() {
     need(r.notBuildable[0].why === 'no such tool', 'a blocked route lost the reason it is blocked');
     need(r.counts.claimed === 1 && r.counts.refused === 1, `claimed/refused counts ${r.counts.claimed}/${r.counts.refused}`);
     need(r.counts.partial === 1, 'a route that shipped three languages and owes one lost its partial entry');
+    // an en-only route ships, so it must move to partial with the locales it still owes — not stay in needsCopy,
+    // which would put one route in two buckets and abort the whole refill on the first partial batch
+    need(!r2.needsCopy.some(x => x.slug === 'en-only'), 'a claimed route stayed on the needsCopy list');
+    const eo = r2.partial.find(x => x.slug === 'en-only');
+    need(eo && eo.queued.join(',') === 'en', 'the en-only route lost its partial entry');
+    need(eo && eo.reasons.map(s => s.split(':')[0]).join(',') === 'de,es,fr', `the partial lost the owed locales: ${JSON.stringify(eo && eo.reasons)}`);
+    need(eo && eo.docs.join(' ') === 'src/data/guides/de.json -> docs["en-only"] src/data/guides/es.json -> docs["en-only"] src/data/guides/fr.json -> docs["en-only"]', `partial doc pointers are wrong: ${JSON.stringify(eo && eo.docs)}`);
+    const fr = r2.partial.find(x => x.slug === 'fresh');
+    need(r2.partial.length === 2 && fr && fr.reasons.length === 2 && fr.queued.join(',') === 'en,de,es',
+      `a route both rejected and missing a locale split into two lines: ${JSON.stringify(fr)}`);
+    need(r2.counts.needsCopy === 0 && r2.counts.partial === 2, `counts after the demotion: needsCopy ${r2.counts.needsCopy}, partial ${r2.counts.partial}`);
     let threw = false;
     try { reviewOf({ copyPending: [{ slug: 'x', tool: 't' }], noCopyLocale: [{ slug: 'x', tool: 't', have: ['en'], missing: ['de'] }] }); } catch (e) { threw = /two buckets/.test(e.message); }
     need(threw, 'a route listed in two buckets passed the review builder');
+    threw = false;
+    try { reviewOf({ claimed: [{ slug: 'x', locales: ['en'] }], rejected: [{ slug: 'x', reasons: ['en: thin'] }] }); } catch (e) { threw = /two buckets/.test(e.message); }
+    need(threw, 'a route both claimed and refused passed the review builder');
   });
   t('the pool export round-trips and refuses a truncated sheet', () => {
     const p = join(tmpdir(), `guides-roadmap-selftest-${process.pid}.json`);
@@ -472,11 +541,17 @@ function selftestRefill() {
     need(argOpt(['--xlsx', '--dry-run'], 'xlsx') === null, 'the following flag was eaten as the path');
     need(argOpt(['--xlsx='], 'xlsx') === null, 'an empty value read as a path');
     need(argOpt(['--count', '3'], 'limit', '9') === '9', 'an absent key no longer fell back to its default');
+    need(argOpt(['--count', '10', '--count', '3'], 'count') === '3', 'the first --count won, so an override at the prompt was ignored');
+    need(argOpt(['--count', '10', '--count=1'], 'count') === '1', 'the "=" form did not override an earlier positional value');
+    need(argOpt(['--count=10', '--count', '1'], 'count') === '1', 'the positional form did not override an earlier "=" value');
+    need(argOpt(['--count=10', '--count'], 'count') === '10', 'a trailing flag with no value destroyed the earlier setting');
   });
 
   const bad = fails.length;
   for (const f of fails) console.log('  FAIL ' + f);
-  console.log(`\n  refill selftest ${bad ? 'FAIL' : 'ok'} — ${pass}/${pass + bad} case(s): one batch per day, queue buffer, untranslated-placeholder guard, review buckets, pool export, argument forms\n`);
+  console.log(`\n  refill selftest ${bad ? 'FAIL' : 'ok'} — ${pass}/${pass + bad} case(s):`);
+  for (const s of titles) console.log('    · ' + s);
+  console.log('');
   return bad === 0;
 }
 
@@ -579,6 +654,11 @@ const fp = s => createHash('sha256').update(s).digest('hex').slice(0, 12);
 export const docFingerprint = doc => fp(JSON.stringify([doc.title, doc.desc, doc.h1, doc.lede,
   doc.steps.map(s => [s.h, s.p]), doc.why, doc.faqs.map(f => [f.q, f.a])]));
 const cps = s => [...String(s ?? '')].length;
+// The body is what link markers are read from: lede, step prose, the two "why" paragraphs and the FAQ
+// answers. Headings and the meta fields never carry a marker, so including them would let a stray bracket
+// in a title change the verdict.
+export const docBody = doc => [doc.lede, ...(doc.steps || []).map(s => s.p), ...(doc.why || []), ...(doc.faqs || []).map(f => f.a)].join(' ');
+export const docMarkers = doc => [...docBody(doc).matchAll(/\]\(([^)]+)\)/g)].map(m => m[1]).sort();
 
 // --------------------------------------------------------------------------- copy validation
 // Runs on the routes this batch claims. A guide that fails here is dropped from the batch with a
@@ -596,7 +676,7 @@ function validateDoc({ route, locale, doc, toolId, map, builtRoutes }) {
   need((doc.faqs || []).length >= 3, `only ${doc.faqs?.length || 0} FAQs (need >=3)`);
   need((doc.faqs || []).every(f => cps(f.q) && cps(f.a) && Object.keys(f).every(k => k === 'q' || k === 'a')), 'a FAQ is incomplete');
 
-  const body = [doc.lede, ...(doc.steps || []).map(s => s.p), ...(doc.why || []), ...(doc.faqs || []).map(f => f.a)].join(' ');
+  const body = docBody(doc);
   const marks = [...body.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
   const toolMarks = marks.filter(m => m[2] === 'tool');
   need(marks.length >= 3, `only ${marks.length} internal anchor(s) in the body (need >=3)`);
@@ -775,9 +855,11 @@ function main() {
     // compare every non-default locale against the default one: identical fingerprints mean nobody translated it
     const refDoc = copy[DEFAULT_LOCALE]?.docs?.[x.slug];
     const refSum = refDoc ? docFingerprint(refDoc) : null;
+    const refMarks = refDoc ? docMarkers(refDoc) : null;
     for (const l of fresh) {
       const doc = copy[l].docs[x.slug];
-      const why = judgeUntranslated({ lang: l, defaultLocale: DEFAULT_LOCALE, sum: docFingerprint(doc), refSum });
+      const why = judgeUntranslated({ lang: l, defaultLocale: DEFAULT_LOCALE, sum: docFingerprint(doc), refSum })
+        || judgeMarkers({ lang: l, defaultLocale: DEFAULT_LOCALE, marks: docMarkers(doc), refMarks });
       const bad = why ? [why] : validateDoc({ route: x.slug, locale: l, doc, toolId: x.tool, map, builtRoutes: buildable });
       if (bad.length) reasons.push(...bad.map(b => `${l}: ${b}`)); else okLocales.push(l);
     }
@@ -819,7 +901,7 @@ function main() {
     console.log(`    needs audit   ${r.counts.needsAudit} Pending row(s) whose Tool_Slug was never audited into _map.json`);
     for (const x of r.needsAudit.slice(0, 8)) console.log(`      ${pad2(x.slug)} Tool_Slug ${x.toolSlug} -> add ready / blocked / browser-uncertain to src/data/guides/_map.json`);
     if (r.counts.refused) console.log(`    refused       ${r.counts.refused} route(s) failed their own copy check (REJECT lines above) — not queued`);
-    for (const x of r.partial) console.log(`    partial       ${x.slug}: queued ${x.queued.join(',')} · deferred ${[...new Set(x.reasons.map(s => s.split(':')[0]))].join(',')} (see reasons)`);
+    for (const x of r.partial) console.log(`    partial       ${x.slug}: queued ${x.queued.join(',')} · deferred ${[...new Set(x.reasons.map(s => s.split(':')[0]))].join(',')}${x.docs && x.docs.length ? ` -> ${x.docs.join(', ')}` : ' (see reasons)'}`);
     console.log(`    not buildable ${r.counts.notBuildable} route(s) stay off the site entirely (blocked / browser-limit / stale tool)`);
   };
   const saveReview = (r, dryRun) => {

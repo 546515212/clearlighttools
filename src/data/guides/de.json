@@ -523,6 +523,556 @@
           "a": "Ja, mit dem Seitenzahlen-Tool auf das fertige Dokument. Nummerierung nach der Montage ist sicherer, weil die Seitenreihenfolge dann schon feststeht."
         }
       ]
+    },
+    "word-counter-guide": {
+      "title": "Wortzähler mit Zeichenzahl und Lesezeit",
+      "desc": "Wörter, Zeichen, Sätze und Absätze beim Tippen zählen – mit Lesezeit, Sprechzeit und deinen häufigsten Wörtern. Ohne Upload, ohne Konto.",
+      "h1": "Wörter und Zeichen beim Tippen zählen, direkt im Browser",
+      "lede": "Ein Limit für den Aufsatz, ein Tweet, ein Förderantrag, eine Produktbeschreibung mit 160 Zeichen Budget: Alles steht und fällt mit denselben zwei Zahlen, und nichts davon braucht einen Server, der deinen Entwurf irgendwo hin kopiert. Der [Wortzähler](tool) zählt jede Zeichenklasse beim Schreiben mit und ergänzt zwei Angaben, die sonst kaum ein Zähler liefert: wie lange das Lesen dauert und wie lange das laute Sprechen.",
+      "steps": [
+        {
+          "h": "Den Entwurf einfügen",
+          "p": "Gib lieber das ganze Dokument ins Feld als nur einen Ausschnitt, denn die brauchbaren Zahlen sind die Gesamtsummen. Arbeitest du von einem PDF, hole den Text vorher mit [PDF in Text umwandeln](pdf-to-text) und füge erst das Ergebnis ein; Kopf- und Fußzeilen zählen sonst als Wörter, die du nie geschrieben hast."
+        },
+        {
+          "h": "Die zwei Zeichenzahlen getrennt lesen",
+          "p": "Der [Zähler](tool) meldet Zeichen mit Leerzeichen und Zeichen ohne. Die meisten Formularlimits meinen die erste Zahl; Zeichenbudgets und SMS-Abschnitte meist die zweite. Daneben stehen Sätze, Zeilen und Absätze – der schnellste Weg zu sehen, dass ein Block mit 500 Wörtern in Wahrheit vier Absätze sind, denen die Umbrüche abhandenkamen."
+        },
+        {
+          "h": "Nicht nur die Länge prüfen, auch die Zeit",
+          "p": "Für die Lesezeit rechnet die Seite mit rund 200 Wörtern pro Minute, für die Sprechzeit mit etwa 130. Eine Seite mit 900 Wörtern ist damit ungefähr viereinhalb Minuten Lesezeit und knapp sieben Minuten am Rednerpult. Muss ein Skript in ein Zeitfenster, geh von der Sprechzahl aus und streiche Sätze statt Adjektive."
+        },
+        {
+          "h": "Die häufigsten Wörter ansehen",
+          "p": "Die Häufigkeitsliste unter den Zahlen zeigt, welche Wörter wie oft vorkommen und wie viel vom Text sie beanspruchen. Ein Füllwort wie „sehr“ oder „wirklich“ weit oben ist eine Zwei-Minuten-Korrektur; in einer Produktbeschreibung ist es auch der Grund, warum die Seite für die falsche Phrase rankt. Steckt die Wiederholung in einer Überschrift statt in einer Angewohnheit, formuliere sie mit dem [Schreibweisen-Umwandler](case-converter) um."
+        }
+      ],
+      "why": [
+        "Text in einen beliebigen Zähler zu kleben ist eine Datenschutzentscheidung ohne Gegenleistung. Ein Wortzähler, der den Text an eine API schickt, kann ihn protokollieren – und in einem Entwurf stehen ein Name, eine Adresse, eine Zahl oder eine Idee eines Kunden, die nicht weiterzugeben sind. Zählen ist Rechenarbeit auf Zeichen, deshalb macht der Browser das sofort und der Text verlässt nie den Tab. Es wird nichts hochgeladen, und die Zahlen aktualisieren sich bei jedem Tastendruck, womit es auch kein Absenden gibt, das man vergessen könnte.",
+        "Der zweite Grund, den Zählerstand lokal ehrlich zu halten: Wortlimits meinen fast nie nur Wörter. Ein Portal, das 1500 Wörter erlaubt, zählt meist durch Leerraum getrennte Token. Ein langes Bindestrichwort, ein Zitat oder eine URL zählt also als ein Wort, eine Tabelle aus einzelnen Ziffern als viele. Kennst du die Regel hinter dem Limit, kannst du sie bewusst steuern, dort kürzen, wo die Zahl teuer ist, und den Satz behalten, der wirklich nötig war. Geht es dagegen darum, welche Fassung sich geändert hat, beantwortet ein [Textvergleich](diff-checker) das besser als jede Wortzahl."
+      ],
+      "faqs": [
+        {
+          "q": "Was gilt hier als Wort?",
+          "a": "Alles, was durch Leerraum getrennt ist. Ein Gedankenstrich zwischen zwei Wörtern steht mit Leerzeichen darum und zählt als eigenes Wort, ein zusammengesetztes Bindestrichwort als eines. Das entspricht der Zählweise der meisten Portalformulare – deshalb wirkt die Zahl gern ein oder zwei höher als die des Textprogramms."
+        },
+        {
+          "q": "Zählt sie Emojis und Buchstaben mit Akzenten?",
+          "a": "Ja. Gezählt wird auf den Zeichen, so wie du sie siehst: Ein Akzentbuchstabe ist ein Zeichen, ein Emoji zählt als die Symbole, die man sieht, und fällt nicht einfach weg. Ein Text voller Emojis meldet damit mehr Zeichen, als die Wortzahl vermuten lässt."
+        },
+        {
+          "q": "Welche Lesegeschwindigkeit ist für die Schätzung realistisch?",
+          "a": "Rund 200 Wörter pro Minute ist der übliche Durchschnitt für stille Lektüre in der eigenen Sprache. Dichter Fachtext, unvertrautes Vokabular oder ein Bildschirm, über den du scrollst, drücken sie nach unten. Sieh den Wert als Untergrenze, nicht als Versprechen."
+        },
+        {
+          "q": "Wird mein Text irgendwo gespeichert?",
+          "a": "Nein. Es gibt kein Konto, keinen Absenden-Knopf und keine Anfrage, die deinen Entwurf enthält; die Zahlen entstehen in der Seite und verschwinden, sobald du den Tab schließt. Einmal geladen funktioniert die Seite auch ohne Netz."
+        },
+        {
+          "q": "Warum ist meine Absatzzahl höher als erwartet?",
+          "a": "Für den Zähler beendet schon ein einzelner Umbruch einen Absatz. Aus einem PDF oder einer Mail eingefügt steht meist pro optischer Zeile eine eigene – deshalb kommt ein Text, den du in fünf Blöcken geschrieben hast, auf vierzig Absätze. Nimm die Umbrüche in einem reinen Texteditor raus, dann pendelt sich die Zahl ein."
+        }
+      ]
+    },
+    "title-case-converter": {
+      "title": "Schreibweisen umwandeln: Titel, Groß, klein und camelCase",
+      "desc": "Text in elf Buchstabenformen umschalten, von Title Case und UPPERCASE bis snake_case und camelCase. Kleine Wörter bleiben in Überschriften klein – ohne Upload.",
+      "h1": "Groß- und Kleinschreibung für Überschriften, Slugs und Bezeichner ändern",
+      "lede": "Aus einem Satz eine Überschrift machen ist eine andere Arbeit, als aus einer Phrase einen Dateinamen zu machen, und jeden Buchstaben anschreien ist eine dritte. Der [Schreibweisen-Umwandler](tool) erledigt sie alle in einem Feld: elf benannte Formen, ein Ergebnis zum Kopieren und eine Titel-Kapitalisierung, die weiß, dass eine Präposition nicht großgeschrieben gehört, nur weil sie in einer Überschrift steht.",
+      "steps": [
+        {
+          "h": "Den Text einfügen, um den es geht",
+          "p": "Der [Umwandler](tool) nimmt ein Wort, eine Zeile oder eine ganze Seite. Lege nur die Passage vor, die du wirklich geändert haben willst, denn umgewandelt wird alles im Feld; brauchst du bloß eine Überschrift, gib sie allein ins Feld. Die Zahlen unter dem Ergebnis zeigen, dass die Länge den Wechsel überstanden hat."
+        },
+        {
+          "h": "Die Form im Aufklappmenü wählen",
+          "p": "Title Case hebt die Hauptwörter hervor und lässt Artikel, kurze Präpositionen und Konjunktionen klein – außer eines von ihnen beginnt oder beendet die Zeile. Nach dieser Regel arbeiten die meisten Hausstile und alle größeren Stilvorgaben. Every Word Here zwingt dagegen jedes Wort in Großschreibung, und Sentence case macht aus einer angeschrieenen Liste wieder einen normalen Satz. Prüfe danach mit dem [Wortzähler](word-counter), ob die Überschrift noch ins Zeichenbudget passt."
+        },
+        {
+          "h": "Die Entwicklerformen für Bezeichner nutzen",
+          "p": "camelCase und PascalCase ziehen die Wörter zusammen und lassen die Leerzeichen weg – für Code und Komponentennamen –, während snake_case und kebab-case Trenner für Dateinamen, Slugs und Umgebungsvariablen behalten; CONSTANT_CASE ist die Großbuchstaben-Variante von snake_case. aLtErNaTiNg und iNVERSE cASE gibt es für genau die zwei Reparaturen, nach denen sie benannt sind: Text, der mit fester Feststelltaste ankam, und Betonung, die umgekehrt werden muss."
+        },
+        {
+          "h": "Ergebnis kopieren und einmal nachlesen",
+          "p": "Der Kopierknopf holt den umgewandelten Text mit einem Klick aus dem Browser. Lies das erste und das letzte Wort: Das sind die beiden Stellen, an denen eine automatische Regel gegen deine Stilvorgaben verstoßen kann, denn die meisten Konventionen setzen ein kurzes Wort groß, wenn es eine Überschrift eröffnet. Füge das Ergebnis erneut ein und wende Sentence case an, wenn die Vorlage vereinzelte Großbuchstaben mitten im Wort hatte."
+        }
+      ],
+      "why": [
+        "Jeder Online-Umwandler, der dich Text einfügen lässt und ihn dann weiterschickt, ist ein kleines Leck mit großer Reichweite. Überschriften und Dateinamen wirken harmlos, bis in einem von ihnen ein Projektdeckname, ein Kunde, eine Anschrift oder ein Personenname steht. Buchstabenformen zu wechseln ist reine Umwandlung einer Zeichenkette, deshalb macht diese Seite das im Tab, in dem du sowieso schon bist: ohne Anfrage, ohne Warteschlange, ohne Tageslimit, und das Ergebnis ist da, sobald du im Aufklappmenü ausgewählt hast.",
+        "Der zweite Grund, die Form bewusst umzuschalten statt permanent Shift zu halten, ist Einheitlichkeit. Ein Dokument mit drei Überschriften in Title Case und zwei in Every Word Capitalized liest sich schlampig, selbst wenn der Text gut ist, und ein Repository mit gemischten Dateinamen-Stilen bricht Importe auf eine Art, die mühsam zu verfolgen ist. Eine Regel, die ein Werkzeug anwendet, liefert immer dasselbe Ergebnis – genau das willst du auch, wenn aus einer Liste von Slugs URLs werden: Entscheide einmal, ob die Trenner Bindestriche oder Unterstriche sind, und lass die Umwandlung daran halten."
+      ],
+      "faqs": [
+        {
+          "q": "Welche Wörter bleiben in Title Case klein?",
+          "a": "Artikel, kurze Präpositionen und Konjunktionen – dieselbe Menge, auf die sich die Stilvorgaben einigen. Am Anfang oder am Ende des Titels werden sie großgeschrieben, weil diese beiden Positionen unabhängig von der Wortklasse Gewicht tragen."
+        },
+        {
+          "q": "Kann ich nur einen Teil des Texts umwandeln?",
+          "a": "Leg diesen Teil allein ins Feld. Umgewandelt wird alles, was im Feld steht; in einem längeren Block auszuwählen engt die Änderung nicht ein. Ein Dokument in seine Überschriften zu zerlegen und gemeinsam einzufügen ist schneller, als eine nach der anderen zu bearbeiten."
+        },
+        {
+          "q": "Was unterscheidet camelCase von PascalCase?",
+          "a": "Beide lassen die Leerzeichen weg und heben jedes Wort ab dem zweiten an; PascalCase schreibt zusätzlich das allererste Wort groß. In der Praxis benennt die erste Form Variablen, die zweite Klassen und Komponenten – deshalb gibt es beide statt nur einer."
+        },
+        {
+          "q": "Macht das eine Mail in lauter Großbuchstaben wieder lesbar?",
+          "a": "Ja. Sentence case stellt eine lesbare Zeile wieder her, indem es das erste Wort hervorhebt und den Rest kleinschreibt, und ist der kürzeste Weg aus einem Absatz, der mit Feststelltaste getippt wurde. Wende es an, bevor du Eigennamen von Hand nachbesserst."
+        },
+        {
+          "q": "Wie geht es mit Akzenten oder nicht-lateinischen Zeichen um?",
+          "a": "Lateinische Buchstaben mit Akzent werden als ganze Zeichen umgewandelt: Aus einem großen Akzentbuchstaben wird seine kleine Form, ohne dass das Akzentzeichen verloren geht. Schriften ohne Groß- und Kleinschreibung bleiben unverändert, weil es dort keine Form zu wechseln gibt."
+        }
+      ]
+    },
+    "text-diff-checker": {
+      "title": "Text vergleichen: zwei Fassungen Zeile für Zeile",
+      "desc": "Zwei Fassungen nebeneinander: welche Zeilen dazukamen, wegfielen oder blieben. Vorher Schreibweise und Leerzeichen am Rand ignorieren. Läuft im Browser.",
+      "h1": "Zwei Versionen eines Texts gegenüberstellen und sehen, was sich ändert",
+      "lede": "Ein Vertrag kommt bearbeitet zurück, eine übersetzte Seite läuft von der Vorlage weg, eine Konfigurationsdatei streikt, nachdem jemand sie angefasst hat. In allen drei Fällen ist die Frage dieselbe, und zweimaliges Lesen beantwortet sie nicht: Welche Zeilen haben sich geändert? Der [Zeilenvergleich](tool) stellt die beiden Texte nebeneinander und markiert jeden Zuwachs und jeden Verlust – samt Zahlen, damit du die Größe der Änderung benennen kannst, bevor du ein Wort gelesen hast.",
+      "steps": [
+        {
+          "h": "Die alte Version nach links",
+          "p": "Schiebe den älteren Text in das Feld Original des [Vergleichs](tool) und den neueren in das Feld Geändert; behalte diese Reihenfolge bei – so liest man die Marken als Zuwachs statt als Verlust. Vergleicherst du eine Datei, die du noch hast, [hole vorher den Text aus dem PDF](pdf-to-text) und füge ihn dann ein; das Werkzeug arbeitet mit reinem Text, ein formatiertes Dokument lässt seine Formatierung also besser vorher weg."
+        },
+        {
+          "h": "Den Lärm ausschalten, der dich nicht interessiert",
+          "p": "Drei Schalter entscheiden, was als Änderung zählt. Das Ignorieren führender und abschließender Leerzeichen verhindert, dass eine neue Einrückung oder ein Leerzeichen am Zeilenende als neuer Inhalt auftaucht, und das Ignorieren der Schreibweise willst du, wenn du eine Überschrift oder eine Keyword-Liste vergleichst, die umgeschrieben wurde. Lass beides aus, wenn genau die Leerräume die Änderung sind, die du suchst – bei Code und Konfiguration der Normalfall."
+        },
+        {
+          "h": "Erst die Zahlen, dann der Text",
+          "p": "Die Zusammenfassung über dem Diff meldet geänderte Zeilen, aufgeteilt nach Zuwachs und Verlust, plus wie viele Zeilen gleich geblieben sind. Zweihundert gleiche und vier geänderte Zeilen sind eine gezielte Bearbeitung; achtzig geänderte Zeilen in einem Dokument, von dem du nur ein Neuformatieren erwartet hast, sind ein Grund zu fragen, was passiert ist, bevor du irgendetwas zusammenführst."
+        },
+        {
+          "h": "Nur die geänderten Zeilen zeigen",
+          "p": "Bei einem langen Dokument stauchst du die Ausgabe auf die Teile zusammen, die abweichen – der schnellste Weg, eine Änderungsliste, eine Terminologie oder eine übersetzte Datei durchzugehen. Stimmen beide Felder überein, sagt das Werkzeug das ausdrücklich, statt eine leere Kiste zu zeigen; ein sauberes Ergebnis ist damit nicht auslegungsbedürftig."
+        }
+      ],
+      "why": [
+        "Vergleichen ist normalerweise der Moment, in dem zwei Dokumente das Gerät verlassen. Ein kostenloser Diff-Dienst im Netz empfängt beide Texte – bei einem Vertrag, einem Manuskript oder der Konfiguration eines Kunden heißt das, die geheime Hälfte einer Arbeitsbeziehung an einen Dritten zu liefern. Zeilenvergleich braucht keinen Server: Der Browser hat beide Texte und den Algorithmus, deshalb passiert die Arbeit hier lokal, keines der beiden Felder geht irgendwohin, und im Flugzeug bleibt es benutzbar.",
+        "Der zweite Vorteil: Du kannst genau das vergleichen, was gerade vor dir liegt, ohne Repository, Branch oder Commit vorzubereiten. Zwei Mail-Stände, ein gespeicherter Anhang, ein Absatz im Chatfenster und eine Datei auf dem Schreibtisch lassen sich in Sekunden einfügen und gegenüberstellen – so kommen die meisten echten Textänderungen im normalen Arbeitsalltag an. Für eine einzelne Datei, die dir gehört, ist das leichter als Versionskontrolle und viel schneller als zweimal lesen; brauchst du die Änderungsgeschichte trotzdem, nutze das Werkzeug neben einem Repository, nicht an seiner Stelle."
+      ],
+      "faqs": [
+        {
+          "q": "Vergleicht es Wörter oder Zeilen?",
+          "a": "Zeilen. Eine Zeile, die irgendwo abweicht, gilt links als entfernt und rechts als hinzugekommen – so zeigen es Git, Diff-Werkzeuge und Patch-Dateien. Ein einziges korrigiertes Wort in einem langen Absatz erscheint deshalb als Änderung der ganzen Zeile."
+        },
+        {
+          "q": "Warum sieht meine neu eingerückte Datei völlig verändert aus?",
+          "a": "Weil Einrückung für einen Zeilenvergleich Inhalt ist. Schaltest du das Ignorieren führender und abschließender Leerzeichen ein, schrumpft ein reines Neuformatieren wieder auf einen leeren Diff – es bleiben nur die Zeilen, deren Wörter wirklich gewandert sind."
+        },
+        {
+          "q": "Gibt es eine Größenbeschränkung?",
+          "a": "Nicht vorgegeben, nur praktisch: Der Vergleich läuft im Browser-Tab, die Grenze ist also dein eigener Speicher, und ein Dokument mit ein paar tausend Zeilen ist sofort durch. Sehr große Eingaben übersiehst du in Häppchen schneller, und Text einzufügen ist speicherschonender als eine Datei zu laden."
+        },
+        {
+          "q": "Werden die beiden Texte hochgeladen?",
+          "a": "Nein. Es gibt keine Anfrage und kein Konto; beide Felder bleiben in der Seite, bis du sie schließt. Ist der Tab zu, ist der Vergleich weg – kopiere also, was du behalten willst, in deinen eigenen Editor."
+        },
+        {
+          "q": "Kann ich prüfen, ob zwei Fassungen identisch sind?",
+          "a": "Ja, und das Werkzeug sagt es direkt: Wenn nichts abweicht, meldet es keine Unterschiede statt eines leeren Ergebnisses, sodass ein grünes Licht sich in einer Zeile ablesen lässt. Bei zwei Dateien, die du behältst, ist das ein schneller Beweis, dass sie auseinanderliefen, bevor du mit dem Zusammenführen anfängst."
+        }
+      ]
+    },
+    "remove-duplicate-lines": {
+      "title": "Doppelte Zeilen aus einer Liste entfernen",
+      "desc": "Liste mit E-Mail-Adressen, SKUs oder Tags säubern: Duplikate weg, Leerzeichen stutzen, Schreibweise egal, sortieren, erste oder letzte bleibt. Ohne Upload.",
+      "h1": "Eine Zeilenliste ohne Tabellenkalkulation von Duplikaten befreien",
+      "lede": "Drei Exporte, zwei CSVs und eine handgetippte Spalte – und die Liste hat vierzig Zeilen zu viel, weil dieselbe Adresse zweimal dasteht, einmal anders großgeschrieben. Duplikate mit dem Auge zu löschen ist langsam, und es ist die Art Aufgabe, bei der ein Fehler unsichtbar bleibt. Der [Entferner doppelter Zeilen](tool) nimmt die Liste, behält von jeder Zeile ein Exemplar und sagt dir, wie viel er rausgenommen hat.",
+      "steps": [
+        {
+          "h": "Ein Element pro Zeile einfügen",
+          "p": "Der [Zeilenbereiniger](tool) will ein Element pro Zeile. Kopiere die Spalte also direkt aus der Tabellenkalkulation oder dem CSV, statt die Werte mit Kommas aneinanderzureihen. Unterscheiden sich deine Duplikate nur durch verlorene Leerzeichen, lass sie vorerst stehen: Stutzen ist ein Schalter im nächsten Schritt und verschmilzt meist mehr Zeilen, als du von Hand zusammenstreichst."
+        },
+        {
+          "h": "Festlegen, was als Duplikat zählt",
+          "p": "Die Schreibweise zu ignorieren macht aus ada@example.com und ADA@EXAMPLE.COM denselben Eintrag – bei E-Mail-Adressen und den meisten Kennungen die richtige Antwort. Leerzeichen stutzen ist standardmäßig an, damit ein versehentliches Leerzeichen am Ende aus einem sauberen Wert keinen zweiten Datensatz macht, und das Entfernen leerer Zeilen räumt die Blankozeilen weg, die jeder Paste mitbringt."
+        },
+        {
+          "h": "Welche Kopie bleibt und wie die Liste endet",
+          "p": "Erste behalten lässt die Reihenfolge, wie du sie eingefügt hast; letzte behalten willst du, wenn der neueste Eintrag am Fuß des Exports steht und der ältere veraltet ist. Die Sortierung lässt die Reihenfolge entweder in Ruhe, ordnet von A bis Z oder von Z bis A oder stellt die häufigsten Werte nach vorn – dasselbe Feld wird damit zur schnellen Häufigkeitsauswertung. Neben den Zeilensummen steht, wie viele entfernt wurden, und die wiederholten Werte erscheinen als Marken, damit du siehst, was miteinander kollidiert ist."
+        },
+        {
+          "h": "Die saubere Liste kopieren oder herunterladen",
+          "p": "Kopieren gibt das Ergebnis an dein nächstes Werkzeug weiter; der Download schreibt es als clean-lines.txt, was sich leichter weitergeben lässt als ein Screenshot einer Spalte, und die Summen bleiben auch danach lesbar – zum Beispiel mit dem [Wortzähler](word-counter). Kommt dir die Zahl falsch vor, ist Rückgängig einfach der vorige Paste: Lauf noch einmal ohne das Ignorieren der Schreibweise, bevor du dem Werkzeug einen Fehler mit deinen Daten unterstellst."
+        }
+      ],
+      "why": [
+        "Eine Mailingliste oder ein Kontakte-Export ist genau der Inhalt, der nicht in ein kostenloses Werkzeug im Netz wandern sollte, denn es sind fremde Daten: ihre Adressen, ihre Namen, manchmal ihre Telefonnummern. Duplikate zu entfernen ist ein Vergleich von Zeichenketten, also gehört es in deinen eigenen Browser. Diese Seite schickt nichts weg, behält keine Kopie und läuft ohne Netz – es gibt damit auch keine Zeilengrenze in einer Gratis-Stufe und kein Tageslimit dafür, wie oft du eine Liste aufräumst.",
+        "Der zweite Grund: Der mühsame Teil ist nicht das Löschen der Duplikate, sondern das Entscheiden, welche Zeilen Duplikate sind. Leerzeichen am Ende, gemischte Schreibweise, ein verirrtes Anführungszeichen, eine Blankozeile zwischen Blöcken – das sind die Gründe, warum deine Formel in der Tabellenkalkulation keine Duplikate fand, obwohl die Liste sie hatte. Lokal zu arbeiten heißt: Schalter umlegen, auf die Zahl schauen, wieder zurück, und in einer Minute die Daten verstehen, statt einer Formel zu trauen, die du in Hast geschrieben hast."
+      ],
+      "faqs": [
+        {
+          "q": "Bleibt die erste oder die letzte Kopie stehen?",
+          "a": "Du entscheidest. Erste behalten ist die Voreinstellung und erhält die ursprüngliche Reihenfolge der Liste; letzte lässt die neueste Kopie übrig, was zu einem Export passt, dessen aktuellste Zeile unten steht."
+        },
+        {
+          "q": "Warum stehen ada london und Ada London immer noch doppelt drin?",
+          "a": "Weil ein Vergleich, der zwischen großer und kleiner Schreibweise unterscheidet, daraus zwei verschiedene Werte macht. Schaltest du das Ignorieren der Groß- und Kleinschreibung ein, fallen sie zu einem zusammen, und die überlebende Kopie behält die Schreibweise, die deine Bleiben-Einstellung gewählt hat."
+        },
+        {
+          "q": "Kann ich die Liste gleichzeitig sortieren?",
+          "a": "Ja. A bis Z, Z bis A und häufigste zuerst gibt es im selben Durchgang, also kommt die Liste bereinigt und sortiert in einem Durchgang heraus. Reihenfolge behalten ist die Option, wenn die Folge selbst Bedeutung trägt, etwa bei einem nummerierten Plan."
+        },
+        {
+          "q": "Was passiert mit Leerzeilen und Leerraum?",
+          "a": "Leerzeilen fallen standardmäßig raus, und das Stutzen jeder Zeile ist standardmäßig an – ein Wert, der sich von seinem Zwilling nur durch Leerraum unterscheidet, zählt damit als derselbe Eintrag. Mach das Stutzen aus, wenn Einrückung wichtig ist, zum Beispiel in einem Code-Schnipsel."
+        },
+        {
+          "q": "Gibt es eine maximale Listenlänge?",
+          "a": "Kein Kontingent und kein Konto, weil die Arbeit im Tab passiert. Wirkliche Grenzen sind Speicher und Geduld: Eine sehr lange Liste überschaust du in Häppchen besser, und die Zahl der entfernten Zeilen gilt pro Häppchen – also in zwei Durchgängen bereinigen und die Zahlen addieren."
+        }
+      ]
+    },
+    "json-formatter-validator": {
+      "title": "JSON formatieren, prüfen und minimieren – lokal",
+      "desc": "JSON schön drucken, minimieren oder prüfen, mit Anzahl der Schlüssel und der Zeile, in der ein Syntaxfehler steht. API-Antwort einfügen, nichts verlässt den Browser.",
+      "h1": "JSON formatieren und prüfen, ohne es in eine API zu kleben",
+      "lede": "Eine API-Antwort kommt als eine einzige durchgehende Zeile, und der Fehler steckt irgendwo darin. Der [JSON-Formatierer](tool) macht daraus eine eingerückte, lesbare Struktur, sagt dir, ob das Dokument überhaupt gültig ist, und zeigt auf die Zeile, wo der Parser aufgegeben hat. Minimieren, Schlüssel sortieren und die Nutzlast zählen sind dabei, und nichts davon verlangt, deine Daten an jemanden zu schicken.",
+      "steps": [
+        {
+          "h": "Die Nutzlast in das JSON-Feld",
+          "p": "Alles zwischen der ersten und der letzten geschweiften Klammer funktioniert, auch ein Rumpf, den du aus einem Terminal, dem Netzwerk-Panel des Browsers oder einer Logzeile kopiert hast. Liegt dein Bestand stattdessen als CSV vor, wandle ihn zuerst mit [CSV in JSON](csv-to-json) um und gib erst das Ergebnis hier ein; eine Antwort, die am Rand noch eine Shell-Eingabeaufforderung oder einen nachgestellten Beistrich trägt, ist der häufigste Grund, dass das Einlesen sofort fehlschlägt."
+        },
+        {
+          "h": "Die Einrückung wählen, in der du liest",
+          "p": "Zwei Leerzeichen nutzen die meisten Repositories und Stilvorgaben, vier sind auf einer gedruckten Seite angenehmer, und ein Tabulator ist das, worauf dein Editor womöglich besteht. Die Wahl ändert nur den Leerraum, nie die Daten. Nimm also das, was die Verschachtelungstiefe sichtbar macht: Schön drucken heißt erkennen, zu welchem Objekt ein Wert gehört."
+        },
+        {
+          "h": "Gültigkeitszeile und Zahlen lesen",
+          "p": "Ein gültiges Dokument meldet sich als gültig, samt der Anzahl seiner Schlüssel und Arrays – ein schneller Plausibilitätstest, wenn eine Antwort ein Objekt nicht enthält, das du erwartet hast. Ist das JSON kaputt, nennt die Meldung das Problem und die ungefähr betroffene Zeile und zeigt sie dann mit einer Marke unter dem fehlbaren Zeichen. Ein vergessenes Komma oder ein verirrtes Anführungszeichen ist damit gefunden, statt gesucht."
+        },
+        {
+          "h": "Sortieren oder minimieren, bevor es hinausgeht",
+          "p": "Schlüssel sortieren stellt jedes Objekt alphabetisch um – so vergleichst du zwei Antworten mit dem Auge, und so bleiben Konfigurationsdateien in einem Commit nachvollziehbar. Minimieren macht das Gegenteil: Es nimmt den Leerraum weg, damit die Nutzlast für einen Bauschritt oder einen Anfragekörper so klein wird wie möglich. Beide Ausgaben kannst du aus dem [Formatierer](tool) kopieren oder als formatted.json schreiben lassen."
+        }
+      ],
+      "why": [
+        "Beim Formatieren landet der sensibelste Text auf beliebigen Webseiten: eine Antwort aus der Produktion, ein Nutzerdatensatz, eine Konfiguration samt Zugangsdaten. JSON zu lesen und auszugeben ist Rechenarbeit auf einer Zeichenkette, also gibt es keinen Grund, sie das Tab verlassen zu lassen, und keinen, einer Seite zu trauen, die das anders darstellt. Diese Seite behält nichts, lädt nichts hoch und funktioniert ohne Netz – ein API-Schlüssel in einer eingefügten Antwort bleibt damit auf deinem Rechner.",
+        "Der zweite Grund ist das Tempo beim Iterieren. Eine Nutzlast zu debuggen ist meist eine Schleife kleiner Fragen: Ist dieses Array leer, wurde das Feld umbenannt, wie tief verschachtelt das ist. Jede davon ist lokal schneller gestellt als über einen Server-Hin und zurück. Prüfen will besonders sofort sein: In dem Augenblick, in dem der eingefügte Text auf dem Bildschirm steht, weißt du, ob du Daten liest oder Syntax reparierst, und der Zeiger auf die Zeile bedeutet Sekunden statt eines Lesedurchgangs von vorn."
+      ],
+      "faqs": [
+        {
+          "q": "Was passiert bei einem ungültigen Dokument?",
+          "a": "Es meldet den Parse-Fehler in Worten, nennt die Zeile, um die er herumläuft, und zeigt diese Zeile mit einer Marke unter dem Zeichen, an dem der Parser stehen blieb. Dein eingefügter Text bleibt unberührt, du kannst also korrigieren und gleich noch einmal versuchen."
+        },
+        {
+          "q": "Ändert das Sortieren der Schlüssel die Bedeutung?",
+          "a": "Für alles, das JSON als Objekt liest, nicht – die Reihenfolge der Schlüssel gehört nicht zum Datenmodell. Die Bytes ändern sich aber: Verzichte auf das Sortieren, wenn du Hashes einer Nutzlast vergleichst oder sie signierst, denn ein umgestelltes Dokument passt nicht mehr zum ursprünglichen Digest."
+        },
+        {
+          "q": "Kann ich damit eine Datei für eine Anfrage schrumpfen?",
+          "a": "Ja. Minimieren entfernt den unwesentlichen Leerraum und lässt die Werte in Ruhe – die kleinste sichere Reduktion für einen JSON-Rumpf. Brauchst du die Datei noch kleiner, liegt die Ersparnis in den Daten und nicht in der Formatierung."
+        },
+        {
+          "q": "Ist eine sehr große Antwort ein Problem?",
+          "a": "Grenze ist der Speicher deines Browsers, kein Kontingent, und Dokumente im Megabyte-Bereich sind schnell formatiert. Eine Antwort, die groß genug ist, um sich langsam anzufühlen, überschaust du besser, indem du die Abfrage einengst oder ein einzelnes Objekt aus dem Array einfügst."
+        },
+        {
+          "q": "Prüft es gegen ein JSON Schema?",
+          "a": "Nein. Es prüft, ob der Text wohlgeformtes JSON ist, und meldet die gefundene Struktur – das beantwortet, ob sich das Dokument parsen lässt. Ein Dokument gegen ein Schema zu prüfen ist eine andere Frage und braucht das Schema selbst."
+        }
+      ]
+    },
+    "base64-utf8-codec": {
+      "title": "Base64 codieren und decodieren mit echtem UTF-8",
+      "desc": "Text nach Base64 und zurück, mit richtiger UTF-8-Behandlung, URL-sicherer Variante und optionalem Umbruch auf 76 Zeichen. Lokal, ohne Upload, ohne Größenlimit.",
+      "h1": "Base64 umwandeln – mit Akzenten, Emojis und intakten URLs",
+      "lede": "Base64 ist die Kodierung, die still zerbricht, sobald dein Text nicht reines Englisch ist. Fügst du einem naiven Umwandler einen Namen mit Akzent oder ein Emoji ein, bekommst du Fragezeichen zurück. Der [Base64-Umwandler](tool) schiebt die Umwandlung in beide Richtungen durch UTF-8-Bytes, bietet das URL-sichere Alphabet und kann die Ausgabe auf die Zeilenlänge umbrechen, die ein Format erwartet.",
+      "steps": [
+        {
+          "h": "Sagen, in welche Richtung du willst",
+          "p": "Der Richtungsumschalter wählt Text nach Base64 oder Base64 zurück zu Text. Stell ihn zuerst ein und vermeide damit das verwirrendste Ergebnis dieser Ecke der Programmierung: einen kodierten String, der wie eine Eingabe decodiert wird und Unsinn liefert statt einer Fehlermeldung. Die Zeichenzahlen unter dem Feld zeigen, wie viel größer die kodierte Form wird – das ist normal, denn Base64 kostet rund ein Drittel."
+        },
+        {
+          "h": "Text oder kodierten String einfügen",
+          "p": "Normalen Text gibst du direkt in den [Encoder](tool), auch mit Akzenten, Griechisch, Kyrillisch und Emojis – das Werkzeug wandelt vorher in UTF-8-Bytes um, statt jedes Zeichen als ein einzelnes Byte zu behandeln. Beim Decodieren gib nur die Nutzlast hinein: Kopierte Ausgaben kommen oft mit Zeilenumbrüchen und einem Content-Transfer-Encoding-Kopf herum, und die werden vor dem Decodieren abgestreift."
+        },
+        {
+          "h": "URL-sicher einschalten, wenn die Zeichenkette in einen Link gehört",
+          "p": "Standard-Base64 benutzt Plus und Schrägstrich, und beide bedeuten in einer Abfragezeichenkette etwas anderes, darin eingebettete Token werden dadurch unbrauchbar. Die URL-sichere Variante setzt stattdessen Bindestrich und Unterstrich ein und lässt die Füllungs-Gleichheitszeichen weg; das ist die Form, die JWTs, API-Token und Dateinamen nutzen. Verdreht ein Wert im Link den Round-Trip, ist dieser Schalter meist die Lösung, und die [URL-Kodierung](url-encode-decode) die andere."
+        },
+        {
+          "h": "Bei 76 umbrechen, wenn ein Format es verlangt",
+          "p": "PEM-Zertifikate, manche Mail-Kopfzeilen und ein beachtlicher Teil alter Konfigurationen erwarten Zeilen von höchstens 76 Zeichen. Schaltest du das Umbrechen ein, wird die Ausgabe auf diese Länge gebrochen; lass es aus, wenn du in ein JSON-Feld oder eine Umgebungsvariable einfügst, wo die zusätzlichen Umbrüche selbst der Fehler sind. Kopieren holt das Ergebnis mit einem Klick heraus."
+        }
+      ],
+      "why": [
+        "Kodieren ist eine beliebte Ausrede, etwas Privates in eine Webseite zu kleben – und die schlechteste Sorte: ein Token, ein API-Schlüssel, ein Zugangsdaten-Blob, ein Personeintrag in einer data URI. Das alles ist reine Umwandlung einer Zeichenkette, deshalb führt diese Seite sie in deinem Browser aus und schickt nichts weg. Es gibt keine Anfrage, die jemand protokollieren könnte, kein Kontingent, das du erreichst, und keinen Server, der den Wert behalten könnte; und wenn ein Geheimnis doch mal rauskam, weißt du immerhin, dass es nicht hier durchging.",
+        "Der zweite Grund ist Korrektheit statt Datenschutz. Naive Base64-Umsetzungen laufen über einen binären String mit einem Byte pro Zeichen, darum überlebt UTF-8-Text nur, solange jedes Zeichen zufällig in ein Byte passt. Akzentbuchstaben, Währungszeichen und Emojis sind genau die Stellen, an denen diese Annahme umfällt, und der Bruch taucht später als Mojibake in einem System auf, das der Kodierung vertraut hat. Die Umwandlung explizit über UTF-8-Bytes in beide Richtungen zu machen, macht den Round-Trip zum Regelfall statt zum Glücksfall."
+      ],
+      "faqs": [
+        {
+          "q": "Warum sehe ich beim Decodieren Fragezeichen oder Kästen?",
+          "a": "Meist wurde der String von einem Werkzeug als UTF-8 kodiert und von einem anderen als Legacy mit einem Byte pro Zeichen gelesen, oder umgekehrt. Ein Decoder, der UTF-8 kennt, holt den Text zurück; ist die Vorlage schon beschädigt, waren die Bytes verloren, bevor sie dich erreichten."
+        },
+        {
+          "q": "Kann ich damit ein Bild kodieren?",
+          "a": "Dieses Feld arbeitet mit Text, ein Bild braucht den eigenen Weg: [Bild in eine data URI umwandeln](image-to-base64) liefert den vollständigen Vorspann zum Einfügen in HTML oder CSS, und die Gegenrichtung macht aus einem Base64-Bild wieder eine herunterladbare Datei."
+        },
+        {
+          "q": "Was bedeutet das Füllungs-Gleichheitszeichen?",
+          "a": "Es markiert, wie viele Bytes der letzten Gruppe zu einem vollen Dreier fehlten. Die Füllung ist in manchen Formaten Pflicht und in anderen verboten – darum wirft die URL-sichere Option sie weg, statt sie immer zu behalten oder immer zu löschen."
+        },
+        {
+          "q": "Ist Base64 eine Möglichkeit, Daten zu verschlüsseln?",
+          "a": "Nein, und es dafür zu halten ist eine wiederkehrende Quelle für Lecks: Es ist eine Kodierung, die jeder ohne Schlüssel umkehren kann. Muss ein Wert unlesbar sein statt nur unlesbar aussehen, verschlüssele ihn vorher, zum Beispiel mit der [Text-Verschlüsselung](encrypt-decrypt)."
+        },
+        {
+          "q": "Warum scheitert das Decodieren mit einer Meldung über ein Restzeichen?",
+          "a": "Ein Base64-Körper muss auf ganze Bytes ausgehen. Bleibt am Ende ein einzelnes Zeichen über, ist der String abgeschnitten oder hat eins zu viel. Das Werkzeug meldet das, statt halben Unsinn zurückzugeben – der schnellste Hinweis auf eine Kopie, die zu früh endete."
+        }
+      ]
+    },
+    "unix-timestamp-converter": {
+      "title": "Unix-Zeitstempel umrechnen: Sekunden und Millisekunden",
+      "desc": "Epoch-Zahl oder Datum einfügen und Ortszeit, ISO 8601, UTC, beide Unix-Formen und dein Offset bekommen, jeweils mit Kopierknopf. Liest 10 und 13 Stellen selbst.",
+      "h1": "Aus einem Unix-Zeitstempel ein lesbares Datum machen – und zurück",
+      "lede": "Eine Logzeile sagt 1735689600000, und ein Ticket behauptet, der Ausfall war nachts – in welcher Zeitzone auch immer. Das zu lesen verlangt, die Epoche im Kopf zu haben, was niemand kann. Der [Umrechner für Unix-Zeitstempel](tool) nimmt entweder die Zahl oder ein geschriebenes Datum und gibt denselben Moment in allen Formen zurück, die du brauchen könntest, inklusive der Ansage, ob er den Wert als Sekunden oder als Millisekunden gelesen hat.",
+      "steps": [
+        {
+          "h": "Die Zahl einfügen, oder ein Datum",
+          "p": "Beide Richtungen arbeiten mit demselben Feld: Eine Ganzzahl aus der Epoche wird ein Moment im Kalender, und ein geschriebenes Datum wird zu den Zahlen, die ein System erwartet. Nichts wird stillschweigend schluckgemacht – ist der Wert weder ein erkennbarer Zeitstempel noch ein lesbares Datum, sagt das Werkzeug das, statt dir ein Jahr zu raten."
+        },
+        {
+          "h": "Prüfen, welche Einheit es gelesen hat",
+          "p": "Zehn Stellen sind Sekunden, dreizehn sind Millisekunden, und der [Umrechner](tool) entscheidet nach der Größenordnung und schreibt die Deutung aufs Ergebnis. Genau diese eine Zeile ist der Unterschied zwischen einem Datum in diesem Jahrhundert und einem aus 1970 – dem klassischen Zeichen dafür, dass ein JavaScript-Wert in Millisekunden in ein Go- oder PostgreSQL-Feld kam, das Sekunden erwartete."
+        },
+        {
+          "h": "Die Formen ablesen, die der nächste Schritt braucht",
+          "p": "Die Ausgabe bringt die Ortszeit ausgeschrieben, ISO 8601 mit seinem Z-Suffix, die UTC-Zeichenkette im RFC-Stil, Unix-Sekunden, Unix-Millisekunden und deine eigene Zeitzone mit ihrem Zahlwert-Offset. Zu jedem Wert gehört ein Kopierfeld, damit die genaue Zeichenkette, die ein Log-Parser oder ein API-Rumpf will, ein Klick entfernt ist statt eines Tippfehlers. Für Meldungen kommen Wochennummer und Tag des Jahres dazu."
+        },
+        {
+          "h": "Die Entfernungszeile zum Debuggen nutzen",
+          "p": "Neben dem absoluten Datum zeigt das Werkzeug, wie weit der Moment von jetzt entfernt ist – in Sekunden, Minuten, Stunden, Tagen oder Jahren, je nachdem. Das ist der schnellste Weg, einen Zeitstempel zu erwischen, der eine Stunde daneben liegt, einen Wert zwei Jahrzehnte in der Zukunft oder einen Datensatz, dessen Erstellungsdatum in Ortszeit geschrieben und als UTC gespeichert wurde. Zeiträume, die du bewusst ausmisst, gehören besser zum [Datumrechner](date-calculator)."
+        }
+      ],
+      "why": [
+        "Zeitstempel sind die letzte Stelle, an der Leute interne Daten in ein Drittanbieter-Werkzeug kleben, und es sind Daten mit Fingerabdruck: Logeinträge aus der Produktion, Nutzerdatensätze, ein Export mit Ereignisspur. Eine Ganzzahl in ein Datum zu verwandeln ist Arithmetik, deshalb macht diese Seite das im Tab, lädt nichts hoch und funktioniert auch im Zug. Die Zeile für die Ortszeit kommt aus der Zeitzone deiner eigenen Maschine statt aus einer Vermutung eines Servers – und passt damit zu dem, was dein Terminal zeigt.",
+        "Der zweite Grund: Die meisten Zeitstempel-Fehler sind Einheiten- und Zeitzonenfehler statt falscher Daten, und sie zu finden braucht mehrere Darstellungen nebeneinander. Ein Umrechner mit nur einer Ausgabe versteckt den Widerspruch. ISO 8601 mit Z, eine UTC-Zeichenkette mit Offset und die Ortszeit-Lesart lassen denselben Moment verschieden genug aussehen, dass ein Stundenfehler oder die Verwechslung von Sekunden mit Millisekunden sofort ins Auge fällt. Sie zusammen zu sehen, inklusive benannter Deutung, ist die gesamte Diagnose."
+      ],
+      "faqs": [
+        {
+          "q": "Woher weiß ich, ob meine Zahl Sekunden oder Millisekunden sind?",
+          "a": "Zähl die Stellen. Zehn Stellen sind grob Sekunden und dreizehn Millisekunden, bei jedem modernen Datum. Das Werkzeug liest die Größenordnung und druckt dazu, wie es die Zahl gedeutet hat, damit du bestätigst statt zu vertrauen."
+        },
+        {
+          "q": "Warum ist mein umgerechnetes Datum acht Stunden daneben?",
+          "a": "Fast immer, weil ein Ortszeit-Wert so gespeichert wurde, als wäre er UTC, oder umgekehrt. Lies die ISO 8601-Zeile: Ein Z heißt, die Zeichenkette behauptet UTC. Stammt sie von einem Menschen in einem festen Offset, muss dieser Offset vor der Umrechnung angelegt werden."
+        },
+        {
+          "q": "Macht es ein Datum auch wieder zu einem Zeitstempel?",
+          "a": "Ja. Füge ein Datum ein, mit Uhrzeit und Offset wenn du sie hast, und das Werkzeug liefert Unix-Sekunden und Unix-Millisekunden für diesen Moment – genau das, was du zum Ausfüllen eines Formulars, einer Konfigurationsdatei oder eines Test-Fixture brauchst."
+        },
+        {
+          "q": "Kann es auch Daten vor 1970?",
+          "a": "Negative Epoche-Werte sind erlaubt und werden als Momente vor dem Beginn von 1970 gelesen; so speichern manche Systeme Geburtsdaten und historische Einträge. Eine große negative Zahl heißt meist eher Subtraktionsfehler als hohes Alter, also schau die Entfernungszeile an."
+        },
+        {
+          "q": "Welche Zeitzone gilt für die Ortszeit-Ausgabe?",
+          "a": "Die deines Computers, dieselbe wie auf deiner Uhr, und der Offset steht daneben, damit du siehst, was angenommen wurde. Brauchst du zum Vergleich eine andere Zone, zeigt dir die [Weltuhr](world-clock) mehrere auf einmal."
+        }
+      ]
+    },
+    "static-qr-generator": {
+      "title": "QR-Code-Generator für Codes, die nie ablaufen",
+      "desc": "Einen QR-Code für Link oder Text erzeugen, der nie verfällt und später nicht änderbar ist. Fehlerkorrektur, Größe und Farben setzen, dann PNG oder SVG laden.",
+      "h1": "Einen statischen QR-Code erzeugen, der in drei Jahren noch funktioniert",
+      "lede": "Ein QR-Code auf einer Speisekarte, einem Schild oder einem Maschinenaufkleber muss in drei Jahren noch funktionieren. Ein Code, der auf den Umleitungsdienst eines anderen zeigt, stirbt, wenn dessen Konto ausläuft, die Gratis-Stufe sich ändert oder die Firma beschließt, dass der alte Code ein Abo braucht. Der [statische QR-Ersteller](tool) schreibt dein Ziel direkt in den Code – die einzige Variante, die dir niemand wieder wegnehmen kann.",
+      "steps": [
+        {
+          "h": "Text oder URL wählen und das Ziel einfügen",
+          "p": "Wähle im [Generator](tool) den Inhaltstyp Text oder URL und gib die vollständige Adresse samt vorangestelltem https:// ein, denn ein gescannter Code rät nichts für dich. Ein normaler Satz, eine Telefonnummer in tel-Form oder eine E-Mail-Adresse gehen genauso. Die Vorschau unter der Ausgabe zeigt, was kodiert wird; lies sie einmal, bevor du hundert Exemplare drucken lässt."
+        },
+        {
+          "h": "Fehlerkorrektur zu den Bedingungen passen lassen",
+          "p": "Vier Stufen tauschen Kapazität gegen Robustheit: L steckt etwa 7 Prozent Beschädigung ein, M etwa 15, Q etwa 25 und H etwa 30. Nimm H für alles, was angefasst, auf eine Maschine geklebt, auf Stoff gedruckt oder bei schlechtem Licht fotografiert wird, und L für ein sauberes Blatt auf einem Bildschirm. Höhere Stufen bedeuten ein dichteres Muster: Wird der Code zu dicht, um klein gedruckt zu werden, ist das der Handel und kein Fehler. Ein Link, der für einen Code zu lang ist, wird gemeldet statt still abgeschnitten."
+        },
+        {
+          "h": "Modulgröße und Ruhezone setzen",
+          "p": "Die Modulgröße bestimmt, wie viele Pixel eine Zelle belegt, und damit, wie groß du drucken kannst: Für ein Plakat wählst du einen größeren Modulwert als für eine Visitenkarte. Die Ruhezone ist der ebene Rand um das Muster, und die Voreinstellung von vier Modulen ist das, was Scanner erwarten – sie zu verkleinern ist der übliche Grund, warum ein gedruckter Code mal scannt und mal nicht. Farben für Vorder- und Hintergrund stehen dir frei, aber halte hohen Kontrast und geh für den Druck nie hell auf dunkel."
+        },
+        {
+          "h": "PNG oder SVG laden und mit einem echten Handy testen",
+          "p": "PNG ist die Rasterdatei für Folie oder Mail; SVG ist Vektor, druckt also aus derselben Datei in jeder Größe vom Aufkleber bis zum Banner und skaliert sauber in Drucklayouts. Teste vor einem Druckauftrag mit mindestens einem Handy auf dem echten Abstand und im echten Licht. Muss der Code schrumpfen, damit er auf die Karte passt, [komprimiere das Bild](compress-image), statt ihn kleiner zu rechnen."
+        }
+      ],
+      "why": [
+        "Statisch heißt: Die Daten sind der Code. Ein Code eines Dienstes ist ein Kurzlink auf eine Umlenkseite, die der Anbieter kontrolliert – aus dem Muster nicht zu lesen, das Ziel ohne Zahlung nicht zu ändern, und das gedruckte Objekt stirbt mit dem Konto dahinter. Den Code selbst zu erzeugen macht die Nutzlast sichtbar und dauerhaft, genau das willst du bei allem Physischen. Es heißt auch, dass das Werkzeug kein Datensammler ist: Deine URL wird im Browser kodiert, nichts wird hochgeladen, nichts protokolliert, und ein Scan deines Codes erreicht niemanden.",
+        "Der zweite Grund ist die Passung. Ein Code, der klein, auf einer gewölbten Fläche, neben einem Logo oder auf reflektierendem Material sitzt, braucht bewusste Entscheidungen über Dichte, Rand und Kontrast – und die triffst du im Generator, nicht hinterher. Fehlerkorrektur und Modulgröße lokal anzupassen und das eigene Ergebnis danach selbst zu scannen, dauert eine Minute; einen Druckauftrag neu zu bestellen, weil der Code am anderen Ende des Raums versagt, nicht."
+      ],
+      "faqs": [
+        {
+          "q": "Lässt sich ein statischer QR-Code später ändern?",
+          "a": "Nein, und darum geht es bei dieser Wahl. Die Daten stehen ins Muster gedruckt, ein anderes Ziel heißt einen neuen Code erzeugen und neu drucken. Muss das Ziel wirklich wechseln, leg eine stabile URL in den Code und lass diese Seite umziehen statt des Etiketts."
+        },
+        {
+          "q": "Wie viel Text passt in einen Code?",
+          "a": "Das hängt von der Fehlerkorrekturstufe ab, denn Robustheit verbraucht Kapazität. Ein Link mit hundert Zeichen oder weniger sitzt bequem auf M; langer Text oder eine Nutzlast mit Abfragezeichenkette geht auf L herunter oder wird zu einem Link verkürzt, der dir gehört. Zu viel Daten für die gewählte Stufe werden gemeldet statt abgeschnitten."
+        },
+        {
+          "q": "Warum scannt mein gedruckter Code nicht?",
+          "a": "Übliche Ursachen sind eine fehlende Ruhezone, zu wenig Kontrast, ein Farbenpaar, das ein Handy nicht auseinanderhalten kann, oder ein Code, der kleiner gedruckt wurde als die Modulgröße bei dieser Auflösung hergibt. Vergrößere die Module, setze dunkle Marken auf hellen Grund und stell den Rand um das Muster wieder her."
+        },
+        {
+          "q": "Ist SVG zum Drucken besser als PNG?",
+          "a": "Für alles in ungewöhnlicher Größe ja: Die Vektordatei bleibt vom Schild bis zum Banner scharf und erzeugt klare Kanten, während ein PNG für dieselbe Arbeit mit mehr Pixeln neu exportiert werden muss. Behalte beide aus denselben Einstellungen, damit Bildschirm- und Druckcode zusammenpassen."
+        },
+        {
+          "q": "Erfasst der Generator Scans?",
+          "a": "Es gibt nichts zu erfassen. Der Code enthält dein Ziel und sonst nichts: Ein Scan geht vom Handy zur URL, nie über diese Seite oder einen Analyse-Dienst. Dein eigener Webserver sieht den Besuch natürlich, wie bei jedem anderen Link auch."
+        }
+      ]
+    },
+    "wifi-qr-generator": {
+      "title": "Wi-Fi-QR-Code zum Drucken und Scannen erstellen",
+      "desc": "Netzwerkname, Passwort und Sicherheitsart in einen QR-Code, den Gäste zum Beitritt scannen. Zeigt die genaue Nutzlast, exportiert PNG oder SVG, lädt nichts hoch.",
+      "h1": "Einen Wi-Fi-QR-Code erzeugen, den Gäste scannen statt abtippen",
+      "lede": "Ein Zwanzig-Zeichen-Passwort einem Gast vorzulesen, oder es mit zwei Daumen ins Handy zu tippen, ist der unangenehmste Teil, wenn du ein Café, einen Workshop oder ein Familienwochenende ausrichtest. Ein Wi-Fi-QR-Code gibt dem Handy Netzwerkname, Passwort und Sicherheitsart in einem Scan. Der [Wi-Fi-Ersteller](tool) baut diesen Code und zeigt die Nutzlast, bevor du druckst – deine Router-Zugangsdaten bekommt er dabei nie zu Gesicht.",
+      "steps": [
+        {
+          "h": "Den Inhaltstyp auf Wi-Fi stellen",
+          "p": "Setze im [QR-Code-Ersteller](tool) den Inhaltstyp von Text oder URL auf Wi-Fi, und die Netzwerkfelder erscheinen: SSID, Passwort, Verschlüsselung und ein Schalter für ein verborgenes Netz. Nimm die Werte von der Router-Seite statt aus dem Gedächtnis, denn ein Netzwerkname mit Leerzeichen am Ende oder ein Passwort mit einem mehrdeutigen Zeichen ist genau das, was ein gedruckter Code nicht verzeiht."
+        },
+        {
+          "h": "Die Sicherheitsart zum Netzwerk passen lassen",
+          "p": "Wähle WPA oder WPA2 für ein normales modernes Netzwerk, WEP nur, wenn der Router wirklich noch darauf läuft, und Open, wenn es gar kein Passwort gibt. Das falsch anzugeben ist der häufigste Grund, warum ein Code zu funktionieren scheint und das Handy sich trotzdem weigert beizutreten: Das Passwort steht richtig im Code, aber das Handy sucht es im falschen Sicherheitsmodus."
+        },
+        {
+          "h": "Verborgen nur ankreuzen, wenn die SSID nicht ausgestrahlt wird",
+          "p": "Ein Netzwerk, das seinen Namen nicht ausstrahlt, braucht die Option für verborgene Netze, damit das Handy weiß, welche SSID es suchen soll. Lass sie sonst aus: Ein sichtbares Netz als verborgen zu erklären fügt einen Schritt ein, den manche Handys schlecht können. Lies danach die Nutzlast-Vorschau – sie zeigt den WIFI-Textdatensatz, der im Code steht, sodass du Name und Maskierung prüfen kannst, bevor du druckst."
+        },
+        {
+          "h": "Drucken und mit einem zweiten Handy testen",
+          "p": "Nimm das SVG für alles, was du auf einem Rahmen oder einer laminierten Karte vergrößern willst, und das PNG für Folie und Mail. Gib dem Code beim Platzieren einen breiten Rand und scan ihn selbst mit einem Handy, das dem Netz nie beigetreten ist – ein gespeichertes Passwort gelingt still, wo ein frisches Gerät scheitert. Trägt dieselbe Karte auch einen Link, drucke diesen Code aus [demselben Generator](qr-code-generator), damit beide Modulgröße und Rand gemeinsam haben."
+        }
+      ],
+      "why": [
+        "Dein Wi-Fi-Passwort sperrt ein Netzwerk auf, in dem deine Geräte hängen; es sollte nicht an einen Server reisen, der es nicht braucht. Einen Code zu erzeugen heißt, eine Zeichenkette zu formatieren und eine QR-Bibliothek aufzurufen, beides läuft im Browser: Diese Seite lädt nichts hoch, speichert nichts und funktioniert offline, einmal geladen. Beim Scannen ist es genauso – es passiert auf dem Handy des Gastes und nicht über einen Dienst.",
+        "Der zweite Grund ist die Kontrolle über das gedruckte Ergebnis. Ein Code, der einen Cafétisch, einen Hotelordner oder eine Lagerhallenwand überstehen muss, braucht bewusste Entscheidungen über Fehlerkorrektur, Modulgröße und Rand – und eine Prüfung auf dem Abstand, an dem die Leute später wirklich stehen. Lokal gemacht kannst du aus denselben Einstellungen jederzeit in jeder Größe neu erzeugen, das SVG im Ordner bei deinen übrigen Markendateien behalten und eine verblasste Karte Jahre später neu drucken, ohne dich in ein Konto einzuloggen, das es vielleicht nicht mehr gibt."
+      ],
+      "faqs": [
+        {
+          "q": "Brauchen die Handys dafür eine App?",
+          "a": "Neuere iPhones und Android-Handys öffnen einen Verbindungsdialog direkt aus der Kamera. Ältere Geräte brauchen einen QR-Leser oder den Scanner in den Netzwerkeinstellungen, und manche sehr alten Handys können einen Wi-Fi-Code gar nicht lesen – deshalb gehört der Netzwerkname trotzdem daneben gedruckt."
+        },
+        {
+          "q": "Was ist mit einem Passwort voller seltsamer Zeichen?",
+          "a": "Das Nutzlastformat maskiert die Zeichen, die sonst ein Feld beenden würden, und das Werkzeug zeigt dir den kodierten Datensatz, damit du siehst, dass es passiert ist. Enthält ein Passwort Semikolons, Doppelpunkte, Kommata oder Backslashes, teste den Scan auf einem frischen Gerät, bevor du eine Serie druckst."
+        },
+        {
+          "q": "Ist es sicher, das auf den Tisch zu legen?",
+          "a": "Es tauscht ein Passwort, das du kontrollierst, gegen einen Code, den jemand in der Nähe scannen kann. Behandle ihn also wie ein gemeinsames Passwort: in Ordnung fürs Gastnetz, falsch für das Netz, in dem deine Laptops und Kameras hängen. Besser ist ein eigenes Gast-SSID, das der Router meist anbietet."
+        },
+        {
+          "q": "Kann ich das Passwort ohne neuen Druck ändern?",
+          "a": "Nein. Die Werte stehen ins Muster gedruckt, ein neues Passwort heißt einen neuen Code erzeugen. Das ist die ehrliche Rechnung eines statischen Codes – und der Grund, dir die Einstellungen neben der Datei zu notieren."
+        },
+        {
+          "q": "Warum scannt der Code, verbindet aber nicht?",
+          "a": "Meist passt die Sicherheitsart nicht, die SSID hat ein Leerzeichen am Ende oder die Option für verborgene Netze fehlt. Prüfe diese drei Felder gegen die Router-Seite und bestätige dann mit einem Handy, das dem Netz nie beigetreten ist."
+        }
+      ]
+    },
+    "percentage-calculator": {
+      "title": "Prozentrechner für Zuwächse und Rückgänge",
+      "desc": "Vier Prozentfragen des Alltags auf einer Seite: X Prozent von Y, der Anteil einer Zahl an der anderen, die Änderung zweier Werte, die Rückrechnung.",
+      "h1": "Prozentänderung, Anteile und rückwärts gerechnete Rabatte ausrechnen",
+      "lede": "Die meisten Prozent-Streitigkeiten im echten Leben drehen sich um vier Fragen, und die Leute greifen die falsche heraus. Sind 18 Prozent von 240 die Zahl, die ich brauche, oder ist die Frage, wie viel Prozent 18 von 240 sind? Der [Prozentrechner](tool) stellt alle vier Formen auf eine Seite, rechnet beim Tippen neu und zeigt Zu- oder Abnahme samt Richtung – ein Rückgang lässt sich so nicht als Gewinn lesen.",
+      "steps": [
+        {
+          "h": "Die Anteilsfrage zuerst nehmen",
+          "p": "Was ist X Prozent von Y beantwortet die Frage nach dem Anteil, den du abzwackst: Trinkgeld, Anzahlung, Steuerzeile, Gutschein. Gib den Prozentsatz und den Betrag im [Rechner](tool) ein, und das Ergebnis zeigt die Zahl samt der Multiplikation, aus der sie kommt – genau das prüfst du nach, wenn eine Quittung dir widerspricht."
+        },
+        {
+          "h": "Für die Verhältnisfrage umdrehen",
+          "p": "X ist wie viel Prozent von Y beantwortet, wie groß eine Zahl in einer anderen steckt: wie viel vom Budget in den Versand ging, welcher Anteil der Liste gekauft hat, wie fertig ein Projekt ist. Die beiden Felder sind Wert und Gesamtzahl, und die Antwort ist ein Prozentsatz statt eines Betrags – die Form also für Fragen nach relativer Größe statt nach einer Summe, die du abziehst."
+        },
+        {
+          "h": "Die Änderung zwischen zwei Werten messen",
+          "p": "Das Panel für Zu- oder Abnahme nimmt ein Von und ein Bis und liefert die Änderung mit Vorzeichen: ein Fall kommt negativ zurück, ein Anstieg positiv, dazu der absolute Abstand zwischen den beiden Zahlen. Genau diese zweite Zeile ist der Grund, lieber ins Panel zu gehen als in den Kopf: Sie trennt den Punkte-Ausschlag vom Prozent-Ausschlag, und dort wird aus 2 Prozent auf 3 Prozent eine Änderung um 50 Prozent."
+        },
+        {
+          "h": "Mit rückwärts Prozent einen Rabatt zurückdrehen",
+          "p": "Enthält ein Preis die Änderung schon und du brauchst den Wert davor, gib den Nachher-Wert und den Prozentsatz ein, bei einer Abnahme als negative Zahl. Das Panel gibt das Original zurück und zeigt, wie viel Prozent Ausschlag es wieder hinaufbringt – genau die Frage, die ein Schild mit 20 Prozent runter und danach 20 Prozent hoch verdecken soll. Für einen vollständigen Preisvergleich über Währungen hinweg decken der [Rabattrechner](discount-calculator) und die [Währungsumrechnung](currency-converter) den Rest ab."
+        }
+      ],
+      "why": [
+        "Prozentfehler stecken selten in der Arithmetik und häufig im Aufbau, denn schwer ist nur zu wissen, welche der vier Beziehungen ein Satz beschreibt. Eine Seite, die alle vier nebeneinander zeigt und jedes Ergebnis beim Tippen aktualisiert, erlaubt dir, deine Lesart zu testen: Setz die Zahlen in die Form, die zum Satz passt, und schau dann die anderen Formen an – welche davon unsinnig wird. Diese Prüfung kostet Sekunden und fängt einen umgedrehten Zähler zuverlässiger auf als noch einmal nachlesen.",
+        "Es im Browser zu rechnen statt in einer Suchmaske hält auch die Eingaben privat. Eine Prozentfrage handelt oft von Geld, das noch niemand veröffentlicht hat: einer Marge, einem Gehalt, einem Angebot, einer Conversion-Rate auf einem Kundenkonto. Hier gibt es keine Anfrage, die Zahlen protokolliert, kein Verlaufsprotokoll, und die Seite funktioniert ohne Verbindung – was auf der Verkaufsfläche oder am Marktstand zählt, wo die Alternative ein Handy mit einem Balken Empfang ist."
+      ],
+      "faqs": [
+        {
+          "q": "Warum ist ein Anstieg von 2 auf 3 Prozent eine Änderung um 50 Prozent?",
+          "a": "Weil das erste eine Differenz in Prozentpunkten ist und das zweite eine relative Änderung gegenüber dem Ausgangswert. Das Zunahme-Panel meldet beides – die klarste Art, die beiden in einem Satz auseinanderzuhalten, den du an jemand anderen schickst."
+        },
+        {
+          "q": "Ist ein Rabatt von 20 Prozent und danach ein Aufschlag von 20 Prozent neutral?",
+          "a": "Nein. Ein Rabatt von 20 Prozent bringt einen Preis auf 80, und 20 Prozent von 80 sind nur 16 – der Preis landet also unter dem Ausgangspunkt. Das Rückwärts-Panel beantwortet die eigentliche Frage: wie viel Prozent Aufschlag zurück zum Original nötig sind."
+        },
+        {
+          "q": "Rundet es die Ergebnisse?",
+          "a": "Die angezeigten Zahlen werden zum Lesen gerundet, die zugrunde liegende Multiplikation bleibt exakt, wer die Panels hintereinanderschaltet sammelt also keinen Rundungsfehler an. Nimm so viele Nachkommastellen, wie dein Kontext braucht, statt die Anzeige wörtlich zu kopieren."
+        },
+        {
+          "q": "Kann ich damit Prozentpunkte vergleichen?",
+          "a": "Ja, indem du den absoluten Abstand neben der Prozentzahl mit Vorzeichen liest. Genau dieses Paar will ein Vergleich von Conversion-Raten oder Testergebnissen: eine Zahl dafür, wie viel größer, eine dafür, wie viel Prozent größer."
+        },
+        {
+          "q": "Und wenn ich drei Werte vergleichen will?",
+          "a": "Vergleiche sie paarweise, in derselben Reihenfolge, und halte den Basiswert in jeder Paarung gleich. Eine Prozentzahl ohne genannte Basis ist kein Vergleich – das ist der größte Teil dessen, was Tabellen mit drei Prozentspalten unlesbar macht."
+        }
+      ]
+    },
+    "password-generator-16": {
+      "title": "Sichere Zufallspasswörter – sechzehn Zeichen und länger",
+      "desc": "Passwörter aus eigenen Zeichensätzen, mit Entropie und Knackzeit-Schätzung, ohne Sonderzeichen, wenn ein Formular sie ablehnt. Krypto-Zufall aus dem Browser.",
+      "h1": "Ein starkes Zufallspasswort erzeugen – mit Sonderzeichen oder ohne",
+      "lede": "Ein Passwort, das eine Website zufriedenstellt, ist noch kein Passwort, das eine Datenpanne übersteht. Über das zweite entscheiden Länge und Zeichenvielfalt, bei dem ersten geht es darum, ob ein Formular ein Apostroph akzeptiert. Der [Passwort-Ersteller](tool) lässt beides einstellen: welche Zeichensätze im Topf sind, wie lang das Ergebnis wird und wie viele du zur Auswahl willst – samt der Rechenarbeit dazu.",
+      "steps": [
+        {
+          "h": "Länge einstellen, dann die Voreinstellung vergessen",
+          "p": "Das Längenfeld im [Generator](tool) beginnt bei 16 und nimmt alles von 4 bis 128 an. Sechzehn Zeichen aus einem vollen Topf sind für normale Konten ein starkes Passwort; höher zu gehen ist keine Mode, sondern eine Antwort auf Wiederverwendung, denn nur ein langes, einmaliges Passwort pro Konto übersteht, dass eine Website gehackt wird. Für ein Konto mit Geld oder deiner Identität geh länger, und leg den Wert in einen Passwort-Manager statt in eine Textdatei."
+        },
+        {
+          "h": "Die Zeichensätze mit Absicht wählen",
+          "p": "Großbuchstaben, Kleinbuchstaben und Ziffern sind standardmäßig an, und der Schalter für Sonderzeichen ist zum Abschalten da – das ist die Antwort auf Formulare, die Satzzeichen ablehnen. Ohne Sonderzeichen kostet das bei sechzehn Zeichen kaum etwas, bei acht aber viel: Nimmt ein System keine Sonderzeichen, gib stattdessen Länge dazu. Die Topfgröße wird angezeigt, damit du siehst, was deine Wahl tatsächlich gebracht hat."
+        },
+        {
+          "h": "Entropie und Knackzeit lesen",
+          "p": "Das Ergebnis-Panel zeigt Länge, Topfgröße, Entropie in Bit und ein Stärkewort, dazu die Schätzung, wie lange das Passwort einem Angreifer standhält, der pro Sekunde eine Billion Varianten durchprobiert. Die Entropie ist die Zahl, die man verstehen sollte: Sie ist das, was Zeichensätze und Länge zusammen ergeben, und sie erklärt, warum vier zufällige Wörter ein kurzes Passwort voller Sonderzeichen schlagen können."
+        },
+        {
+          "h": "Verwechslungszeichen meiden, mehrere erzeugen, eines kopieren",
+          "p": "Die Option gegen Verwechslungszeichen lässt die Paare weg, die in einem gedruckten oder vorgelesenen Passwort verschwimmen – das willst du für ein geteiltes Gerät oder einen Wi-Fi-Schlüssel –, und kostet Entropie, die du bei sechzehn Zeichen wohl nicht brauchst. Lass mehrere auf einmal erzeugen, schau die Liste an und kopiere das, das dir gefällt; Neu erzeugen ersetzt die ganze Reihe. Muss der Wert auf einem Fremdgerät landen, erspart ein [Wi-Fi-QR-Code](qr-code-generator) allen das Vorlesen. Die Zufallswerte kommen aus dem kryptografischen Generator des Browsers, nicht aus einer Uhr."
+        }
+      ],
+      "why": [
+        "Ein Erzeuger auf einem fremden Server muss dein Passwort sehen, um es dir zu geben, und ein Passwort, das er gesehen hat, ist ein Geheimnis in den Protokollen von jemand anderem. Die Zeichenkette im eigenen Tab zu bauen heißt: Der Wert existiert nur auf deinem Gerät, nichts wird übertragen, nichts gespeichert, und die Seite läuft auch ohne Netzverbindung. Die Zufälligkeit kommt aus der kryptografischen Quelle des Browsers statt aus einem vorhersehbaren Startwert – erst das macht das Ergebnis vertrauenswürdig.",
+        "Der zweite Grund, es hier zu machen: Du siehst die Abwägungen, statt nur ein grünes Häkchen zu bekommen. Topfgröße, Entropie und Ratezeit-Schätzung stehen nebeneinander, also kannst du zusehen, was passiert, wenn du Sonderzeichen wegnimmst, die Option gegen Verwechslungszeichen einschaltest oder vier Zeichen dazurechnest. Zu begreifen, dass die Länge die meiste Arbeit macht, verändert, wie du Passwörter für die wichtigen Konten setzt – und schützt vor der Regel, die viele Websites erzwingen: acht Zeichen, ein Sonderzeichen, eine Ziffer, also Stärke, die nur wie Stärke aussieht."
+      ],
+      "faqs": [
+        {
+          "q": "Sind sechzehn Zeichen wirklich genug?",
+          "a": "Für ein Online-Konto mit Ratenbegrenzung liegt ein zufälliges Passwort mit sechzehn Zeichen weit über dem, was ein Angreifer ausprobieren kann. Kritisch wird es gegen das Offline-Knacken eines gestohlenen Hashwerts, darum steht die Schätzung da: Wähl eine Länge, die du für den Wert des Kontos zu vertreten bereit bist."
+        },
+        {
+          "q": "Was, wenn eine Website keine Sonderzeichen annimmt?",
+          "a": "Sonderzeichen aus und zwei oder drei Zeichen mehr. Länge bringt mehr als die bloße Anwesenheit von Satzzeichen: Ein Passwort mit 20 Zeichen aus Buchstaben und Ziffern ist stärker als eines mit 12 Zeichen und zwei Sonderzeichen darin."
+        },
+        {
+          "q": "Merkt es sich, was ich erzeugt habe?",
+          "a": "Nein. Die Liste steht in der Seite und ist weg, sobald du den Tab schließt – genau das willst du von einem Passwort-Werkzeug. Kopiere den gewählten Wert direkt in deinen Passwort-Manager, nicht in eine Notiz oder eine Mail an dich selbst."
+        },
+        {
+          "q": "Geht das auch für Wi-Fi-Schlüssel oder PIN-Codes?",
+          "a": "Für einen Wi-Fi-Schlüssel ja, und die Option gegen Verwechslungszeichen lohnt, weil der Wert vorgelesen und getippt wird. Für eine vierstellige PIN nein: Vier Ziffern sind ein so kleiner Raum, dass die Länge das ganze Problem ist, und ein PIN-Tor gehört stattdessen über eine Sperrung geschützt."
+        },
+        {
+          "q": "Warum soll ich nicht ein gutes Passwort überall nehmen?",
+          "a": "Weil das starke Passwort aufhört, stark zu sein, sobald es in zwei Leak-Sammlungen auftaucht – und davon erfährst du hinterher. Einmalig pro Konto ist der Schutz, der wirklich hält; dafür erzeugt man eine Liste von zwanzig und setzt sie in einen Manager."
+        }
+      ]
     }
   }
 }
