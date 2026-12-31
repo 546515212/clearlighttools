@@ -17,7 +17,9 @@ data/guides-release.lock
 
 # daily guides refill state, all derived from the owner workbook: the keyword pool must not reach a public
 # repo, and the marker/review list are this machine's working notes. Written by scripts/build-guides.mjs.
-data/guides-roadmap.json
+# guides-roadmap*.json covers every snapshot: the pool the daily refill claims from, plus any isolated pool
+# imported with --roadmap (e.g. data/guides-roadmap-1000.json) so a new sheet can never overwrite the first.
+data/guides-roadmap*.json
 data/guides-review.json
 data/guides-refill.json
 

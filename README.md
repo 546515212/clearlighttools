@@ -99,7 +99,7 @@ scripts/check-guides-delivery.mjs the gate: dead links, dup title/h1, JSON-LD, s
 | once a day | `npm run guides:daily-refill` | claims the next 10 Pending keywords (P0 → P1 → P2) and books their slots 20–60 min apart; skips when the queue already holds ≥ 10 waiting pages or when today's batch is claimed |
 | every 15–20 min | `npm run guides:release` | releases one page whose `publishAt` has passed; if none is due it prints a line and exits |
 | after either | `npm run guides:verify` | rebuilds and runs the delivery gate |
-| before a push | `npm run guides:selftest` | the four selftest bundles (7 + 12 + 5 + 20 sabotage cases) |
+| before a push | `npm run guides:selftest` | the four selftest bundles (8 + 12 + 5 + 20 sabotage cases) |
 
 The refill is a normal scan with two extra rules, so reading it takes one command: `--threshold 10`
 is the queue buffer (raise it to keep more pages staged, `--always` ignores it), `--count 10` is the
@@ -156,12 +156,27 @@ so a `--retime` cannot quietly refresh 13 live pages and hand Google a site-wide
 
 ### Local files that stay out of git
 
-`data/guides-roadmap.json`, `data/guides-review.json` and `data/guides-refill.json` are gitignored.
+`data/guides-roadmap*.json`, `data/guides-review.json` and `data/guides-refill.json` are gitignored.
 The first is a snapshot of the owner's keyword workbook (`--export-roadmap` writes it once, so the
 daily loop still runs while the `.xlsx` is away — every run prints which pool it read and how old the
 snapshot is); the second is the authoring to-do list; the third is today's marker. The workbook and
 the machine path it sits on have no business in a public repo, so no path to it is ever stored — each
 run resolves it from `--xlsx`, `$GUIDES_XLSX`, then the repo and the home-directory candidates.
+
+**`--roadmap <path>` isolates a second pool.** A new keyword sheet is snapshotted beside the one the
+queue is draining from, never over it, and a run given `--roadmap` reads that file only — the workbook
+in `~/Downloads` is not consulted, so an inventory of the new pool cannot silently report on the old
+one (`--xlsx` still wins if you name a workbook explicitly). It is the switch for auditing a batch
+before any of it is claimed:
+
+```
+node scripts/build-guides.mjs --export-roadmap --xlsx "<downloads>/clearlighttools-seo-keywords-1000.xlsx" \
+                               --roadmap data/guides-roadmap-1000.json
+node scripts/build-guides.mjs --refill --always --dry-run --roadmap data/guides-roadmap-1000.json
+```
+
+The snapshot must resolve inside the repo, because the ignore rule above is what keeps keyword data
+out of a public repo; a path outside it stops the run instead of writing where git can see it.
 
 `data/guides-review.json` is the output that matters on any day the refill has nothing to claim —
 which is the normal state while the buffer is full or the pool is thin. Right now it says: 12 routes

@@ -44,6 +44,10 @@
 //     exact file and doc key the authoring pass must fill, or the Tool_Slug to audit into _map.json.
 //
 //   node scripts/build-guides.mjs --export-roadmap          snapshot Keywords_Master to data/guides-roadmap.json
+//   node scripts/build-guides.mjs --export-roadmap --roadmap data/guides-roadmap-1000.json
+//                                          a SECOND workbook, snapshotted beside the first instead of over it
+//   node scripts/build-guides.mjs --refill --dry-run --roadmap data/guides-roadmap-1000.json
+//                                          the same audit pass, reading that file — the live pool is untouched
 //   node scripts/build-guides.mjs --selftest                refill guards; prints the case list it covers
 //
 // The workbook itself is deliberately NOT in the repo: it is the owner's keyword roadmap (and a public
@@ -56,7 +60,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { createHash, randomInt } from 'node:crypto';
 import { homedir, tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
+import { join, sep, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from './lib-node.mjs';
 import { readWorkbook, toObjects } from './lib-xlsx.mjs';
@@ -98,12 +102,41 @@ export const REFILL = { threshold: 10, count: 10 };            // waiting pages 
 export const GAP = { min: 20, max: 60 };
 // The workbook is the owner's keyword roadmap; it is deliberately NOT committed (public repo, and a
 // spreadsheet of trading secrets has no business on a CDN). Located per run instead of hardcoded to one
-// machine: --xlsx, then $GUIDES_XLSX, then <repo>/, ~/Downloads/, ~/Desktop/, ~/.
+// machine: --xlsx, then $GUIDES_XLSX, then <repo>/, ~/Downloads/, ~/Desktop/, ~/. A run given --roadmap
+// instead asks for none of them — see judgeRoadmap — so an isolated pool cannot be preempted by whichever
+// workbook happens to sit in the Downloads folder.
 const WORKBOOK_NAME = 'clearlighttools-seo-keywords-master.xlsx';
 export function workbookCandidates() {
   const home = homedir();
   return [opt('xlsx'), process.env.GUIDES_XLSX, P(WORKBOOK_NAME),
     join(home, 'Downloads', WORKBOOK_NAME), join(home, 'Desktop', WORKBOOK_NAME), join(home, WORKBOOK_NAME)].filter(Boolean);
+}
+
+// --roadmap <path> is the isolation knob for a second keyword workbook. The daily loop claims from ROADMAP,
+// so importing a new sheet has to land in its own snapshot file: exporting over ROADMAP would replace the pool
+// the live queue is draining from, and the rows already booked would stop matching anything. Same promise as
+// --xlsx — an explicit path is honoured, never quietly swapped for the default — plus one extra rule a public
+// repo needs: the snapshot must resolve inside the repo, because the ignore line that keeps keyword data out
+// of git only covers files under it. Pure (argv in, verdict out) so the selftest can prove all three halves.
+export function judgeRoadmap(list, defaultPath = ROADMAP) {
+  const v = argOpt(list, 'roadmap');
+  const given = list.includes('--roadmap') || list.some(a => a.startsWith('--roadmap='));
+  if (given && !v) {
+    return { error: `--roadmap was given without a path. Use --roadmap data/guides-roadmap-1000.json, `
+      + `or drop it to read ${rel(defaultPath)}.` };
+  }
+  if (!v) return { path: defaultPath, explicit: false };
+  const p = isAbsolute(v) ? v : join(ROOT, v);
+  if (p !== ROOT && !p.startsWith(ROOT + sep)) {
+    return { error: `--roadmap "${v}" resolves outside the repo (${p}) — a keyword snapshot has to live under `
+      + `it (e.g. data/guides-roadmap-1000.json), or .gitignore cannot keep the roadmap out of a public repo.` };
+  }
+  return { path: p, explicit: true };
+}
+export function roadmapTarget() {
+  const r = judgeRoadmap(argv);
+  if (r.error) failExit(r.error);
+  return r.path;
 }
 
 const cfg = JSON.parse(readFileSync(P('config', 'site.json'), 'utf8'));
@@ -145,6 +178,8 @@ const COLS = ['Category', 'Tool_Slug', 'Head_Keyword', 'Long_Tail_Keyword', 'Sea
 // then silently stops claiming. --export-roadmap snapshots the three sheets this script reads into a local,
 // gitignored JSON; a run uses the workbook when it is reachable and the snapshot otherwise, and always
 // prints which source it read and how old that snapshot is — so a stale pool is visible, never guessed at.
+// --roadmap <path> picks a different snapshot file (and stops the workbook search: see judgeRoadmap), which
+// is how a new keyword sheet gets audited without ever touching the pool the live queue drains.
 const RNOTE = 'Local snapshot of Keywords_Master / Locales_13_Langs / Qoder_Batch_Rules so the daily refill '
   + 'can claim rows without the owner workbook. NOT committed (public repo, and this is the keyword roadmap). '
   + 'Refresh with: node scripts/build-guides.mjs --export-roadmap';
@@ -155,7 +190,11 @@ export function writeRoadmap(wb, path = ROADMAP, day = today, sourceName = 'work
   // already prints a thrown GuideError as the same FATAL line the CLI path would have exited with.
   if (missing.length) qfail(`refusing to export a sheet that is missing column(s): ${missing.join(', ')}`);
   mkdirSync(join(path, '..'), { recursive: true });
-  writeFileSync(path, JSON.stringify({ _note: RNOTE, day, source: sourceName, rows: wb.rows, langs: wb.langs, rules: wb.rules || [] }, null, 2) + '\n', 'utf8');
+  // An isolated snapshot has to say how it is refreshed, or the next reader re-exports the default pool
+  // over it and wonders why their inventory changed.
+  const note = path === ROADMAP ? RNOTE
+    : RNOTE.replace('--export-roadmap', `--export-roadmap --roadmap ${rel(path).split(sep).join('/')}`);
+  writeFileSync(path, JSON.stringify({ _note: note, day, source: sourceName, rows: wb.rows, langs: wb.langs, rules: wb.rules || [] }, null, 2) + '\n', 'utf8');
   return { path, day, rows: wb.rows.length };
 }
 export function loadRoadmap(path = ROADMAP) {
@@ -176,7 +215,8 @@ export function exportRoadmapCli(path = ROADMAP) {
   const out = writeRoadmap(wb, path, today, String(x).split(/[\\/]/).pop());
   const pend = wb.rows.filter(r => norm(r.Publish_Status).toLowerCase() === 'pending').length;
   console.log(`\n  wrote ${rel(out.path)}  ${out.rows} keyword row(s) (${pend} Pending), ${wb.langs.length} locale(s), ${wb.rules.length} rule(s)`);
-  console.log('  it stays out of git (.gitignore: data/guides-roadmap.json) so the public repo never sees the roadmap;');
+  console.log(`  it stays out of git (.gitignore: ${rel(ROADMAP).split(sep).join('/').replace(/\.json$/, '*.json')}) so the public repo never sees the roadmap;`);
+  if (path !== ROADMAP) console.log(`  it is a separate pool file — the daily refill keeps reading ${rel(ROADMAP).split(sep).join('/')} until told otherwise;`);
   console.log('  refresh it whenever the sheet changes, and the daily refill works with the workbook closed.\n');
 }
 
@@ -535,6 +575,27 @@ function selftestRefill() {
       need(threw, 'a pool missing contract columns or the langs block was accepted');
     } finally { rmSync(p, { force: true }); rmSync(p + '2', { force: true }); }
   });
+  t('--roadmap isolates a second pool and never guesses one', () => {
+    const d = judgeRoadmap([]);
+    need(d.path === ROADMAP && d.explicit === false && !d.error, `no flag no longer means the daily pool: ${JSON.stringify(d)}`);
+    const iso = judgeRoadmap(['--roadmap', 'data/guides-roadmap-1000.json']);
+    need(iso.path === P('data', 'guides-roadmap-1000.json') && iso.explicit === true && !iso.error,
+      `a relative snapshot path did not resolve inside the repo: ${JSON.stringify(iso)}`);
+    need(judgeRoadmap(['--roadmap=data/guides-roadmap-1000.json']).path === iso.path, 'the "=" form was ignored');
+    need(judgeRoadmap(['--roadmap', 'data/a.json', '--roadmap', 'data/b.json']).path === P('data', 'b.json'),
+      'the first --roadmap won, so an override at the prompt was ignored');
+    // an empty or missing value must stop the run: falling back to ROADMAP here would import a new workbook
+    // over the pool the live queue is draining from, which is the exact thing this flag exists to prevent.
+    for (const list of [['--roadmap'], ['--roadmap', '--dry-run'], ['--roadmap=']]) {
+      const r = judgeRoadmap(list);
+      need(!!r.error, `${JSON.stringify(list)} silently fell back to the default pool instead of stopping`);
+    }
+    const out = judgeRoadmap(['--roadmap', join(ROOT, '..', 'pool.json')]);
+    need(out.error && /outside the repo/.test(out.error), `a snapshot above the repo was accepted: ${JSON.stringify(out)}`);
+    const abs = judgeRoadmap(['--roadmap', P('data', 'guides-roadmap-x.json')]);
+    need(abs.path === P('data', 'guides-roadmap-x.json') && !abs.error, 'an absolute path inside the repo was refused');
+  });
+
   t('--key=value and --key value reach the same reader, and neither invents a path', () => {
     need(argOpt(['--xlsx', 'C:/pool/a.xlsx'], 'xlsx') === 'C:/pool/a.xlsx', 'the positional form stopped working');
     need(argOpt(['--xlsx=C:/pool/b.xlsx'], 'xlsx') === 'C:/pool/b.xlsx', 'the "=" form was ignored — an explicit pool path would be dropped and the run would claim from whatever workbook it auto-found');
@@ -699,7 +760,7 @@ function validateDoc({ route, locale, doc, toolId, map, builtRoutes }) {
 // --------------------------------------------------------------------------- selection
 function main() {
   if (flag('selftest')) process.exit(selftestRefill() ? 0 : 1);
-  if (flag('export-roadmap')) return exportRoadmapCli();
+  if (flag('export-roadmap')) return exportRoadmapCli(roadmapTarget());
   const refill = flag('refill');
   const dry = flag('dry-run');
   const mapOnly = flag('map-only');
@@ -725,22 +786,31 @@ function main() {
         try { r = JSON.parse(readFileSync(REVIEW, 'utf8')); } catch { r = null; }
         if (r && r.counts) console.log(`  review   ${rel(REVIEW)} as of ${r.day || 'unknown date'}: ${r.counts.needsCopy || 0} route(s) need copy · ${r.counts.needsAudit || 0} keyword(s) to audit · ${r.counts.notBuildable || 0} stay off the site`);
         else console.log(`  review   ${rel(REVIEW)} is unreadable — rewrite it with the scan below`);
-        console.log(`           fresh list from the pool: node scripts/build-guides.mjs --refill --always --dry-run\n`);
+        console.log(`           fresh list from the pool: node scripts/build-guides.mjs --refill --always --dry-run${judgeRoadmap(argv).explicit ? ' --roadmap ' + rel(roadmapTarget()).split(sep).join('/') : ''}\n`);
       } else console.log('');
       return;                       // a skip needs no workbook at all, so the cron keeps working while the .xlsx is away
     }
   }
 
-  // ---- 0b. where the keyword pool comes from: the workbook, or the local snapshot of it ----
+  // ---- 0b. where the keyword pool comes from ----
+  // Precedence is one rule: an explicit instruction beats auto-discovery. --xlsx names the workbook; --roadmap
+  // names a snapshot and, given on its own, means "this run's pool is that file" — the owner workbook in
+  // ~/Downloads is NOT consulted, because an inventory of an isolated pool that quietly read the live pool
+  // would be the one mistake this knob exists to prevent. With neither, the workbook is searched and the
+  // default snapshot is the fallback.
   const cands = workbookCandidates();
   const told = opt('xlsx') || process.env.GUIDES_XLSX;
-  const xlsxPath = told ? told : cands.find(existsSync);
   if (!told && (argv.includes('--xlsx') || argv.some(a => a.startsWith('--xlsx=')))) failExit('--xlsx was given without a path. Use --xlsx "C:\\path\\file.xlsx" (or set GUIDES_XLSX), or drop it to read the auto-found workbook / the local snapshot.');
   if (told && !existsSync(told)) failExit(`"${told}" (--xlsx / GUIDES_XLSX) does not exist.\n  searched: ${cands.join('\n            ')}\n  an explicit path is honoured, never silently swapped for the local snapshot.`);
   let wb, src;
+  const snap = roadmapTarget();
+  const isolated = judgeRoadmap(argv).explicit;   // --roadmap given: this run's pool IS that snapshot
+  const xlsxPath = told ? told : (isolated ? null : cands.find(existsSync));
   if (xlsxPath && existsSync(xlsxPath)) { wb = loadWorkbook(xlsxPath, cands); src = { kind: 'xlsx', path: String(xlsxPath).split(/[\\/]/).pop(), day: today }; }
-  else if (existsSync(ROADMAP)) { wb = loadRoadmap(); src = { kind: 'export', path: rel(ROADMAP), day: wb.day }; }
-  else failExit(`no keyword pool to read.\n  workbook searched:\n    ${cands.join('\n    ')}\n  and ${rel(ROADMAP)} is absent. While the workbook is reachable, snapshot it once with:\n    node scripts/build-guides.mjs --export-roadmap`);
+  else if (existsSync(snap)) { wb = loadRoadmap(snap); src = { kind: 'export', path: rel(snap).split(sep).join('/'), day: wb.day }; }
+  else failExit(isolated
+    ? `--roadmap "${rel(snap).split(sep).join('/')}" is the pool for this run and the file is absent. Make it while the workbook is reachable:\n    node scripts/build-guides.mjs --export-roadmap --roadmap ${rel(snap).split(sep).join('/')}`
+    : `no keyword pool to read.\n  workbook searched:\n    ${cands.join('\n    ')}\n  and ${rel(snap).split(sep).join('/')} is absent. While the workbook is reachable, snapshot it once with:\n    node scripts/build-guides.mjs --export-roadmap`);
   POOL.source = src.kind === 'xlsx' ? 'clearlighttools-seo-keywords-master.xlsx / Keywords_Master'
     : `${src.path} (exported ${src.day || 'unknown date'}) / Keywords_Master`;
 
@@ -805,9 +875,12 @@ function main() {
   const staleAll = Object.entries(map.routes).filter(([, m]) => m.tool && !TOOL_IDS.has(m.tool));
 
   console.log(`\nClearLight ${refill ? 'daily refill' : 'Guides batch'} — pool ${src.kind === 'xlsx' ? 'workbook' : 'snapshot'} ${src.path}`);
+  const snapRel = rel(snap).split(sep).join('/');
   if (src.kind === 'export') {
     const age = src.day ? Math.floor((Date.now() - Date.parse(src.day + 'T00:00:00Z')) / 86400000) : null;
-    console.log(`  snapshot      exported ${src.day || 'without a date'}${age === null ? '' : ` (${age}d old)`} — refresh from the workbook with: node scripts/build-guides.mjs --export-roadmap`);
+    console.log(`  snapshot      ${src.path} exported ${src.day || 'without a date'}${age === null ? '' : ` (${age}d old)`} — refresh it with: node scripts/build-guides.mjs --export-roadmap${isolated ? ' --roadmap ' + snapRel : ''}`);
+  } else if (isolated) {
+    console.log(`  snapshot      --xlsx wins over --roadmap: ${src.path} was read and ${snapRel} was left alone. Drop --xlsx to run against the snapshot.`);
   }
   console.log(`  batch rules   ${wb.rules.length} row(s) in Qoder_Batch_Rules, ${wb.rows.length} keyword rows (${rows.length} Pending)`);
   console.log(`  locales       run ${runLocales.join(',') || '(none)'}   site ${SITE_LOCALES.length}   workbook ${wbLocales.length}`);
