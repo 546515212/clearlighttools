@@ -91,6 +91,9 @@ export const REGISTRY = P('src', 'data', 'guides.json');
 export const LEDGER = P('data', 'guides-manifest.json');
 export const QUEUE = P('data', 'publish-queue.json');
 export const LOCK = P('data', 'guides-release.lock');
+// One source of truth for what "a release is running" means: guides-release writes this file and replaces it
+// past the TTL; a claiming pass reads the same number before it may overwrite the same three files.
+export const LOCK_TTL = 15 * 60000;
 // Three local working files for the daily loop. They are gitignored on purpose: a snapshot of the owner's
 // keyword sheet and a to-do list of routes derived from it have no business in a public repo, and the
 // release commit stages three named files only, so none of these can be swept in by accident.
@@ -235,6 +238,23 @@ export function judgeRefill({ mark = null, day = today, waiting, threshold = REF
     why: always && waiting >= threshold ? `--always: claiming despite ${waiting} waiting page(s)` : `${waiting} waiting page(s) is under the ${threshold}-page buffer`,
     freshDay: !mark || mark.day !== day
   };
+}
+// A release holds data/guides-release.lock while it promotes, builds and verifies — the same three files a
+// claiming pass writes (ledger, queue, registry). Two schedulers running on this repo (release every 15 min,
+// refill once a day) WILL meet, and a refill that read the ledger before the release committed it would
+// write back a copy without the released page — the page stays queued and its <lastmod> jumps. So a pass that
+// is about to write honours the lock; --dry-run never writes, so it never has to wait. A lock past LOCK_TTL
+// is a crashed run, which guides-release reports and replaces, so the refill goes on with a warning instead
+// of blocking forever on a dead pid.
+export function judgeRefillLock({ exists = false, at = null, now = Date.now(), ttl = LOCK_TTL, dry = false } = {}) {
+  if (dry || !exists) return { stop: false, warn: false };
+  const atMs = at ? Date.parse(at) : NaN;
+  if (Number.isNaN(atMs)) return { stop: true, warn: false, why: `${rel(LOCK)} is held with an unreadable timestamp — refusing to write over an unknown release run` };
+  const age = now - atMs;
+  if (age >= ttl) return { stop: false, warn: true, age, why: `${rel(LOCK)} is ${(age / 60000).toFixed(1)} min old (past the ${(ttl / 60000).toFixed(0)}-min TTL) — that release did not finish; claiming anyway` };
+  // A stamp in the future is clock skew, and skew must not be read as "nobody is home".
+  const mins = Math.max(0, Math.round(age / 60000));
+  return { stop: true, warn: false, age, why: `a guides release is running (${rel(LOCK)}, started ${mins} min ago) and writes the ledger, the queue and the registry — run this pass again once it finishes` };
 }
 // The one failure mode validateDoc cannot see on its own: the copy is complete, well-formed and link-checked,
 // it is simply the English text pasted into a de/es/fr file. Identical fingerprint to the default locale means
@@ -574,6 +594,18 @@ function selftestRefill() {
       threw = false; try { loadRoadmap(p); } catch (e) { threw = /missing column|no langs/.test(e.message); }
       need(threw, 'a pool missing contract columns or the langs block was accepted');
     } finally { rmSync(p, { force: true }); rmSync(p + '2', { force: true }); }
+  });
+  t('a claiming pass waits for a running release and ignores a dead one', () => {
+    const now = Date.parse('2026-12-31T09:00:00Z');
+    const at = mins => new Date(now - mins * 60000).toISOString();
+    need(judgeRefillLock({ dry: true, exists: true, at: at(1), now }).stop === false, '--dry-run was blocked; a scan writes nothing and must always be allowed');
+    need(judgeRefillLock({ exists: false, now }).stop === false, 'a run with no lock was blocked');
+    const held = judgeRefillLock({ exists: true, at: at(3), now });
+    need(held.stop === true && !held.warn && /release is running/.test(held.why), `a fresh lock did not stop the pass: ${JSON.stringify(held)}`);
+    need(judgeRefillLock({ exists: true, at: at(-5), now }).stop === true, 'a lock stamped in the future (clock skew) was read as free');
+    const dead = judgeRefillLock({ exists: true, at: at(20), now });
+    need(dead.stop === false && dead.warn === true, `a lock past the TTL still blocked the refill, so a crashed release would wedge the loop: ${JSON.stringify(dead)}`);
+    need(judgeRefillLock({ exists: true, at: 'not a date', now }).stop === true, 'an unreadable lock timestamp was treated as no lock');
   });
   t('--roadmap isolates a second pool and never guesses one', () => {
     const d = judgeRoadmap([]);
@@ -1062,6 +1094,15 @@ function main() {
     console.log(`    release with: npm run guides:release   (one due page per run, no sleeping)`);
     return;
   }
+  // Nothing above writes; everything below does. A release running at the same moment (the timers make that
+  // routine, not theoretical) owns these files for the length of its run, so claiming now would hand back a
+  // ledger without the page it just promoted.
+  const lockAt = existsSync(LOCK)
+    ? (() => { try { return JSON.parse(readFileSync(LOCK, 'utf8')).at || null; } catch { return null; } })()
+    : null;
+  const writeGate = judgeRefillLock({ exists: existsSync(LOCK), at: lockAt, dry: false });
+  if (writeGate.stop) failExit(`not claimed, nothing written.\n  ${writeGate.why}`);
+  if (writeGate.warn) console.log(`\n  note     ${writeGate.why}\n`);
   saveLedger(ledger);
   saveQueue(queue);
   // The registry is what build.mjs renders, so a claim that turned any row live (--publish-now, or a

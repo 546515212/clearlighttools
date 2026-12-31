@@ -89,6 +89,7 @@ data/publish-queue.json          the schedule and the release log
 scripts/build-guides.mjs         claim rows from the keyword pool → ledger + queue + registry
 scripts/guides-queue.mjs         the schedule table: --retime, --adopt, --cancel/--resume, --touch
 scripts/guides-release.mjs       promote ONE due page, build, verify, optionally commit + push
+scripts/install-guides-tasks.mjs the Windows side of the cadence: print / probe / install / status / remove
 scripts/check-guides-delivery.mjs the gate: dead links, dup title/h1, JSON-LD, sitemap, ledger == registry
 ```
 
@@ -99,7 +100,7 @@ scripts/check-guides-delivery.mjs the gate: dead links, dup title/h1, JSON-LD, s
 | once a day | `npm run guides:daily-refill` | claims the next 10 Pending keywords (P0 → P1 → P2) and books their slots 20–60 min apart; skips when the queue already holds ≥ 10 waiting pages or when today's batch is claimed |
 | every 15–20 min | `npm run guides:release` | releases one page whose `publishAt` has passed; if none is due it prints a line and exits |
 | after either | `npm run guides:verify` | rebuilds and runs the delivery gate |
-| before a push | `npm run guides:selftest` | the four selftest bundles (8 + 12 + 5 + 20 sabotage cases) |
+| before a push | `npm run guides:selftest` | the five selftest bundles (9 + 12 + 5 + 20 + 4 sabotage cases) |
 
 The refill is a normal scan with two extra rules, so reading it takes one command: `--threshold 10`
 is the queue buffer (raise it to keep more pages staged, `--always` ignores it), `--count 10` is the
@@ -117,18 +118,46 @@ node scripts/build-guides.mjs --refill --always --dry-run   # rebuild the to-do 
 A full queue is the usual state, and a skipped scan still prints the to-do list from
 `data/guides-review.json`, so the daily glance never depends on whether the gate fired.
 
-Or let the OS drive both ends. `guides-release` is idempotent and lock-guarded, so a scheduler that
-fires while the laptop was asleep just catches up:
+Or let the OS drive both ends. `guides-release` is idempotent and holds `data/guides-release.lock` while it
+promotes, builds and verifies; a claiming refill refuses to write until that lock is gone or past its 15-minute
+TTL. So the two schedules cannot overwrite each other's ledger, and a tick that fired while the laptop was
+asleep just catches up:
 
 ```
 # cron / launchd — one release every 20 minutes, one refill a day
 */20 * * * *  cd /path/to/repo && npm run guides:release
 15 9 * * *   cd /path/to/repo && npm run guides:daily-refill
-
-# Windows Task Scheduler (an admin shell, one time each)
-schtasks /Create /SC DAILY /ST 09:15 /TN guides-refill /TR "cmd /c cd /d E:\repo && npm run guides:daily-refill"
-schtasks /Create /SC MINUTE /MO 20   /TN guides-release /TR "cmd /c cd /d E:\repo && npm run guides:release"
 ```
+
+On Windows the tasks come from `scripts/install-guides-tasks.mjs`, which builds them from its own location —
+no repo path and no account name anywhere in the file, so a moved checkout needs no edits:
+
+```
+node scripts/install-guides-tasks.mjs              # the plan; changes nothing
+node scripts/install-guides-tasks.mjs --probe      # dry-runs both commands through the real wiring, then
+                                                   # registers and deletes two throwaway tasks to read the XML
+node scripts/install-guides-tasks.mjs --print      # the same definition as pasteable PowerShell
+node scripts/install-guides-tasks.mjs --install    # ClearLight Guides Release — one due page every 15 min
+                                                   # ClearLight Guides Daily Refill — 09:20 local
+node scripts/install-guides-tasks.mjs --status     # state, last result, next run, queue depth
+node scripts/install-guides-tasks.mjs --uninstall
+```
+
+Four things the installer pins that a hand-written `schtasks /TR "cmd /d <repo> && npm run …"` gets wrong, each
+one found by `--probe` failing on a real machine: the action is `powershell.exe` with the whole command as one
+`-Argument` string (`-Argument` is a single `[String]` on 5.1, so a comma list fails binding, and cmd mangles a
+non-ASCII path plus a pipe); the trigger passes `-RepetitionInterval`/`-RepetitionDuration` as parameters,
+because `$tr.Repetition` is null on a fresh trigger and assigning into it throws at registration; and
+`-ExecutionTimeLimit` takes a `TimeSpan`, not the `PT1H` the XML shows. Registration runs with `-User` and no
+`-Password`, which is what makes the task `InteractiveToken` — the only binding that keeps a credential out of
+the plain-text XML under `C:\Windows\System32\Tasks`.
+
+Neither task pushes and neither commits, and neither needs to. A scheduled task can only authenticate from a
+credential stored somewhere durable, and this repo's token lives in one inline URL per push; `guides-release`
+commits only as part of `--push`. So an unattended tick promotes the page in the ledger, the queue, the registry
+and `dist/`, and then waits for a human. Waiting costs no signal — a released page carries its
+`publishedAt`/`updatedAt` in its JSON-LD, its visible update line and its sitemap `<lastmod>` from the moment it
+was promoted, not from the moment the deploy ran.
 
 `--push` on the release command commits exactly three files — `src/data/guides.json`,
 `data/guides-manifest.json`, `data/publish-queue.json` — and pushes `HEAD:main`. Copy files

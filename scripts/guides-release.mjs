@@ -36,7 +36,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { ROOT } from './lib-node.mjs';
 import {
-  GAP, LEDGER, LOCK, QUEUE, REGISTRY, SITE_LOCALES, SITE_BASE, TOOL_IDS, DEFAULT_LOCALE, GuideError,
+  GAP, LEDGER, LOCK, LOCK_TTL, QUEUE, REGISTRY, SITE_LOCALES, SITE_BASE, TOOL_IDS, DEFAULT_LOCALE, GuideError,
   buildRegistry, dueItems, failExit, isoSec, loadCopy, loadLedger, loadMap, loadQueue, qfail, randGap, saveLedger,
   saveQueue, saveRegistry, today
 } from './build-guides.mjs';
@@ -46,7 +46,8 @@ const opt = (n, d = null) => { const i = argv.indexOf('--' + n); return i >= 0 &
 const flag = n => argv.includes('--' + n);
 
 const REPO = '546515212/clearlighttools';
-const LOCK_TTL = 15 * 60000;                       // a run that overran this is considered dead
+// LOCK_TTL comes from build-guides (15 min): the same window decides when a crashed release stops holding
+// the lock, when this script replaces the file, and when a claiming refill is allowed to write anyway.
 // repo-relative, so "src/data/guides.json" never prints as the misleading "data/guides.json"
 const rel = p => { const s = String(p).replace(/\\/g, '/'); const r = ROOT.replace(/\\/g, '/'); return s.startsWith(r + '/') ? s.slice(r.length + 1) : s; };
 const hhmm = ms => ms < 60000 ? `${Math.round(ms / 1000)}s` : ms < 3600000 ? `${Math.round(ms / 60000)}m` : `${(ms / 3600000).toFixed(1)}h`;

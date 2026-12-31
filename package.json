@@ -10,7 +10,7 @@
     "guides:batch": "node scripts/build-guides.mjs --count 10 --priority P0 --tiers Tier1",
     "guides:daily-refill": "node scripts/build-guides.mjs --refill --count 10 --threshold 10",
     "guides:export-roadmap": "node scripts/build-guides.mjs --export-roadmap",
-    "guides:selftest": "node scripts/build-guides.mjs --selftest && node scripts/guides-queue.mjs --selftest && node scripts/guides-release.mjs --selftest && node scripts/check-guides-delivery.mjs --selftest",
+    "guides:selftest": "node scripts/build-guides.mjs --selftest && node scripts/guides-queue.mjs --selftest && node scripts/guides-release.mjs --selftest && node scripts/check-guides-delivery.mjs --selftest && node scripts/install-guides-tasks.mjs --selftest",
     "guides:verify": "node build.mjs && node scripts/check-guides-delivery.mjs",
     "guides:queue": "node scripts/guides-queue.mjs",
     "guides:release": "node scripts/guides-release.mjs --due-only --limit 1",
